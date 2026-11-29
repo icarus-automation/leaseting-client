@@ -70,7 +70,6 @@ describe('ResidentLoginsService', () => {
       residentId,
       status,
       email: 'ana@example.com',
-      mustChangePassword: false,
       appAccountDeletedAt: null,
     };
     http.expectOne(`${API_BASE_URL}/residents/${residentId}/portal-access`).flush(body);
@@ -79,7 +78,6 @@ describe('ResidentLoginsService', () => {
   describe('login calls', () => {
     it.each([
       ['activate', 'portal-access/activate', { email: 'ana@example.com' }],
-      ['reset', 'portal-access/reset', {}],
       ['disable', 'portal-access/disable', {}],
       ['enable', 'portal-access/reactivate', {}],
     ] as const)('%s POSTs to the tenant login route', (method, path, body) => {
@@ -89,7 +87,7 @@ describe('ResidentLoginsService', () => {
       const req = http.expectOne(`${API_BASE_URL}/residents/t-1/${path}`);
       expect(req.request.method).toBe('POST');
       expect(req.request.body).toEqual(body);
-      req.flush({ residentId: 't-1', status: 'ACTIVE', email: 'ana@example.com', mustChangePassword: false });
+      req.flush({ residentId: 't-1', status: 'ACTIVE', email: 'ana@example.com', appAccountDeletedAt: null });
     });
   });
 
@@ -126,7 +124,7 @@ describe('ResidentLoginsService', () => {
     it('remembers a login it already found', () => {
       residents.list.mockReturnValue(of(page([resident('t-1', 'ana@example.com')])));
       service.findResidentId(LOGIN).subscribe();
-      answerAccess('t-1', 'MUST_CHANGE_PASSWORD');
+      answerAccess('t-1', 'INVITED');
       residents.list.mockClear();
 
       let found: string | undefined;

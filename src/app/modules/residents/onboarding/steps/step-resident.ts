@@ -1,12 +1,24 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs';
+import { debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { PIcon } from '@primeicons/angular/p-icon';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { OnboardingDetail, ResidentStepData } from '../../../../core/models/onboarding.types';
 import type { ResidentListItem } from '../../../../core/models/resident.types';
+import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { tidyNameField } from '../../../../shared/utils/person-name.util';
 import { ResidentsService } from '../../services/residents.service';
 
@@ -14,6 +26,8 @@ interface PickedResident {
   id: string;
   firstName: string;
   lastName: string;
+  /** Left out by an onboarding saved earlier, which carries the tenant's name only. */
+  email?: string | null;
 }
 
 @Component({
@@ -54,11 +68,26 @@ export class StepResident {
     firstName: ['', [Validators.required, Validators.maxLength(80)]],
     lastName: ['', [Validators.required, Validators.maxLength(80)]],
     contactNo: ['', [Validators.required, Validators.pattern(/^\+?[0-9][0-9 -]{6,19}$/)]],
-    email: ['', [Validators.email, Validators.maxLength(254)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
   });
+
+  /** For a tenant added without an email: their invite needs one, so it is asked for before the step is saved. */
+  readonly emailForm = this.fb.nonNullable.group({
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+  });
+  readonly emailErrors = createFormErrors(this.emailForm);
+  readonly emailMessages = { required: "Enter the tenant's email." };
+  readonly needsEmail = signal(false);
 
   /** Shows a name in its saved form as its field is left. */
   protected readonly tidyName = tidyNameField;
+
+  constructor() {
+    effect(() => {
+      const resident = this.picked();
+      untracked(() => this.checkEmail(resident));
+    });
+  }
 
   onSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);
@@ -84,7 +113,7 @@ export class StepResident {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         contactNo: contactNo.trim(),
-        email: email.trim() || undefined,
+        email: email.trim(),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -103,15 +132,56 @@ export class StepResident {
   fieldError(name: 'firstName' | 'lastName' | 'contactNo' | 'email'): string | null {
     const control = this.createForm.controls[name];
     if (!(control.invalid && control.touched)) return null;
-    if (control.hasError('required')) return 'Required.';
-    if (control.hasError('email')) return 'Enter a valid email.';
+    if (control.hasError('required')) return name === 'email' ? this.emailMessages.required : 'Required.';
+    if (control.hasError('email')) return 'Enter a valid email address.';
     if (control.hasError('pattern')) return 'Enter a valid phone number.';
     return 'Check this field.';
   }
 
   submit(): void {
     const resident = this.picked();
+    if (!resident || this.savingResident()) return;
+    if (!this.needsEmail()) {
+      this.next.emit({ residentId: resident.id });
+      return;
+    }
+
+    this.emailErrors.submitted.set(true);
+    this.errorMessage.set(null);
+    if (this.emailForm.invalid) {
+      this.emailForm.markAllAsTouched();
+      return;
+    }
+    this.savingResident.set(true);
+    this.residents
+      .update(resident.id, { email: this.emailForm.getRawValue().email.trim() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.savingResident.set(false);
+          this.selected.set(updated);
+          this.next.emit({ residentId: updated.id });
+        },
+        error: (error: unknown) => {
+          this.savingResident.set(false);
+          this.errorMessage.set(apiErrorMessage(error, 'Could not save the email.'));
+        },
+      });
+  }
+
+  /** Asks for an email once the picked tenant is known to have none. */
+  private checkEmail(resident: PickedResident | null): void {
+    this.needsEmail.set(false);
+    this.emailForm.reset();
+    this.emailErrors.reset();
     if (!resident) return;
-    this.next.emit({ residentId: resident.id });
+    const email = resident.email === undefined ? this.residents.get(resident.id).pipe(map((found) => found.email)) : of(resident.email);
+    email.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (found) => {
+        if (this.picked()?.id === resident.id) this.needsEmail.set(!found?.trim());
+      },
+      // The API still refuses the step without an email, and says so.
+      error: () => undefined,
+    });
   }
 }

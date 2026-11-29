@@ -5,6 +5,7 @@ interface OrganizationProfileDto {
   name?: unknown;
   addressLine?: unknown;
   city?: unknown;
+  contactEmail?: unknown;
 }
 
 function asDto(value: unknown): OrganizationProfileDto | null {
@@ -23,6 +24,7 @@ export function parseOrganizationProfile(value: unknown): OrganizationProfile {
     name: dto.name,
     addressLine: typeof dto.addressLine === 'string' ? dto.addressLine : '',
     city: typeof dto.city === 'string' ? dto.city : '',
+    contactEmail: typeof dto.contactEmail === 'string' ? dto.contactEmail : '',
   };
 }
 
@@ -30,6 +32,7 @@ export function toOrganizationProfilePatchBody(draft: OrganizationProfileDraft):
   name: string;
   addressLine: string | null;
   city: string | null;
+  contactEmail: string;
 } {
   const name = draft.name.trim();
   const addressLine = draft.addressLine.trim();
@@ -38,5 +41,7 @@ export function toOrganizationProfilePatchBody(draft: OrganizationProfileDraft):
     name,
     addressLine: addressLine || null,
     city: city || null,
+    // The API stores a blank one as null.
+    contactEmail: draft.contactEmail.trim(),
   };
 }

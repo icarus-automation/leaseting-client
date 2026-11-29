@@ -12,6 +12,7 @@ import type { Permission } from '../../../../core/auth/permissions';
 import type { Invitation } from '../../../../core/models/invitation.types';
 import type { Member } from '../../../../core/models/member.types';
 import type { ParkingAttendantResponse } from '../../../../core/models/parking-attendant.types';
+import type { PortalAccessResponse } from '../../../../core/models/portal-access.types';
 import { EVERY_PROPERTY, type PropertyAccess } from '../../../../core/models/property-access.types';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { InvitationsService } from '../../services/invitations.service';
@@ -24,7 +25,7 @@ import { AttendantPasswordDialog } from '../attendant-password-dialog/attendant-
 import { ChangeRoleDialog } from '../change-role-dialog/change-role-dialog';
 import { InviteStaffDialog } from '../invite-staff-dialog/invite-staff-dialog';
 import { PropertyAccessDialog } from '../property-access-dialog/property-access-dialog';
-import { ResidentLoginDialog, type ResidentLoginOutcome } from '../resident-login-dialog/resident-login-dialog';
+import { ResidentLoginDialog } from '../resident-login-dialog/resident-login-dialog';
 import { TeamMembers } from './team-members';
 
 @Component({ selector: 'app-invite-staff-dialog', template: '' })
@@ -56,8 +57,7 @@ class AttendantPasswordDialogStub {
 @Component({ selector: 'app-resident-login-dialog', template: '' })
 class ResidentLoginDialogStub {
   readonly visible = model(false);
-  readonly member = input<Member | null>(null);
-  readonly finished = output<ResidentLoginOutcome>();
+  readonly invited = output<string>();
 }
 
 @Component({ selector: 'app-property-access-dialog', template: '' })
@@ -135,7 +135,14 @@ function page(data: Member[]) {
 }
 
 describe('TeamMembers', () => {
-  const members = { list: vi.fn(), deactivate: vi.fn(), reactivate: vi.fn(), transferOwnership: vi.fn() };
+  const members = {
+    list: vi.fn(),
+    deactivate: vi.fn(),
+    reactivate: vi.fn(),
+    transferOwnership: vi.fn(),
+    resendInvite: vi.fn(),
+    sendPasswordReset: vi.fn(),
+  };
   const invitations = { list: vi.fn(), resend: vi.fn(), revoke: vi.fn() };
   const attendants = { disable: vi.fn(), enable: vi.fn() };
   const residentLogins = { findResidentId: vi.fn(), disable: vi.fn(), enable: vi.fn() };
@@ -315,15 +322,26 @@ describe('TeamMembers', () => {
     expect(fixture.nativeElement.textContent).toContain('carla@example.com');
   });
 
-  it('shows only invitations under the Invited status', async () => {
+  it('shows only invitations under the Invited status while no login is waiting', async () => {
     await render();
-    members.list.mockClear();
+    members.list.mockReturnValue(of(page([])));
 
     fixture.componentInstance.setStatus('INVITED');
     fixture.detectChanges();
 
-    expect(members.list).not.toHaveBeenCalled();
+    expect(members.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'INVITED' }));
     expect(fixture.nativeElement.querySelector('tbody')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('carla@example.com');
+  });
+
+  it('lists staff who have not set a password beside the invitations under the Invited status', async () => {
+    await render();
+    members.list.mockReturnValue(of(page([member({ id: 'm-new', name: 'Dan Lim', status: 'INVITED' })])));
+
+    fixture.componentInstance.setStatus('INVITED');
+    fixture.detectChanges();
+
+    expect(rowFor('Dan Lim').textContent).toContain('Invited');
     expect(fixture.nativeElement.textContent).toContain('carla@example.com');
   });
 
@@ -423,6 +441,61 @@ describe('TeamMembers', () => {
   function stub<T>(type: new () => T): T {
     return fixture.debugElement.query(By.directive(type)).componentInstance as T;
   }
+
+  describe('send password reset link', () => {
+    const LABEL = 'Send password reset link';
+
+    it('emails the link and names the address in a toast', async () => {
+      members.sendPasswordReset.mockReturnValue(of({ ok: true }));
+      await render();
+      const add = vi.spyOn(TestBed.inject(MessageService), 'add');
+
+      menuItem('Ana Cruz', LABEL).command?.({});
+      fixture.detectChanges();
+
+      expect(members.sendPasswordReset).toHaveBeenCalledWith('m-admin');
+      expect(add).toHaveBeenCalledWith({
+        severity: 'success',
+        summary: 'Password reset link sent',
+        detail: 'someone@example.com',
+      });
+    });
+
+    it('is left out for someone deactivated, and for a viewer', async () => {
+      await render();
+      expect(menuOf('Ben Santos').map((item) => item.label)).not.toContain(LABEL);
+
+      user.set({ id: 'u-member', name: 'Ben Santos', email: 'ben@example.com', organizationRole: 'member' });
+      fixture.detectChanges();
+      expect(fixture.componentInstance.actionsFor(STAFF[1])).not.toContain('send-password-reset');
+    });
+
+    it("shows the API's reason, and reloads the list when the row was out of date", async () => {
+      members.sendPasswordReset.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              error: { statusCode: 409, message: 'This person has not set a password yet. Resend their invite.' },
+            }),
+        ),
+      );
+      await render();
+      const add = vi.spyOn(TestBed.inject(MessageService), 'add');
+      members.list.mockClear();
+
+      menuItem('Ana Cruz', LABEL).command?.({});
+      fixture.detectChanges();
+
+      expect(add).toHaveBeenCalledWith(
+        expect.objectContaining({
+          severity: 'error',
+          detail: 'This person has not set a password yet. Resend their invite.',
+        }),
+      );
+      expect(members.list).toHaveBeenCalledTimes(1);
+    });
+  });
 
   describe('parking attendants', () => {
     beforeEach(() => held.set(LOGIN_CODES));
@@ -536,7 +609,22 @@ describe('TeamMembers', () => {
   });
 
   describe('tenant logins', () => {
-    const OFF = { residentId: 't-1', status: 'DISABLED', email: 'tess@example.com', mustChangePassword: false };
+    const OFF: PortalAccessResponse = {
+      residentId: 't-1',
+      status: 'DISABLED',
+      email: 'tess@example.com',
+      appAccountDeletedAt: null,
+    };
+    const INVITED = member({
+      id: 'm-t3',
+      userId: 'u-t3',
+      name: 'Ina Tenant',
+      email: 'ina@example.com',
+      role: 'resident',
+      roleName: 'Resident',
+      audience: 'resident',
+      status: 'INVITED',
+    });
 
     beforeEach(() => {
       held.set(LOGIN_CODES);
@@ -553,24 +641,51 @@ describe('TeamMembers', () => {
       expect(buttonLabelled('Invite staff')).toBeUndefined();
     });
 
-    it('opens the dialog to set a login up, and to reset one', async () => {
+    it('opens the dialog to set a login up', async () => {
       await openAudience('residents', RESIDENTS);
 
       buttonLabelled('Add tenant login')?.click();
       fixture.detectChanges();
-      expect(stub(ResidentLoginDialogStub).visible()).toBe(true);
-      expect(stub(ResidentLoginDialogStub).member()).toBeNull();
 
-      menuItem('Tess Tenant', 'Reset password').command?.({});
-      fixture.detectChanges();
-      expect(stub(ResidentLoginDialogStub).member()?.userId).toBe('u-t1');
+      expect(stub(ResidentLoginDialogStub).visible()).toBe(true);
     });
 
-    it('offers Reset password and Disable login on an active login, and only Enable login on one that is off', async () => {
+    it('offers the reset link and Disable login on an active login, and only Enable login on one that is off', async () => {
+      held.set([...LOGIN_CODES, 'members:update']);
       await openAudience('residents', RESIDENTS);
 
-      expect(menuOf('Tess Tenant').map((item) => item.label)).toEqual(['Reset password', 'Disable login']);
+      expect(menuOf('Tess Tenant').map((item) => item.label)).toEqual(['Send password reset link', 'Disable login']);
       expect(menuOf('Tom Tenant').map((item) => item.label)).toEqual(['Enable login']);
+    });
+
+    it('shows a login with no password yet as Invited, and resends its invite', async () => {
+      members.resendInvite.mockReturnValue(of({ ok: true }));
+      await openAudience('residents', [INVITED]);
+      const add = vi.spyOn(TestBed.inject(MessageService), 'add');
+
+      expect(rowFor('Ina Tenant').textContent).toContain('Invited');
+      expect(menuOf('Ina Tenant').map((item) => item.label)).toEqual(['Resend invite', 'Disable login']);
+      menuItem('Ina Tenant', 'Resend invite').command?.({});
+      fixture.detectChanges();
+
+      expect(members.resendInvite).toHaveBeenCalledWith('m-t3');
+      expect(add).toHaveBeenCalledWith({ severity: 'success', summary: 'Invite sent', detail: 'ina@example.com' });
+    });
+
+    it('filters to the invited logins', async () => {
+      await openAudience('residents', RESIDENTS);
+
+      expect(fixture.componentInstance.statusOptions().map((option) => option.label)).toEqual([
+        'All statuses',
+        'Active',
+        'Invited',
+        'Login off',
+      ]);
+      fixture.componentInstance.setStatus('INVITED');
+
+      expect(members.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ audience: 'residents', status: 'INVITED' }),
+      );
     });
 
     it('shows the list without Add tenant login or row actions to someone who cannot manage tenant logins', async () => {
@@ -600,6 +715,16 @@ describe('TeamMembers', () => {
       expect(rowFor('Tess Tenant').textContent).toContain('Login off');
     });
 
+    it('reads as Invited again when it turns on a login that never set a password', async () => {
+      residentLogins.enable.mockReturnValue(of({ ...OFF, status: 'INVITED' }));
+      await openAudience('residents', RESIDENTS);
+
+      menuItem('Tom Tenant', 'Enable login').command?.({});
+      fixture.detectChanges();
+
+      expect(rowFor('Tom Tenant').textContent).toContain('Invited');
+    });
+
     it('turns a login back on without asking', async () => {
       residentLogins.enable.mockReturnValue(of({ ...OFF, status: 'ACTIVE' }));
       await openAudience('residents', RESIDENTS);
@@ -626,13 +751,15 @@ describe('TeamMembers', () => {
       expect(rowFor('Tess Tenant').textContent).not.toContain('Login off');
     });
 
-    it('reloads the list from the first page once a login is set up', async () => {
+    it('names the address and reloads the list from the first page once an invite is sent', async () => {
       await openAudience('residents', RESIDENTS);
+      const add = vi.spyOn(TestBed.inject(MessageService), 'add');
       members.list.mockClear();
 
-      stub(ResidentLoginDialogStub).finished.emit({ kind: 'setup', email: 'new@example.com' });
+      stub(ResidentLoginDialogStub).invited.emit('new@example.com');
       fixture.detectChanges();
 
+      expect(add).toHaveBeenCalledWith({ severity: 'success', summary: 'Invite sent', detail: 'new@example.com' });
       expect(members.list).toHaveBeenCalledWith(expect.objectContaining({ audience: 'residents', page: 1 }));
     });
   });

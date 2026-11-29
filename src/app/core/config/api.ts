@@ -18,3 +18,10 @@ export const INVITATION_ENDPOINTS = {
   preview: '/invitations/preview',
   accept: '/invitations/accept',
 } as const;
+
+/** Public: the pages behind the invite and password reset emails call them. */
+export const PASSWORD_ENDPOINTS = {
+  set: '/set-password',
+  requestReset: '/auth/request-password-reset',
+  reset: '/auth/reset-password',
+} as const;

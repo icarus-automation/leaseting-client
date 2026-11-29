@@ -14,6 +14,8 @@ export type MemberAction =
   | 'transfer-ownership'
   | 'deactivate'
   | 'reactivate'
+  | 'resend-invite'
+  | 'send-password-reset'
   | 'reset-password'
   | 'disable-login'
   | 'enable-login';
@@ -51,26 +53,58 @@ export function systemRoleLabel(role: string | null | undefined): string | null 
  * their login, held by `residents:manage_access` and `parking_attendants:manage`.
  */
 export function memberActions(actor: MemberActor, member: Member): MemberAction[] {
-  if (member.audience !== 'staff') return loginActions(actor, member);
+  return member.audience === 'staff' ? staffActions(actor, member) : loginActions(actor, member);
+}
+
+/** The link a row can email: an invite until they set a password, a password reset after. */
+function emailActions(actor: MemberActor, member: Member): MemberAction[] {
+  if (canResendInvite(actor, member)) return ['resend-invite'];
+  if (canSendPasswordReset(actor, member)) return ['send-password-reset'];
+  return [];
+}
+
+function canResendInvite(actor: MemberActor, member: Member): boolean {
+  if (member.status !== 'INVITED' || member.userId === actor.userId) return false;
+  return actor.can(member.audience === 'resident' ? 'residents:manage_access' : 'members:invite');
+}
+
+/**
+ * Only an owner or an admin may send one, only to an active login, and never
+ * to themselves. An admin can't send one to an owner or another admin.
+ */
+function canSendPasswordReset(actor: MemberActor, member: Member): boolean {
+  if (member.status !== 'ACTIVE' || member.userId === actor.userId) return false;
+  if (!actor.can('members:update')) return false;
+  if (actor.role === OWNER) return true;
+  return actor.role === ADMIN && member.role !== OWNER && member.role !== ADMIN;
+}
+
+function staffActions(actor: MemberActor, member: Member): MemberAction[] {
   if (member.userId === actor.userId) return [];
+  const emails = emailActions(actor, member);
   const isOwnerOrAdmin = member.role === OWNER || member.role === ADMIN;
-  if (isOwnerOrAdmin && actor.role !== OWNER) return [];
+  if (isOwnerOrAdmin && actor.role !== OWNER) return emails;
 
   const actions: MemberAction[] = [];
-  const isActive = member.status === 'ACTIVE';
   if (actor.can('members:update')) actions.push('change-role');
   if (canSetPropertyAccess(actor, member)) actions.push('property-access');
-  if (actor.can('members:update') && actor.role === OWNER && isActive && member.role !== OWNER) {
+  actions.push(...emails);
+  if (actor.can('members:update') && actor.role === OWNER && member.status === 'ACTIVE' && member.role !== OWNER) {
     actions.push('transfer-ownership');
   }
-  if (actor.can('members:deactivate')) actions.push(isActive ? 'deactivate' : 'reactivate');
+  if (actor.can('members:deactivate')) {
+    actions.push(member.status === 'DEACTIVATED' ? 'reactivate' : 'deactivate');
+  }
   return actions;
 }
 
 function loginActions(actor: MemberActor, member: Member): MemberAction[] {
   const code: Permission = member.audience === 'resident' ? 'residents:manage_access' : 'parking_attendants:manage';
-  if (!actor.can(code)) return [];
-  const login: MemberAction[] = member.status === 'ACTIVE' ? ['reset-password', 'disable-login'] : ['enable-login'];
+  const login = emailActions(actor, member);
+  if (!actor.can(code)) return login;
+  // A parking attendant's password is also set here by hand. Tenants choose their own from an email.
+  if (member.audience === 'parking' && member.status === 'ACTIVE') login.push('reset-password');
+  login.push(member.status === 'DEACTIVATED' ? 'enable-login' : 'disable-login');
   return canSetPropertyAccess(actor, member) ? ['property-access', ...login] : login;
 }
 
@@ -143,6 +177,7 @@ export function lastActiveLabel(lastActiveAt: string | null, now: Date): LastAct
 
 export function memberStatusBadge(member: Member): { label: string; tone: BadgeTone } {
   if (member.status === 'ACTIVE') return { label: 'Active', tone: 'success' };
+  if (member.status === 'INVITED') return { label: 'Invited', tone: 'warning' };
   return { label: member.audience === 'staff' ? 'Deactivated' : 'Login off', tone: 'neutral' };
 }
 

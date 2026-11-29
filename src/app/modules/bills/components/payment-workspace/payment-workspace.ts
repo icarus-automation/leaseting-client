@@ -21,11 +21,13 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { API_BASE_URL } from '../../../../core/config/api';
 import { apiErrorMessage } from '../../../../core/models/api.types';
-import type { BillDetail, BillListItem, PaymentResponse } from '../../../../core/models/bill.types';
+import type { BillDetail, BillListItem, PaymentResponse, RecordPaymentPayload } from '../../../../core/models/bill.types';
 import { PAYMENT_SOURCE_LABELS } from '../../../../core/models/enums';
 import type { PaymentDestinationResponse } from '../../../../core/models/payment-destination.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { notAfterManilaToday } from '../../../../shared/forms/manila-date.validator';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { PrivateImage } from '../../../../shared/ui/private-image/private-image';
 import { ReasonDialog } from '../../../../shared/ui/reason-dialog/reason-dialog';
@@ -42,7 +44,9 @@ import { BillsService } from '../../services/bills.service';
 import { collectionMemoError } from '../../utils/collection-memo.util';
 import { finiteAmount } from '../../utils/payment-amount.util';
 import { billSourceOf } from '../../../../shared/utils/bill-source.util';
+import { manilaToday, parseApiDate } from '../../../../shared/utils/date.util';
 import { paymentMethodSummary } from '../../utils/payment-method-display.util';
+import { pendingProofMessage, pendingProofOf } from '../../utils/pending-proof.util';
 import type { PaymentCta, PaymentTarget } from './payment-target';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
 
@@ -73,6 +77,7 @@ export class PaymentWorkspace {
   private readonly bills = inject(BillsService);
   private readonly destinationsApi = inject(PaymentDestinationsService);
   private readonly auth = inject(AuthService);
+  private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -88,13 +93,18 @@ export class PaymentWorkspace {
 
   readonly form = this.fb.nonNullable.group({
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
-    paidOn: [null as Date | null, [Validators.required]],
+    paidOn: [null as Date | null, [Validators.required, notAfterManilaToday]],
     payment: createPaymentMethodGroup(),
     referenceNo: [''],
     notes: ['', [Validators.required, Validators.minLength(1)]],
   });
   readonly errors = createFormErrors(this.form);
   readonly dirty = this.errors.dirty;
+  readonly paidOnMessages = {
+    required: 'Pick the date received.',
+    invalidDate: 'Enter the date as YYYY-MM-DD.',
+    futureDate: "The date can't be after today.",
+  };
 
   readonly payments = signal<PaymentResponse[]>([]);
   readonly balance = signal<string>('0');
@@ -111,6 +121,11 @@ export class PaymentWorkspace {
   readonly voidTarget = signal<PaymentResponse | null>(null);
   readonly voidDialogVisible = signal(false);
   readonly proofPaymentId = signal<string | null>(null);
+
+  /** The last day the date picker offers: today in Manila. */
+  readonly maxPaidOn = signal(parseApiDate(manilaToday()));
+  /** The key the current payment is sent under, and what it was sent with. */
+  private attempt: { key: string; sent: string } | null = null;
 
   private readonly snapshot = signal<BillListItem | BillDetail | null>(null);
   private primedBillId: string | null = null;
@@ -164,9 +179,11 @@ export class PaymentWorkspace {
     this.balance.set(target.seed?.balance ?? '0');
     this.balanceKnown.set(target.seed !== undefined);
     this.billedAmount.set(target.seed?.amount ?? '0');
+    const today = parseApiDate(manilaToday());
+    this.maxPaidOn.set(today);
     this.form.reset({
       amount: finiteAmount(target.seed?.balance ?? null),
-      paidOn: new Date(),
+      paidOn: today,
       payment: emptyPaymentMethodValue(),
       referenceNo: '',
       notes: '',
@@ -214,36 +231,51 @@ export class PaymentWorkspace {
   onSubmit(): void {
     this.errors.submitted.set(true);
     this.errorMessage.set(null);
-    if (!this.canMutate()) return;
+    if (!this.canMutate() || this.saving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
-    const billId = this.target().billId;
     const { amount, paidOn, payment, referenceNo, notes } = this.form.getRawValue();
     const memo = notes.trim();
     if (amount === null || paidOn === null || collectionMemoError(memo)) return;
 
+    this.record(
+      this.target().billId,
+      {
+        amount,
+        paidOn: formatDate(paidOn, 'yyyy-MM-dd', 'en-US'),
+        ...paymentMethodPayload(payment),
+        referenceNo: referenceNo.trim() || undefined,
+        notes: memo,
+      },
+      this.receipt(),
+    );
+  }
+
+  private record(
+    billId: string,
+    payment: RecordPaymentPayload,
+    receipt: File | null,
+    confirmPendingProof = false,
+  ): void {
     this.saving.set(true);
+    this.errorMessage.set(null);
     this.bills
       .recordPayment(
         billId,
-        {
-          amount,
-          paidOn: formatDate(paidOn, 'yyyy-MM-dd', 'en-US'),
-          ...paymentMethodPayload(payment),
-          referenceNo: referenceNo.trim() || undefined,
-          notes: memo,
-        },
-        this.receipt(),
+        confirmPendingProof ? { ...payment, confirmPendingProof } : payment,
+        receipt,
+        this.idempotencyKey(billId, payment, receipt),
       )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.saving.set(false);
+          this.attempt = null;
           this.changed.emit();
-          const settled = Number(this.balance()) - amount <= 0;
+          const settled = Number(this.balance()) - payment.amount <= 0;
           if (settled) {
             this.toast.add({ severity: 'success', summary: 'Bill settled' });
             this.settled.emit();
@@ -259,9 +291,29 @@ export class PaymentWorkspace {
         },
         error: (error: unknown) => {
           this.saving.set(false);
+          const proof = pendingProofOf(error);
+          if (proof) {
+            this.confirm.proceed({
+              header: 'Payment proof waiting for review',
+              message: pendingProofMessage(proof),
+              acceptLabel: 'Record anyway',
+              onAccept: () => this.record(billId, payment, receipt, true),
+            });
+            return;
+          }
           this.errorMessage.set(apiErrorMessage(error, 'Could not record the payment.'));
         },
       });
+  }
+
+  /**
+   * Sending the same payment again (a retry, or "Record anyway") keeps its key,
+   * so the API records it once. Any change to it, or a recorded one, starts a new key.
+   */
+  private idempotencyKey(billId: string, payment: RecordPaymentPayload, receipt: File | null): string {
+    const sent = JSON.stringify([billId, payment, receipt && [receipt.name, receipt.size, receipt.lastModified]]);
+    if (this.attempt?.sent !== sent) this.attempt = { key: crypto.randomUUID(), sent };
+    return this.attempt.key;
   }
 
   openVoid(payment: PaymentResponse): void {

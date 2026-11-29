@@ -46,6 +46,16 @@ export class MembersService {
     return this.http.post<Member>(`${this.base}/${memberId}/reactivate`, {});
   }
 
+  /** A fresh invite link for someone who has not set a password; earlier links stop working. */
+  resendInvite(memberId: string): Observable<{ ok: true }> {
+    return this.http.post<{ ok: true }>(`${this.base}/${memberId}/resend-invite`, {});
+  }
+
+  /** Emails an active login the same reset link as "Forgot password?". */
+  sendPasswordReset(memberId: string): Observable<{ ok: true }> {
+    return this.http.post<{ ok: true }>(`${this.base}/${memberId}/password-reset`, {});
+  }
+
   getPropertyAccess(memberId: string): Observable<PropertyAccess> {
     return this.http.get<PropertyAccess>(`${this.base}/${memberId}/property-access`);
   }

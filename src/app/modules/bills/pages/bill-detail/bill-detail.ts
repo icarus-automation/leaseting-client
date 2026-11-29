@@ -13,6 +13,7 @@ import { BILL_TYPE_LABELS } from '../../../../core/models/enums';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
+import { EditAmountDialog } from '../../components/edit-amount-dialog/edit-amount-dialog';
 import { PaymentWorkspace } from '../../components/payment-workspace/payment-workspace';
 import { paymentTargetFromRow, type PaymentTarget } from '../../components/payment-workspace/payment-target';
 import { BillsService } from '../../services/bills.service';
@@ -29,7 +30,7 @@ import {
 
 @Component({
   selector: 'app-bill-detail',
-  imports: [DatePipe, RouterLink, PIcon, PhpCurrencyPipe, Skeleton, StatusBadge, PaymentWorkspace, UtilityChargeLines],
+  imports: [DatePipe, RouterLink, PIcon, PhpCurrencyPipe, Skeleton, StatusBadge, EditAmountDialog, PaymentWorkspace, UtilityChargeLines],
   templateUrl: './bill-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -40,6 +41,9 @@ export class BillDetailPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   readonly canRecordPayments = computed(() => this.auth.can('payments:record'));
+  /** A bill worked out from a meter reading keeps its amount: the API takes a new reading instead. */
+  readonly canEditAmount = computed(() => this.auth.can('bills:manage') && this.bill()?.utilityDetail === null);
+  readonly editAmountOpen = signal(false);
 
   private readonly params = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
@@ -69,9 +73,11 @@ export class BillDetailPage {
     return amounts ? utilityChargeLines(amounts) : null;
   });
 
+  /** How the rent was worked out, while the bill still charges that rent. */
   readonly rentBreakdown = computed(() => {
     const bill = this.bill();
     if (!bill || bill.type !== 'RENT' || !bill.lease) return null;
+    if (Number(bill.amount) !== Number(bill.lease.monthlyRent)) return null;
     return formatStoredPerSqmRent(bill.lease);
   });
 
@@ -121,6 +127,11 @@ export class BillDetailPage {
           });
         },
       });
+  }
+
+  onAmountSaved(): void {
+    this.toast.add({ severity: 'success', summary: 'Amount saved' });
+    this.refresh();
   }
 
   reload(): void {

@@ -15,6 +15,7 @@ describe('OrganizationSettings', () => {
     name: 'Acme Rentals',
     addressLine: '12 Osmeña Blvd',
     city: 'Cebu City',
+    contactEmail: 'office@acme.test',
   };
   const canEdit = signal(true);
   let fixture: ComponentFixture<OrganizationSettings>;
@@ -67,6 +68,53 @@ describe('OrganizationSettings', () => {
     });
   });
 
+  describe('contact email', () => {
+    const field = () => fixture.nativeElement.querySelector('#organization-contact-email') as HTMLInputElement;
+    const text = () => (fixture.nativeElement.textContent as string).replace(/\s+/g, ' ');
+
+    it("shows the saved address and says what it is for", () => {
+      flushGet();
+
+      expect(field().value).toBe('office@acme.test');
+      expect(field().readOnly).toBe(false);
+      expect(text()).toContain("Tenants' replies to Leaseting emails go to this address.");
+    });
+
+    it('is read-only for someone who cannot edit the organization', () => {
+      canEdit.set(false);
+      flushGet();
+
+      expect(field().readOnly).toBe(true);
+      expect(fixture.nativeElement.querySelector('button[type="submit"]')).toBeNull();
+    });
+
+    it('names a bad address under the field, without saving', () => {
+      flushGet();
+      component.form.controls.contactEmail.setValue('not an email');
+
+      component.submit();
+      fixture.detectChanges();
+
+      http.expectNone(url);
+      expect(fixture.nativeElement.querySelector('#organization-contact-email-error').textContent).toContain(
+        'Enter a valid email address.',
+      );
+      expect(field().getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('can be cleared', () => {
+      flushGet();
+      component.form.controls.contactEmail.setValue('');
+
+      component.submit();
+
+      const req = http.expectOne({ method: 'PATCH', url });
+      expect(req.request.body).toMatchObject({ contactEmail: '' });
+      req.flush({ ...profile, contactEmail: null });
+      expect(component.form.controls.contactEmail.value).toBe('');
+    });
+  });
+
   it('does not PATCH when a viewer submits', () => {
     canEdit.set(false);
     flushGet();
@@ -82,6 +130,7 @@ describe('OrganizationSettings', () => {
       name: 'Acme Rentals',
       addressLine: '12 Osmeña Blvd',
       city: 'Cebu City',
+      contactEmail: 'office@acme.test',
     });
 
     component.submit();

@@ -100,6 +100,17 @@ export interface RecordPaymentPayload extends PaymentMethodPayload {
   paidOn: string;
   referenceNo?: string;
   notes: string;
+  /** Records it even though a Residence Care proof for the bill is still awaiting review. */
+  confirmPendingProof?: boolean;
+}
+
+/** The oldest proof awaiting review, sent with the 409 that asks for `confirmPendingProof`. */
+export interface PendingProof {
+  id: string;
+  /** Decimal string. */
+  amount: string;
+  /** The day the tenant says they paid, as `YYYY-MM-DD`. */
+  paidOn: string;
 }
 
 export interface CreateBillPayload {

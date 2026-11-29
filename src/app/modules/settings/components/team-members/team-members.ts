@@ -24,6 +24,7 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PageMeta } from '../../../../core/models/api.types';
 import type { Invitation } from '../../../../core/models/invitation.types';
 import type { Member, MemberAudienceFilter, MemberStatus } from '../../../../core/models/member.types';
+import type { PortalAccessResponse } from '../../../../core/models/portal-access.types';
 import type { ParkingAttendantResponse } from '../../../../core/models/parking-attendant.types';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
@@ -56,9 +57,9 @@ import { AttendantPasswordDialog } from '../attendant-password-dialog/attendant-
 import { ChangeRoleDialog } from '../change-role-dialog/change-role-dialog';
 import { InviteStaffDialog } from '../invite-staff-dialog/invite-staff-dialog';
 import { PropertyAccessDialog } from '../property-access-dialog/property-access-dialog';
-import { ResidentLoginDialog, type ResidentLoginOutcome } from '../resident-login-dialog/resident-login-dialog';
+import { ResidentLoginDialog } from '../resident-login-dialog/resident-login-dialog';
 
-type StatusFilter = 'ALL' | MemberStatus | 'INVITED';
+type StatusFilter = 'ALL' | MemberStatus;
 
 const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 250;
@@ -80,9 +81,14 @@ function audienceFromParam(value: string | null): MemberAudienceFilter {
   return value === 'residents' || value === 'attendants' ? value : 'staff';
 }
 
-/** What a login's row reads as once the API has turned it on or off. */
-function withLoginStatus(member: Member, on: boolean): Member {
-  return { ...member, status: on ? 'ACTIVE' : 'DEACTIVATED' };
+/** What an attendant's row reads as once the API has turned it on or off. */
+function withAttendantStatus(member: Member, attendant: ParkingAttendantResponse): Member {
+  return { ...member, status: attendant.status === 'ACTIVE' ? 'ACTIVE' : 'DEACTIVATED' };
+}
+
+/** What a tenant's row reads as for this access. A login with no password yet is still invited. */
+function withPortalAccess(member: Member, access: PortalAccessResponse): Member {
+  return { ...member, status: access.status === 'ACTIVE' || access.status === 'INVITED' ? access.status : 'DEACTIVATED' };
 }
 
 @Component({
@@ -154,8 +160,6 @@ export class TeamMembers {
   readonly propertyAccessOpen = signal(false);
   readonly propertyAccessTarget = signal<Member | null>(null);
   readonly residentLoginOpen = signal(false);
-  /** The resident login whose password is being reset; none while setting one up. */
-  readonly residentLoginTarget = signal<Member | null>(null);
   /** The email of a login just added, so its row can flash once the list reloads. */
   private pendingFlashEmail: string | null = null;
 
@@ -177,20 +181,12 @@ export class TeamMembers {
   }));
   readonly currentUserId = computed(() => this.actor().userId);
 
-  readonly statusOptions = computed<{ label: string; value: StatusFilter }[]>(() =>
-    this.audience() === 'staff'
-      ? [
-          { label: 'All statuses', value: 'ALL' },
-          { label: 'Active', value: 'ACTIVE' },
-          { label: 'Deactivated', value: 'DEACTIVATED' },
-          { label: 'Invited', value: 'INVITED' },
-        ]
-      : [
-          { label: 'All statuses', value: 'ALL' },
-          { label: 'Active', value: 'ACTIVE' },
-          { label: 'Login off', value: 'DEACTIVATED' },
-        ],
-  );
+  readonly statusOptions = computed<{ label: string; value: StatusFilter }[]>(() => [
+    { label: 'All statuses', value: 'ALL' },
+    { label: 'Active', value: 'ACTIVE' },
+    { label: 'Invited', value: 'INVITED' },
+    { label: this.isStaff() ? 'Deactivated' : 'Login off', value: 'DEACTIVATED' },
+  ]);
 
   readonly isStaff = computed(() => this.audience() === 'staff');
   readonly isResidents = computed(() => this.audience() === 'residents');
@@ -199,12 +195,9 @@ export class TeamMembers {
   readonly showPropertyAccess = computed(() => !this.isResidents());
   /** Staff and attendants sign in to work; a resident row shows when they joined instead. */
   readonly showLastActive = computed(() => !this.isResidents());
-  /** A resident or attendant row has actions only for someone who can manage their logins. */
+  /** A resident or attendant row has actions only for someone who can manage their logins or send them links. */
   readonly showActions = computed(
-    () =>
-      this.isStaff() ||
-      (this.isResidents() && this.canManageResidentLogins()) ||
-      (this.isAttendants() && this.canManageAttendants()),
+    () => this.isStaff() || this.members().some((member) => this.actionsFor(member).length > 0),
   );
   /** The one thing to add on this filter: a staff invitation, a resident login, or an attendant. */
   readonly primaryAction = computed<{ label: string; run: () => void } | null>(() => {
@@ -214,7 +207,14 @@ export class TeamMembers {
     }
     return this.canManageAttendants() ? { label: 'Add attendant', run: () => this.openAddAttendant() } : null;
   });
-  readonly showMembers = computed(() => this.status() !== 'INVITED');
+  /** Under Invited, staff are mostly open invitations, so the table shows only when a login is waiting too. */
+  readonly showMembers = computed(
+    () =>
+      !this.isStaff() ||
+      this.status() !== 'INVITED' ||
+      this.membersError() !== null ||
+      (!this.membersLoading() && this.members().length > 0),
+  );
   readonly showInvitations = computed(
     () => this.isStaff() && (this.status() === 'ALL' || this.status() === 'INVITED'),
   );
@@ -265,7 +265,6 @@ export class TeamMembers {
   private applyAudience(audience: MemberAudienceFilter): void {
     if (this.audience() === audience) return;
     this.audience.set(audience);
-    if (this.status() === 'INVITED') this.status.set('ALL');
     this.loadMembers(1);
   }
 
@@ -284,14 +283,13 @@ export class TeamMembers {
   }
 
   loadMembers(page: number): void {
-    if (!this.showMembers()) return;
     const status = this.status();
     this.membersLoading.set(true);
     this.membersError.set(null);
     this.membersApi
       .list({
         audience: this.audience(),
-        status: status === 'ACTIVE' || status === 'DEACTIVATED' ? status : undefined,
+        status: status === 'ALL' ? undefined : status,
         q: this.query() || undefined,
         page,
         limit: PAGE_SIZE,
@@ -376,7 +374,6 @@ export class TeamMembers {
   }
 
   openAddResidentLogin(): void {
-    this.residentLoginTarget.set(null);
     this.residentLoginOpen.set(true);
   }
 
@@ -390,14 +387,9 @@ export class TeamMembers {
     this.flashId.set(member.id);
   }
 
-  /** The dialog shows the temporary password itself; the list only needs to catch up. */
-  onResidentLoginFinished(outcome: ResidentLoginOutcome): void {
-    if (outcome.kind === 'setup') {
-      this.showNewLogin(outcome.email);
-      return;
-    }
-    const target = this.residentLoginTarget();
-    if (target) this.flashId.set(target.id);
+  onResidentInvited(email: string): void {
+    this.toast.add({ severity: 'success', summary: 'Invite sent', detail: email });
+    this.showNewLogin(email);
   }
 
   openActions(event: Event, member: Member): void {
@@ -452,8 +444,12 @@ export class TeamMembers {
         };
       case 'reactivate':
         return { label: 'Reactivate', command: () => this.reactivate(member) };
+      case 'resend-invite':
+        return { label: 'Resend invite', command: () => this.resendInvite(member) };
+      case 'send-password-reset':
+        return { label: 'Send password reset link', command: () => this.sendPasswordReset(member) };
       case 'reset-password':
-        return { label: 'Reset password', command: () => this.openResetPassword(member) };
+        return { label: 'Reset password', command: () => this.openAttendantPassword(member) };
       case 'disable-login':
         return {
           label: member.audience === 'resident' ? 'Disable login' : 'Disable',
@@ -468,14 +464,40 @@ export class TeamMembers {
     }
   }
 
-  private openResetPassword(member: Member): void {
-    if (member.audience === 'resident') {
-      this.residentLoginTarget.set(member);
-      this.residentLoginOpen.set(true);
-      return;
-    }
+  private openAttendantPassword(member: Member): void {
     this.attendantTarget.set(member);
     this.attendantPasswordOpen.set(true);
+  }
+
+  private resendInvite(member: Member): void {
+    this.emailLink(member, this.membersApi.resendInvite(member.id), {
+      sent: 'Invite sent',
+      failed: 'Could not send the invite',
+    });
+  }
+
+  private sendPasswordReset(member: Member): void {
+    this.emailLink(member, this.membersApi.sendPasswordReset(member.id), {
+      sent: 'Password reset link sent',
+      failed: 'Could not send the password reset link',
+    });
+  }
+
+  private emailLink(member: Member, request: Observable<unknown>, summary: { sent: string; failed: string }): void {
+    this.busyId.set(member.id);
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.busyId.set(null);
+        this.toast.add({ severity: 'success', summary: summary.sent, detail: member.email });
+        this.flashId.set(member.id);
+      },
+      error: (error: unknown) => {
+        this.busyId.set(null);
+        this.toast.add({ severity: 'error', summary: summary.failed, detail: apiErrorMessage(error) });
+        // The row's status moved on since it loaded, so its actions are out of date.
+        if ((error as { status?: number }).status === 409) this.loadMembers(this.meta()?.page ?? 1);
+      },
+    });
   }
 
   private confirmDisableLogin(member: Member): void {
@@ -487,7 +509,7 @@ export class TeamMembers {
         onAccept: () =>
           this.runOnMember(
             member,
-            () => this.residentLoginCall(member, (residentId) => this.residentLogins.disable(residentId), false),
+            () => this.residentLoginCall(member, (residentId) => this.residentLogins.disable(residentId)),
             `${member.name}'s login disabled`,
           ),
       });
@@ -500,7 +522,7 @@ export class TeamMembers {
       onAccept: () =>
         this.runOnMember(
           member,
-          () => this.attendantsApi.disable(member.userId).pipe(map((attendant) => withLoginStatus(member, attendant.status === 'ACTIVE'))),
+          () => this.attendantsApi.disable(member.userId).pipe(map((attendant) => withAttendantStatus(member, attendant))),
           'Attendant disabled',
         ),
     });
@@ -510,14 +532,14 @@ export class TeamMembers {
     if (member.audience === 'resident') {
       this.runOnMember(
         member,
-        () => this.residentLoginCall(member, (residentId) => this.residentLogins.enable(residentId), true),
+        () => this.residentLoginCall(member, (residentId) => this.residentLogins.enable(residentId)),
         `${member.name}'s login enabled`,
       );
       return;
     }
     this.runOnMember(
       member,
-      () => this.attendantsApi.enable(member.userId).pipe(map((attendant) => withLoginStatus(member, attendant.status === 'ACTIVE'))),
+      () => this.attendantsApi.enable(member.userId).pipe(map((attendant) => withAttendantStatus(member, attendant))),
       'Attendant enabled',
     );
   }
@@ -525,12 +547,11 @@ export class TeamMembers {
   /** Finds the resident behind the login, makes the call, and returns the row as it now reads. */
   private residentLoginCall(
     member: Member,
-    call: (residentId: string) => Observable<unknown>,
-    on: boolean,
+    call: (residentId: string) => Observable<PortalAccessResponse>,
   ): Observable<Member> {
     return this.residentLogins.findResidentId(member).pipe(
       switchMap((residentId) => call(residentId)),
-      map(() => withLoginStatus(member, on)),
+      map((access) => withPortalAccess(member, access)),
     );
   }
 

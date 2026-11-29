@@ -17,11 +17,12 @@ import { apiErrorMessage } from '../../core/models/api.types';
 import { CalendarEntry, CalendarEventType, CalendarProperty } from '../../core/models/calendar.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
 import { StatusBadge, type BadgeTone } from '../../shared/ui/status-badge/status-badge';
+import { manilaToday } from '../../shared/utils/date.util';
 import { CalendarService } from './calendar.service';
 import { EntryPopover } from './components/entry-popover/entry-popover';
 import {
   ALL_EVENT_TYPES, CalendarState, CalendarView, EVENT_TYPES, calendarQueryParams,
-  TONE_FILLS, entryTone, manilaToday, matchesCalendarFilters, nextManilaMidnight, readCalendarState,
+  TONE_FILLS, entryTone, matchesCalendarFilters, nextManilaMidnight, readCalendarState,
 } from './calendar-state';
 
 const VIEWS: Record<CalendarView, string> = { month: 'dayGridMonth', week: 'dayGridWeek', agenda: 'listMonth' };

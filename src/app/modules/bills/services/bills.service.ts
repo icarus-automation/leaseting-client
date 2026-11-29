@@ -98,10 +98,15 @@ export class BillsService {
     return this.http.post<ManualReminderResult>(`${this.base}/${id}/remind`, {});
   }
 
+  /**
+   * The same `idempotencyKey` on the same bill returns the payment it already
+   * recorded, so a retry never records it twice.
+   */
   recordPayment(
     billId: string,
     payload: RecordPaymentPayload,
     receipt: File | null,
+    idempotencyKey: string,
   ): Observable<PaymentResponse> {
     const form = new FormData();
     form.append('amount', String(payload.amount));
@@ -109,8 +114,11 @@ export class BillsService {
     appendPaymentMethod(form, payload);
     if (payload.referenceNo) form.append('referenceNo', payload.referenceNo);
     form.append('notes', payload.notes);
+    if (payload.confirmPendingProof) form.append('confirmPendingProof', 'true');
     if (receipt) form.append('receipt', receipt, receipt.name);
-    return this.http.post<PaymentResponse>(`${this.base}/${billId}/payments`, form).pipe(map(withPaymentDefaults));
+    return this.http
+      .post<PaymentResponse>(`${this.base}/${billId}/payments`, form, { headers: { 'Idempotency-Key': idempotencyKey } })
+      .pipe(map(withPaymentDefaults));
   }
 
   paymentsFor(billId: string): Observable<PaymentResponse[]> {
@@ -123,6 +131,11 @@ export class BillsService {
     return this.http
       .post<PaymentResponse>(`${API_BASE_URL}/payments/${paymentId}/void`, { reason })
       .pipe(map(withPaymentDefaults));
+  }
+
+  /** The API refuses (409) an amount below what has been paid. */
+  updateAmount(id: string, amount: number): Observable<BillListItem> {
+    return this.http.patch<BillListItem>(`${this.base}/${id}`, { amount });
   }
 
   delete(id: string): Observable<BillResponse> {

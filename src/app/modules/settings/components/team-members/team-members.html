@@ -221,7 +221,7 @@
                     <div class="flex min-w-0 items-center gap-2.5">
                       <span
                         class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11.5px] font-semibold"
-                        [class]="member.status === 'ACTIVE' ? 'bg-primary/10 text-primary' : 'bg-surface text-muted'"
+                        [class]="member.status === 'DEACTIVATED' ? 'bg-surface text-muted' : 'bg-primary/10 text-primary'"
                         aria-hidden="true"
                       >
                         {{ initials(member.name) }}
@@ -230,7 +230,7 @@
                         <span class="flex min-w-0 items-center gap-1.5">
                           <span
                             class="truncate text-[13.5px] font-medium"
-                            [class]="member.status === 'ACTIVE' ? 'text-heading' : 'text-muted'"
+                            [class]="member.status === 'DEACTIVATED' ? 'text-muted' : 'text-heading'"
                           >
                             {{ member.name }}
                           </span>
@@ -376,7 +376,6 @@
   <app-resident-login-dialog
     [visible]="residentLoginOpen()"
     (visibleChange)="residentLoginOpen.set($event)"
-    [member]="residentLoginTarget()"
-    (finished)="onResidentLoginFinished($event)"
+    (invited)="onResidentInvited($event)"
   />
 }

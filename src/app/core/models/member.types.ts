@@ -1,7 +1,7 @@
 import type { Audience } from '../auth/auth.types';
 import type { PropertyAccess } from './property-access.types';
 
-export type MemberStatus = 'ACTIVE' | 'DEACTIVATED';
+export type MemberStatus = 'ACTIVE' | 'INVITED' | 'DEACTIVATED';
 
 /** The `audience` filter on `GET /members`. Staff includes custom role holders. */
 export type MemberAudienceFilter = 'staff' | 'residents' | 'attendants';
@@ -19,8 +19,9 @@ export interface Member {
   roleName: string | null;
   audience: Audience;
   /**
-   * Staff: deactivated in this organization. Residents and parking attendants:
-   * their Residence Care or terminal login is off on their own page.
+   * INVITED: they have not set a password yet. DEACTIVATED, for staff:
+   * deactivated in this organization; for residents and parking attendants:
+   * their Residence Care or terminal login is off.
    */
   status: MemberStatus;
   deactivatedAt: string | null;

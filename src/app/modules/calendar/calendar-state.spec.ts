@@ -1,8 +1,9 @@
 import { convertToParamMap } from '@angular/router';
 import { CalendarEntry } from '../../core/models/calendar.types';
+import { manilaToday } from '../../shared/utils/date.util';
 import {
   ALL_EVENT_TYPES, CalendarState, calendarQueryParams, entrySource, entryTone,
-  isCalendarDate, manilaToday, matchesCalendarFilters, nextManilaMidnight, readCalendarState,
+  isCalendarDate, matchesCalendarFilters, nextManilaMidnight, readCalendarState,
 } from './calendar-state';
 
 describe('calendar state', () => {

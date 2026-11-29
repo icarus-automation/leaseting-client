@@ -10,6 +10,7 @@ import {
   ORGANIZATION_PROFILE_LIMITS,
   type OrganizationProfile,
 } from '../../../../core/models/organization.types';
+import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { OrganizationProfileService } from '../../services/organization-profile.service';
@@ -52,7 +53,9 @@ export class OrganizationSettings {
     ],
     addressLine: ['', [Validators.maxLength(ORGANIZATION_PROFILE_LIMITS.addressLine.max)]],
     city: ['', [Validators.maxLength(ORGANIZATION_PROFILE_LIMITS.city.max)]],
+    contactEmail: ['', [Validators.email, Validators.maxLength(ORGANIZATION_PROFILE_LIMITS.contactEmail.max)]],
   });
+  readonly errors = createFormErrors(this.form);
 
   readonly saving = computed(() => {
     const current = this.state();
@@ -93,7 +96,8 @@ export class OrganizationSettings {
     if (current.kind !== 'ready' || !this.canEdit() || current.save.kind === 'saving') return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.state.set({ ...current, save: { kind: 'failed', message: 'Enter a company name.' } });
+      const message = this.form.controls.name.invalid ? 'Enter a company name.' : 'Check the fields above.';
+      this.state.set({ ...current, save: { kind: 'failed', message } });
       return;
     }
 
@@ -123,8 +127,8 @@ export class OrganizationSettings {
   }
 
   private settle(profile: OrganizationProfile): void {
-    const { name, addressLine, city } = profile;
+    const { name, addressLine, city, contactEmail } = profile;
     this.state.set({ kind: 'ready', profile, save: { kind: 'idle' } });
-    this.form.reset({ name, addressLine, city });
+    this.form.reset({ name, addressLine, city, contactEmail });
   }
 }

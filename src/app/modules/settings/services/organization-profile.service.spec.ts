@@ -46,7 +46,7 @@ describe('OrganizationProfileService', () => {
 
   afterEach(() => http.verify());
 
-  it('GETs /organization and yields empty address fields', () => {
+  it('GETs /organization and yields empty optional fields', () => {
     let profile: unknown;
     service.get().subscribe((value) => {
       profile = value;
@@ -59,6 +59,7 @@ describe('OrganizationProfileService', () => {
       name: 'Acme Rentals',
       addressLine: null,
       city: null,
+      contactEmail: null,
       slug: 'acme',
     });
 
@@ -67,13 +68,14 @@ describe('OrganizationProfileService', () => {
       name: 'Acme Rentals',
       addressLine: '',
       city: '',
+      contactEmail: '',
     });
   });
 
   it('PATCHes a trimmed body with null blanks and renames the header', () => {
     let profile: unknown;
     service
-      .save({ name: '  Acme Rentals  ', addressLine: '', city: 'Cebu City' })
+      .save({ name: '  Acme Rentals  ', addressLine: '', city: 'Cebu City', contactEmail: ' office@acme.test ' })
       .subscribe((value) => {
         profile = value;
       });
@@ -84,12 +86,14 @@ describe('OrganizationProfileService', () => {
       name: 'Acme Rentals',
       addressLine: null,
       city: 'Cebu City',
+      contactEmail: 'office@acme.test',
     });
     req.flush({
       id: 'org-1',
       name: 'Acme Rentals',
       addressLine: null,
       city: 'Cebu City',
+      contactEmail: 'office@acme.test',
     });
 
     expect(profile).toEqual({
@@ -97,6 +101,7 @@ describe('OrganizationProfileService', () => {
       name: 'Acme Rentals',
       addressLine: '',
       city: 'Cebu City',
+      contactEmail: 'office@acme.test',
     });
     expect(auth.activeOrganization()?.name).toBe('Acme Rentals');
     expect(auth.activeOrganization()?.slug).toBe('old');
@@ -105,7 +110,7 @@ describe('OrganizationProfileService', () => {
   });
 
   it('leaves the header alone when the saved profile is not the active organization', () => {
-    service.save({ name: 'Acme', addressLine: '', city: '' }).subscribe();
+    service.save({ name: 'Acme', addressLine: '', city: '', contactEmail: '' }).subscribe();
 
     http.expectOne(url).flush({
       id: 'org-other',
@@ -120,7 +125,7 @@ describe('OrganizationProfileService', () => {
   });
 
   it('leaves the header alone when the PATCH fails', () => {
-    service.save({ name: 'Acme', addressLine: '', city: '' }).subscribe({
+    service.save({ name: 'Acme', addressLine: '', city: '', contactEmail: '' }).subscribe({
       error: () => undefined,
     });
 

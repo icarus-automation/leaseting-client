@@ -4,19 +4,21 @@ import {
 } from './organization-profile.util';
 
 describe('parseOrganizationProfile', () => {
-  it('turns null and missing address fields into empty strings', () => {
+  it('turns null and missing optional fields into empty strings', () => {
     expect(
       parseOrganizationProfile({
         id: 'org-1',
         name: 'Acme Rentals',
         addressLine: null,
         city: null,
+        contactEmail: null,
       }),
     ).toEqual({
       id: 'org-1',
       name: 'Acme Rentals',
       addressLine: '',
       city: '',
+      contactEmail: '',
     });
 
     expect(parseOrganizationProfile({ id: 'org-1', name: 'Acme Rentals' })).toEqual({
@@ -24,6 +26,7 @@ describe('parseOrganizationProfile', () => {
       name: 'Acme Rentals',
       addressLine: '',
       city: '',
+      contactEmail: '',
     });
   });
 
@@ -33,6 +36,7 @@ describe('parseOrganizationProfile', () => {
       name: 'Acme Rentals',
       addressLine: '',
       city: '',
+      contactEmail: '',
     });
   });
 
@@ -43,6 +47,7 @@ describe('parseOrganizationProfile', () => {
         name: 'Acme Rentals',
         addressLine: '12 Osmeña Blvd',
         city: 'Cebu City',
+        contactEmail: 'office@acme.test',
         slug: 'acme',
         logoUrl: 'https://cdn.example/logo.png',
       }),
@@ -51,6 +56,7 @@ describe('parseOrganizationProfile', () => {
       name: 'Acme Rentals',
       addressLine: '12 Osmeña Blvd',
       city: 'Cebu City',
+      contactEmail: 'office@acme.test',
     });
   });
 
@@ -68,11 +74,13 @@ describe('toOrganizationProfilePatchBody', () => {
         name: '  Acme Rentals  ',
         addressLine: '  12 Osmeña Blvd  ',
         city: '  Cebu City  ',
+        contactEmail: '  office@acme.test  ',
       }),
     ).toEqual({
       name: 'Acme Rentals',
       addressLine: '12 Osmeña Blvd',
       city: 'Cebu City',
+      contactEmail: 'office@acme.test',
     });
 
     expect(
@@ -80,25 +88,29 @@ describe('toOrganizationProfilePatchBody', () => {
         name: '   ',
         addressLine: '12 Osmeña Blvd',
         city: 'Cebu City',
+        contactEmail: '',
       }),
     ).toEqual({
       name: '',
       addressLine: '12 Osmeña Blvd',
       city: 'Cebu City',
+      contactEmail: '',
     });
   });
 
-  it('sends blank address fields as null', () => {
+  it('sends blank address fields as null, and a blank contact email as an empty string', () => {
     expect(
       toOrganizationProfilePatchBody({
         name: 'Acme Rentals',
         addressLine: '',
         city: '   ',
+        contactEmail: '   ',
       }),
     ).toEqual({
       name: 'Acme Rentals',
       addressLine: null,
       city: null,
+      contactEmail: '',
     });
   });
 });
@@ -109,6 +121,7 @@ describe('parse ∘ serialize', () => {
       name: 'Acme Rentals',
       addressLine: '12 Osmeña Blvd',
       city: 'Cebu City',
+      contactEmail: 'office@acme.test',
     };
 
     expect(parseOrganizationProfile(toOrganizationProfilePatchBody(draft))).toEqual({

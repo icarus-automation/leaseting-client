@@ -16,6 +16,16 @@ export const routes: Routes = [
       import('./modules/auth/invite.routes').then(m => m.INVITE_ROUTES),
   },
   {
+    path: 'set-password',
+    loadChildren: () =>
+      import('./modules/auth/password.routes').then(m => m.SET_PASSWORD_ROUTES),
+  },
+  {
+    path: 'reset-password',
+    loadChildren: () =>
+      import('./modules/auth/password.routes').then(m => m.RESET_PASSWORD_ROUTES),
+  },
+  {
     // Public: an organization's privacy notice, at the stable link Settings shares.
     path: 'privacy',
     loadChildren: () =>

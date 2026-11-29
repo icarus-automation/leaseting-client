@@ -1,6 +1,7 @@
 import { ParamMap } from '@angular/router';
 import type { CalendarEntry, CalendarEventType } from '../../core/models/calendar.types';
 import type { BadgeTone } from '../../shared/ui/status-badge/status-badge';
+import { manilaToday } from '../../shared/utils/date.util';
 
 export const EVENT_TYPES: { value: CalendarEventType; label: string; icon: string }[] = [
   { value: 'BILL_DUE', label: 'Bills due', icon: 'wallet' },
@@ -18,10 +19,6 @@ export interface CalendarState {
   q: string;
   types: CalendarEventType[];
   scope: CalendarScope;
-}
-
-export function manilaToday(now = new Date()): string {
-  return new Date(now.getTime() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 export function nextManilaMidnight(now = new Date()): Date {

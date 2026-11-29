@@ -51,6 +51,33 @@
             />
           </fieldset>
 
+          @let contactEmailError = errors.fieldError('contactEmail');
+          <div class="flex w-full flex-col gap-1.5">
+            <label class="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-muted" for="organization-contact-email">
+              Contact email <span class="font-normal normal-case tracking-normal">(optional)</span>
+            </label>
+            <input
+              id="organization-contact-email"
+              type="email"
+              formControlName="contactEmail"
+              autocomplete="email"
+              inputmode="email"
+              autocapitalize="none"
+              spellcheck="false"
+              [readonly]="!canEdit()"
+              [attr.aria-readonly]="!canEdit()"
+              [attr.aria-invalid]="!!contactEmailError"
+              [attr.aria-describedby]="(contactEmailError ? 'organization-contact-email-error ' : '') + 'organization-contact-email-help'"
+              class="h-10 w-full rounded-base border border-border bg-background px-2.5 text-[13px] text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out focus:border-primary focus:ring-[3px] focus:ring-ring aria-[invalid=true]:border-destructive motion-reduce:transition-none"
+            />
+            @if (contactEmailError) {
+              <span class="text-[12.5px] text-destructive" id="organization-contact-email-error">{{ contactEmailError }}</span>
+            }
+            <span class="text-[12.5px] leading-relaxed text-muted" id="organization-contact-email-help">
+              Tenants' replies to Leaseting emails go to this address.
+            </span>
+          </div>
+
           <div class="flex flex-wrap items-center gap-3">
             @if (canEdit()) {
               <button

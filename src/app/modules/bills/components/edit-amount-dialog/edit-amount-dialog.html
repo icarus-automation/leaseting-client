@@ -1,0 +1,45 @@
+<app-form-dialog
+  #dialog
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  heading="Edit amount"
+  [subheading]="bill().label"
+  [dirty]="errors.dirty()"
+  width="26rem"
+>
+  <form id="edit-amount-form" class="flex flex-col gap-1.5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @let amountError = errors.fieldError('amount', messages) ?? apiError();
+    <label class="text-[13px] font-medium text-heading" for="edit-amount">Amount</label>
+    <app-peso-input
+      inputId="edit-amount"
+      formControlName="amount"
+      [invalid]="!!amountError"
+      [ariaDescribedBy]="amountError ? 'edit-amount-error' : undefined"
+    />
+    @if (amountError) {
+      <p class="text-[12.5px] text-destructive" id="edit-amount-error" role="alert">{{ amountError }}</p>
+    }
+  </form>
+
+  <ng-container dialog-footer>
+    <button
+      type="button"
+      class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+      (click)="dialog.requestClose()"
+    >
+      Cancel
+    </button>
+    <button
+      type="submit"
+      form="edit-amount-form"
+      class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      [disabled]="saving()"
+      [attr.aria-busy]="saving() ? 'true' : null"
+    >
+      @if (saving()) {
+        <p-progress-spinner class="h-3.5 w-3.5 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
+      }
+      <span>Save amount</span>
+    </button>
+  </ng-container>
+</app-form-dialog>

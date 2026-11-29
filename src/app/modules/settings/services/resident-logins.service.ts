@@ -30,14 +30,9 @@ export class ResidentLoginsService {
     return this.http.get<PortalAccessResponse>(`${this.base}/${residentId}/portal-access`);
   }
 
-  /** Sets up the login. The response carries the temporary password, once. */
+  /** Sets up the login and emails the tenant an invite to set their password. */
   activate(residentId: string, email: string): Observable<PortalAccessResponse> {
     return this.http.post<PortalAccessResponse>(`${this.base}/${residentId}/portal-access/activate`, { email });
-  }
-
-  /** A new temporary password, shown once; sessions end. */
-  reset(residentId: string): Observable<PortalAccessResponse> {
-    return this.http.post<PortalAccessResponse>(`${this.base}/${residentId}/portal-access/reset`, {});
   }
 
   disable(residentId: string): Observable<PortalAccessResponse> {
@@ -59,7 +54,7 @@ export class ResidentLoginsService {
    * The resident a login belongs to. The API gives a login no resident id, so this
    * reads every resident, keeps the ones with the login's email, and keeps the
    * one that has a login. Zero or several fail with `ResidentLoginLookupError`:
-   * acting on a guess could reset another resident's password.
+   * acting on a guess could turn off another resident's login.
    */
   findResidentId(member: Member): Observable<string> {
     const known = this.linked.get(member.userId);

@@ -12,6 +12,11 @@ export function parseApiDate(value: string): Date {
   return new Date(`${value.slice(0, 10)}T00:00:00`);
 }
 
+/** Today in Manila, as `YYYY-MM-DD`, wherever the browser is. */
+export function manilaToday(now = new Date()): string {
+  return new Date(now.getTime() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 export function ordinal(day: number): string {
   const rem10 = day % 10;
   const rem100 = day % 100;

@@ -26,14 +26,18 @@ import { FormDialog } from '../form-dialog/form-dialog';
     >
       <form id="reason-form" class="flex flex-col gap-1.5" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
         <label class="text-[13px] font-medium text-heading" for="reason-text">{{ label() }}</label>
+        @let reasonError = errors.fieldError('reason', { pattern: 'This field is required.' });
         <textarea
           id="reason-text"
           rows="3"
+          aria-required="true"
+          [attr.aria-invalid]="!!reasonError"
+          [attr.aria-describedby]="reasonError ? 'reason-error' : null"
           class="rounded-base border border-border bg-background px-3 py-2 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
           formControlName="reason"
         ></textarea>
-        @if (errors.fieldError('reason'); as message) {
-          <p class="text-[12.5px] text-destructive">{{ message }}</p>
+        @if (reasonError) {
+          <p class="text-[12.5px] text-destructive" id="reason-error">{{ reasonError }}</p>
         }
       </form>
       <ng-container dialog-footer>
@@ -67,7 +71,8 @@ export class ReasonDialog {
   readonly confirmed = output<string>();
 
   readonly form = this.fb.nonNullable.group({
-    reason: ['', [Validators.required, Validators.minLength(1)]],
+    // Spaces alone are not a reason.
+    reason: ['', [Validators.required, Validators.pattern(/\S/)]],
   });
   readonly errors = createFormErrors(this.form);
 

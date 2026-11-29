@@ -62,14 +62,20 @@ function role(overrides: Partial<Role> = {}): Role {
 }
 
 describe('memberActions', () => {
-  it('lets an admin change, limit to properties and deactivate, but not transfer, for a member', () => {
-    expect(memberActions(actor('admin'), member())).toEqual(['change-role', 'property-access', 'deactivate']);
+  it('lets an admin change, limit to properties, reset and deactivate, but not transfer, for a member', () => {
+    expect(memberActions(actor('admin'), member())).toEqual([
+      'change-role',
+      'property-access',
+      'send-password-reset',
+      'deactivate',
+    ]);
   });
 
   it('gives the owner transfer ownership on an active member', () => {
     expect(memberActions(actor('owner'), member())).toEqual([
       'change-role',
       'property-access',
+      'send-password-reset',
       'transfer-ownership',
       'deactivate',
     ]);
@@ -90,13 +96,18 @@ describe('memberActions', () => {
     expect(memberActions(actor('owner'), otherAdmin)).toEqual([
       'change-role',
       'property-access',
+      'send-password-reset',
       'transfer-ownership',
       'deactivate',
     ]);
   });
 
   it('never offers transfer ownership or property limits on another owner', () => {
-    expect(memberActions(actor('owner'), member({ role: 'owner' }))).toEqual(['change-role', 'deactivate']);
+    expect(memberActions(actor('owner'), member({ role: 'owner' }))).toEqual([
+      'change-role',
+      'send-password-reset',
+      'deactivate',
+    ]);
   });
 
   describe('property access', () => {
@@ -118,9 +129,91 @@ describe('memberActions', () => {
     expect(memberActions(actor('owner'), member({ userId: 'me' }))).toEqual([]);
   });
 
-  it('offers nothing on tenants and parking attendants to a team manager without their login codes', () => {
-    expect(memberActions(actor('owner'), member({ role: 'resident', audience: 'resident' }))).toEqual([]);
-    expect(memberActions(actor('owner'), member({ role: 'parking_attendant', audience: 'parking' }))).toEqual([]);
+  it('offers no login switch on tenants and parking attendants to a team manager without their login codes', () => {
+    const teamManager = actor('6f1c2a9e-4b7d-4c1e-9a3f-2d8b5e7c1a40');
+
+    expect(memberActions(teamManager, member({ role: 'resident', audience: 'resident' }))).toEqual([]);
+    expect(memberActions(teamManager, member({ role: 'parking_attendant', audience: 'parking' }))).toEqual([]);
+  });
+
+  describe('send password reset link', () => {
+    const sends = (from: MemberActor, to: Member) => memberActions(from, to).includes('send-password-reset');
+    const customRole = '6f1c2a9e-4b7d-4c1e-9a3f-2d8b5e7c1a40';
+    const everyone = [
+      member({ role: 'owner' }),
+      member({ role: 'admin' }),
+      member(),
+      member({ role: customRole }),
+      member({ role: 'resident', audience: 'resident' }),
+      member({ role: 'parking_attendant', audience: 'parking' }),
+    ];
+
+    it('lets the owner send one to every other active login, another owner included', () => {
+      expect(everyone.filter((person) => !sends(actor('owner'), person))).toEqual([]);
+    });
+
+    it('lets an admin send one to everyone below them, never to an owner or another admin', () => {
+      const refused = everyone.filter((person) => !sends(actor('admin'), person)).map((person) => person.role);
+
+      expect(refused).toEqual(['owner', 'admin']);
+    });
+
+    it('is never shown to a member or a custom role, whatever codes they hold', () => {
+      const codes = [...ALL_TEAM_CODES, 'residents:manage_access', 'parking_attendants:manage'];
+
+      expect(everyone.some((person) => sends(actor('member', codes), person))).toBe(false);
+      expect(everyone.some((person) => sends(actor(customRole, codes), person))).toBe(false);
+    });
+
+    it('is never shown on the actor themselves', () => {
+      expect(sends(actor('owner'), member({ userId: 'me', role: 'owner' }))).toBe(false);
+      expect(sends(actor('admin'), member({ userId: 'me', role: 'admin' }))).toBe(false);
+    });
+
+    it('is shown only on an active login', () => {
+      for (const person of everyone) {
+        expect(sends(actor('owner'), { ...person, status: 'INVITED' })).toBe(false);
+        expect(sends(actor('owner'), { ...person, status: 'DEACTIVATED' })).toBe(false);
+      }
+    });
+
+    it('needs the code the route checks', () => {
+      expect(sends(actor('admin', ['members:view']), member())).toBe(false);
+    });
+  });
+
+  describe('resend invite', () => {
+    const invitedStaff = member({ status: 'INVITED' });
+    const invitedTenant = member({ status: 'INVITED', role: 'resident', audience: 'resident' });
+    const resends = (from: MemberActor, to: Member) => memberActions(from, to).includes('resend-invite');
+
+    it('takes the tenant login code for a tenant, and the invite code for anyone else', () => {
+      const tenantLogins = actor('member', ['members:view', 'residents:manage_access']);
+      const inviter = actor('member', ['members:view', 'members:invite']);
+
+      expect([resends(tenantLogins, invitedTenant), resends(tenantLogins, invitedStaff)]).toEqual([true, false]);
+      expect([resends(inviter, invitedTenant), resends(inviter, invitedStaff)]).toEqual([false, true]);
+    });
+
+    it('is shown only until they set a password', () => {
+      expect(resends(actor('owner'), member())).toBe(false);
+      expect(resends(actor('owner'), member({ status: 'DEACTIVATED' }))).toBe(false);
+    });
+
+    it('keeps Deactivate, and leaves Transfer ownership out, on invited staff', () => {
+      expect(memberActions(actor('owner'), invitedStaff)).toEqual([
+        'change-role',
+        'property-access',
+        'resend-invite',
+        'deactivate',
+      ]);
+    });
+
+    it('keeps Disable login on an invited tenant', () => {
+      const codes = [...ALL_TEAM_CODES, 'residents:manage_access'];
+
+      expect(memberActions(actor('admin', codes), invitedTenant)).toEqual(['resend-invite', 'disable-login']);
+    });
   });
 
   describe('logins', () => {
@@ -128,8 +221,8 @@ describe('memberActions', () => {
     const attendant = member({ role: 'parking_attendant', roleName: 'Parking attendant', audience: 'parking' });
     const loginCodes = ['members:view', 'residents:manage_access', 'parking_attendants:manage'];
 
-    it('lets the right code reset a password or turn a tenant login off', () => {
-      expect(memberActions(actor('admin', loginCodes), resident)).toEqual(['reset-password', 'disable-login']);
+    it('lets the right code turn a tenant login off', () => {
+      expect(memberActions(actor('admin', loginCodes), resident)).toEqual(['disable-login']);
     });
 
     it('lets the right code limit an attendant to properties, reset a password, or turn the login off', () => {
@@ -156,7 +249,7 @@ describe('memberActions', () => {
 
       expect(memberActions(residentsOnly, attendant)).toEqual([]);
       expect(memberActions(attendantsOnly, resident)).toEqual([]);
-      expect(memberActions(residentsOnly, resident)).toEqual(['reset-password', 'disable-login']);
+      expect(memberActions(residentsOnly, resident)).toEqual(['disable-login']);
       expect(memberActions(attendantsOnly, attendant)).toEqual(['property-access', 'reset-password', 'disable-login']);
     });
 
@@ -274,6 +367,8 @@ describe('member labels', () => {
   });
 
   it('says a tenant login is off rather than deactivated', () => {
+    expect(memberStatusBadge(member({ status: 'INVITED' })).label).toBe('Invited');
+    expect(memberStatusBadge(member({ status: 'INVITED', audience: 'resident' })).label).toBe('Invited');
     expect(memberStatusBadge(member({ status: 'DEACTIVATED' })).label).toBe('Deactivated');
     expect(memberStatusBadge(member({ status: 'DEACTIVATED', audience: 'resident' })).label).toBe('Login off');
   });

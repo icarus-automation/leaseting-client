@@ -30,6 +30,8 @@ export interface ParkingOverviewSession {
   voidedReason: string | null;
   voidedById: string | null;
   voidedByName: string | null;
+  /** Set on a monthly pass stay. An older API leaves it out. */
+  passId?: string | null;
 }
 
 export interface ParkingOverviewShift {

@@ -41,6 +41,10 @@ export class ParkingPassesService {
     return this.http.post<ParkingPass>(`${this.base}/${id}/end`, { reason }).pipe(map(withBillingDefaults));
   }
 
+  unlinkCard(id: string): Observable<ParkingPass> {
+    return this.http.delete<ParkingPass>(`${this.base}/${id}/card`).pipe(map(withBillingDefaults));
+  }
+
   setAutoRenew(id: string, autoRenew: boolean): Observable<ParkingPass> {
     return this.http
       .patch<ParkingPass>(`${this.base}/${id}/auto-renew`, { autoRenew })

@@ -17,6 +17,8 @@ export type MemberAction =
   | 'resend-invite'
   | 'send-password-reset'
   | 'reset-password'
+  | 'allow-card-linking'
+  | 'stop-card-linking'
   | 'disable-login'
   | 'enable-login';
 
@@ -98,12 +100,27 @@ function staffActions(actor: MemberActor, member: Member): MemberAction[] {
   return actions;
 }
 
+/** Linking a pass card on the terminal, and the one code an attendant can be given. */
+export const CARD_LINKING_PERMISSION: Permission = 'parking_passes:administer';
+
+export function canLinkCards(member: Member): boolean {
+  return member.grantedPermissions?.includes(CARD_LINKING_PERMISSION) ?? false;
+}
+
+/** Nobody gives a permission they don't hold, or one that reaches properties beyond their own. */
+function cardLinkingActions(actor: MemberActor, member: Member): MemberAction[] {
+  if (member.audience !== 'parking' || !member.grantedPermissions) return [];
+  if (!actor.can(CARD_LINKING_PERMISSION) || !canSetPropertyAccess(actor, member)) return [];
+  return [canLinkCards(member) ? 'stop-card-linking' : 'allow-card-linking'];
+}
+
 function loginActions(actor: MemberActor, member: Member): MemberAction[] {
   const code: Permission = member.audience === 'resident' ? 'residents:manage_access' : 'parking_attendants:manage';
   const login = emailActions(actor, member);
   if (!actor.can(code)) return login;
   // A parking attendant's password is also set here by hand. Tenants choose their own from an email.
   if (member.audience === 'parking' && member.status === 'ACTIVE') login.push('reset-password');
+  login.push(...cardLinkingActions(actor, member));
   login.push(member.status === 'DEACTIVATED' ? 'enable-login' : 'disable-login');
   return canSetPropertyAccess(actor, member) ? ['property-access', ...login] : login;
 }

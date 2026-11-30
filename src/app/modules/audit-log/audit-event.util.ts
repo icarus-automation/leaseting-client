@@ -19,9 +19,12 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   ROLE_DEACTIVATED: 'Role turned off',
   ROLE_DELETED: 'Role deleted',
   MEMBER_PROPERTY_ACCESS_CHANGED: 'Property access changed',
+  MEMBER_PERMISSIONS_CHANGED: 'Attendant permissions changed',
   PARKING_PASS_PLATE_CHANGED: 'Pass plate changed',
   PARKING_PASS_ENDED: 'Pass ended',
   PARKING_PASS_REFUNDED: 'Pass payment refunded',
+  PARKING_PASS_CARD_LINKED: 'Pass card linked',
+  PARKING_PASS_CARD_UNLINKED: 'Pass card unlinked',
   RESIDENT_CREATED: 'Tenant created',
   RESIDENT_EDITED: 'Tenant edited',
   RESIDENT_ARCHIVED: 'Tenant archived',
@@ -108,6 +111,7 @@ export const AUDIT_AREA_ACTIONS: Record<AuditArea, readonly AuditAction[]> = {
     'OWNERSHIP_TRANSFERRED',
     'GOOGLE_ACCOUNT_LINKED',
     'MEMBER_PROPERTY_ACCESS_CHANGED',
+    'MEMBER_PERMISSIONS_CHANGED',
     'ROLE_CREATED',
     'ROLE_UPDATED',
     'ROLE_DUPLICATED',
@@ -115,7 +119,13 @@ export const AUDIT_AREA_ACTIONS: Record<AuditArea, readonly AuditAction[]> = {
     'ROLE_DEACTIVATED',
     'ROLE_DELETED',
   ],
-  parking: ['PARKING_PASS_PLATE_CHANGED', 'PARKING_PASS_ENDED', 'PARKING_PASS_REFUNDED'],
+  parking: [
+    'PARKING_PASS_PLATE_CHANGED',
+    'PARKING_PASS_ENDED',
+    'PARKING_PASS_REFUNDED',
+    'PARKING_PASS_CARD_LINKED',
+    'PARKING_PASS_CARD_UNLINKED',
+  ],
   tenants: [
     'RESIDENT_CREATED',
     'RESIDENT_EDITED',
@@ -255,6 +265,21 @@ export function describeAuditEvent(event: AuditEvent): string {
     case 'MEMBER_PROPERTY_ACCESS_CHANGED': {
       const limitedTo = propertiesPhrase(after);
       return limitedTo ? `Limited ${target} to ${limitedTo}` : `Gave ${target} access to every property`;
+    }
+    case 'MEMBER_PERMISSIONS_CHANGED': {
+      const permissions = after?.['permissions'];
+      return Array.isArray(permissions) && permissions.length > 0
+        ? `Let ${target} link pass cards`
+        : `Stopped ${target} from linking pass cards`;
+    }
+    case 'PARKING_PASS_CARD_LINKED': {
+      const from = text(before, 'cardUid');
+      const to = text(after, 'cardUid') ?? 'a card';
+      return from ? `Replaced card ${from} with ${to} on ${target}` : `Linked card ${to} to ${target}`;
+    }
+    case 'PARKING_PASS_CARD_UNLINKED': {
+      const cardUid = text(before, 'cardUid');
+      return cardUid ? `Unlinked card ${cardUid} from ${target}` : `Unlinked the card from ${target}`;
     }
     case 'PARKING_PASS_PLATE_CHANGED': {
       const from = text(before, 'plateDisplay') ?? 'the old plate';

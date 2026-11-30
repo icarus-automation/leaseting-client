@@ -11,7 +11,7 @@
     <app-error-banner class="mb-4" [message]="message" />
   }
   <p class="mb-4 text-[13px] leading-relaxed text-muted">
-    The plate can be sold again. Ending a pass does not refund the payment.
+    The plate can be sold again, and a linked card is unlinked. Ending a pass does not refund the payment.
   </p>
   <form id="end-pass-form" class="flex flex-col gap-1.5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <label class="text-[13px] font-medium text-heading" for="end-pass-reason">Reason</label>

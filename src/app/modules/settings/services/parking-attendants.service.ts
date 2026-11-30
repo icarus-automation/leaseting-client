@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
+import type { Permission } from '../../../core/auth/permissions';
 import { API_BASE_URL } from '../../../core/config/api';
 import type {
   CreateParkingAttendantPayload,
@@ -21,6 +22,11 @@ export class ParkingAttendantsService {
   /** `[]` gives every property back. */
   setPropertyAccess(id: string, propertyIds: string[]): Observable<ParkingAttendantResponse> {
     return this.http.put<ParkingAttendantResponse>(`${this.base}/${id}/property-access`, { propertyIds });
+  }
+
+  /** Replaces the codes given to this login. `[]` takes them back. */
+  setPermissions(id: string, permissions: Permission[]): Observable<ParkingAttendantResponse> {
+    return this.http.put<ParkingAttendantResponse>(`${this.base}/${id}/permissions`, { permissions });
   }
 
   setPassword(id: string, password: string): Observable<ParkingAttendantResponse> {

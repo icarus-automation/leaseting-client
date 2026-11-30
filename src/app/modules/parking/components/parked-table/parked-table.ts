@@ -6,6 +6,7 @@ import { Menu } from 'primeng/menu';
 
 import type { ParkingOverviewSession } from '../../../../core/models/parking-overview.types';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
+import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { showPopupMenu } from '../../../../shared/utils/popup-menu.util';
 import { LONG_STAY_MINUTES, elapsedLabel, elapsedMinutes } from '../../utils/parking-overview.util';
 
@@ -18,7 +19,7 @@ interface ParkedRow {
 @Component({
   selector: 'app-parked-table',
   host: { class: 'flex flex-col gap-2' },
-  imports: [DatePipe, PIcon, Menu, EmptyState],
+  imports: [DatePipe, PIcon, Menu, EmptyState, StatusBadge],
   templateUrl: './parked-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

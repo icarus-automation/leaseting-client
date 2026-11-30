@@ -1,4 +1,5 @@
 import type { Audience } from '../auth/auth.types';
+import type { Permission } from '../auth/permissions';
 import type { PropertyAccess } from './property-access.types';
 
 export type MemberStatus = 'ACTIVE' | 'INVITED' | 'DEACTIVATED';
@@ -28,6 +29,8 @@ export interface Member {
   joinedAt: string;
   /** Staff and parking attendants. Owners and residents are never limited. */
   propertyAccess: PropertyAccess;
+  /** Codes given to a parking attendant's account; their role grants none. An older API leaves it out. */
+  grantedPermissions?: Permission[];
   /** Their latest activity in this organization; null if they never signed in. */
   lastActiveAt: string | null;
 }

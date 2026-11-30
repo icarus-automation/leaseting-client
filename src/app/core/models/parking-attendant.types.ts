@@ -1,3 +1,4 @@
+import type { Permission } from '../auth/permissions';
 import type { PropertyAccess } from './property-access.types';
 
 export type ParkingAttendantStatus = 'ACTIVE' | 'DISABLED';
@@ -11,6 +12,8 @@ export interface ParkingAttendantResponse {
   createdAt: string;
   /** The properties whose terminals they work. */
   propertyAccess: PropertyAccess;
+  /** Codes given to this login on top of the role, which grants none. */
+  grantedPermissions?: Permission[];
 }
 
 export interface CreateParkingAttendantPayload {

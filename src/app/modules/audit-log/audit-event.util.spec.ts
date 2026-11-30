@@ -78,6 +78,27 @@ describe('describeAuditEvent', () => {
     expect(auditActionLabel('MEMBER_PROPERTY_ACCESS_CHANGED')).toBe('Property access changed');
   });
 
+  it('reads card links and the permission to make them', () => {
+    const target = { type: 'PARKING_PASS' as const, id: 'p-1', label: 'ABC 123' };
+    const linked = (before: string | null) =>
+      describeAuditEvent(
+        event({ action: 'PARKING_PASS_CARD_LINKED', area: 'parking', target, before: { cardUid: before }, after: { cardUid: '490FA779' } }),
+      );
+
+    expect(linked(null)).toBe('Linked card 490FA779 to ABC 123');
+    expect(linked('DEADBEEF')).toBe('Replaced card DEADBEEF with 490FA779 on ABC 123');
+    expect(
+      describeAuditEvent(
+        event({ action: 'PARKING_PASS_CARD_UNLINKED', area: 'parking', target, before: { cardUid: '490FA779' }, after: { cardUid: null } }),
+      ),
+    ).toBe('Unlinked card 490FA779 from ABC 123');
+
+    const permissions = (codes: string[]) =>
+      describeAuditEvent(event({ action: 'MEMBER_PERMISSIONS_CHANGED', before: {}, after: { permissions: codes } }));
+    expect(permissions(['parking_passes:administer'])).toBe('Let Ana Cruz link pass cards');
+    expect(permissions([])).toBe('Stopped Ana Cruz from linking pass cards');
+  });
+
   it('writes accepted invitations from the joiner’s side', () => {
     expect(describeAuditEvent(event({ action: 'INVITATION_ACCEPTED', after: { role: 'member' } }))).toBe(
       'Joined as Member',

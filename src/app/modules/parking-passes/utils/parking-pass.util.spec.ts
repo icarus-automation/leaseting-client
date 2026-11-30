@@ -101,6 +101,7 @@ describe('parking pass rollout', () => {
     const pass = withBillingDefaults(older);
 
     expect(pass.autoRenew).toBe(false);
+    expect(pass.cardUid).toBeNull();
     expect(pass.openBills).toEqual([]);
     expect(pass.payments[0].billId).toBeNull();
     expect(pass.payments[0]).toMatchObject({ checkNumber: null, checkBank: null, checkDate: null });

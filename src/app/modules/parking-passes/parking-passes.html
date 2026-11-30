@@ -71,6 +71,7 @@
             <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Property</th>
             <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Paid through</th>
             <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Billing</th>
+            <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Card</th>
             <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Status</th>
             <th scope="col" class="w-px whitespace-nowrap px-2 py-2.5 text-right text-[12.5px] font-medium text-muted">
               <span class="sr-only">Actions</span>
@@ -143,6 +144,14 @@
                     </p>
                     <p class="text-[12px] text-muted">{{ reviewReason(bill.reviewReason) }}</p>
                   }
+                }
+              </td>
+              <td class="whitespace-nowrap px-4 py-3">
+                @if (pass.cardUid; as cardUid) {
+                  <p class="text-[13px] text-body">Linked</p>
+                  <p class="text-[12px] text-muted tabular-nums">{{ cardUid }}</p>
+                } @else {
+                  <p class="text-[13px] text-muted">No card</p>
                 }
               </td>
               <td class="px-4 py-3">

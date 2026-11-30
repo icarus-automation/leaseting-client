@@ -86,6 +86,8 @@ export interface ParkingPass {
   autoRenew: boolean;
   endedAt: string | null;
   endReason: string | null;
+  /** UID of the linked NFC card. */
+  cardUid: string | null;
   payments: ParkingPassPayment[];
   /** Unpaid PARKING_PASS bills, oldest due first. */
   openBills: ParkingPassBill[];

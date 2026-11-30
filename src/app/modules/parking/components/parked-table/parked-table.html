@@ -40,6 +40,9 @@
             <td class="px-4 py-3">
               <p class="text-[13px] font-semibold tabular-nums text-heading">{{ row.session.plateNumber }}</p>
               <p class="text-[12px] tabular-nums text-muted">Stub {{ row.session.ticketCode }}</p>
+              @if (row.session.passId) {
+                <app-status-badge class="mt-1 block" tone="neutral" label="Monthly pass" />
+              }
             </td>
             <td class="px-4 py-3 text-[13px] text-body">{{ row.session.vehicleTypeName }}</td>
             <td class="px-4 py-3 text-[13px] tabular-nums text-body">

@@ -144,7 +144,7 @@ describe('TeamMembers', () => {
     sendPasswordReset: vi.fn(),
   };
   const invitations = { list: vi.fn(), resend: vi.fn(), revoke: vi.fn() };
-  const attendants = { disable: vi.fn(), enable: vi.fn() };
+  const attendants = { disable: vi.fn(), enable: vi.fn(), setPermissions: vi.fn() };
   const residentLogins = { findResidentId: vi.fn(), disable: vi.fn(), enable: vi.fn() };
   const confirm = { danger: vi.fn(), proceed: vi.fn() };
   const user = signal({ id: 'u-owner', name: 'Olive Reyes', email: 'olive@example.com', organizationRole: 'owner' });
@@ -576,6 +576,28 @@ describe('TeamMembers', () => {
 
       expect(attendants.disable).toHaveBeenCalledWith('u-a1');
       expect(rowFor('Basement attendant').textContent).toContain('Login off');
+    });
+
+    it('lets an attendant link cards, and shows it on their row', async () => {
+      held.set([...LOGIN_CODES, 'parking_passes:administer']);
+      attendants.setPermissions.mockReturnValue(
+        of({ id: 'u-a1', grantedPermissions: ['parking_passes:administer'] } as ParkingAttendantResponse),
+      );
+      await openAudience('attendants', [{ ...ATTENDANTS[0], grantedPermissions: [] }]);
+      expect(rowFor('Basement attendant').textContent).not.toContain('Links pass cards');
+
+      menuItem('Basement attendant', 'Allow card linking').command?.({});
+      fixture.detectChanges();
+
+      expect(attendants.setPermissions).toHaveBeenCalledWith('u-a1', ['parking_passes:administer']);
+      expect(rowFor('Basement attendant').textContent).toContain('Links pass cards');
+
+      attendants.setPermissions.mockReturnValue(of({ id: 'u-a1', grantedPermissions: [] as Permission[] } as ParkingAttendantResponse));
+      menuItem('Basement attendant', 'Stop card linking').command?.({});
+      fixture.detectChanges();
+
+      expect(attendants.setPermissions).toHaveBeenLastCalledWith('u-a1', []);
+      expect(rowFor('Basement attendant').textContent).not.toContain('Links pass cards');
     });
 
     it('turns a disabled attendant back on without asking', async () => {

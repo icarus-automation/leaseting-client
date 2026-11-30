@@ -177,6 +177,7 @@ export class ParkingPasses {
     }
     if (this.canAdminister() && !pass.endedAt) {
       items.push({ label: 'Change plate', command: () => this.openPlate(pass) });
+      if (pass.cardUid) items.push({ label: 'Unlink card', command: () => this.confirmUnlinkCard(pass) });
       items.push({ label: 'End pass', styleClass: 'row-overflow-danger', command: () => this.openEnd(pass) });
     }
     if (this.canAdminister() && paymentsWithRemainder(pass).length > 0) {
@@ -230,6 +231,32 @@ export class ParkingPasses {
           this.load();
         },
         error: (error: unknown) => this.failAction(error, 'Could not bill the next month.'),
+      });
+  }
+
+  confirmUnlinkCard(pass: ParkingPass): void {
+    this.confirm.danger({
+      header: 'Unlink card',
+      message:
+        `Card ${pass.cardUid} stops working for ${pass.plateDisplay}. The pass stays, its plate still works, ` +
+        'and the card can be linked to another pass at the terminal.',
+      acceptLabel: 'Unlink card',
+      onAccept: () => this.unlinkCard(pass),
+    });
+  }
+
+  private unlinkCard(pass: ParkingPass): void {
+    this.busyPassId.set(pass.id);
+    this.passes
+      .unlinkCard(pass.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.busyPassId.set(null);
+          this.toast.add({ severity: 'success', summary: 'Card unlinked', detail: pass.plateDisplay });
+          this.load();
+        },
+        error: (error: unknown) => this.failAction(error, 'Could not unlink the card.'),
       });
   }
 

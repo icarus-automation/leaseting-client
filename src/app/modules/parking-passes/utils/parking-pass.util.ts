@@ -24,13 +24,14 @@ export function paymentRemainingCents(payment: Pick<ParkingPassPayment, 'amount'
 }
 
 /**
- * Fills the billing fields an API from before parking pass billing leaves out, so the
- * page keeps working while the client is deployed ahead of the API.
+ * Fills the billing and card fields an older API leaves out, so the page keeps working
+ * while the client is deployed ahead of the API.
  */
 export function withBillingDefaults(pass: ParkingPass): ParkingPass {
   return {
     ...pass,
     autoRenew: pass.autoRenew ?? false,
+    cardUid: pass.cardUid ?? null,
     openBills: pass.openBills ?? [],
     payments: pass.payments.map((payment) => ({
       ...payment,

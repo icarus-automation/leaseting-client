@@ -39,9 +39,11 @@ import { MembersService } from '../../services/members.service';
 import { ParkingAttendantsService } from '../../services/parking-attendants.service';
 import { ResidentLoginsService } from '../../services/resident-logins.service';
 import {
+  CARD_LINKING_PERMISSION,
   type LastActiveLabel,
   type MemberAction,
   type MemberActor,
+  canLinkCards,
   initialsOf,
   invitationExpiry,
   lastActiveLabel,
@@ -330,6 +332,10 @@ export class TeamMembers {
     return initialsOf(name);
   }
 
+  linksCards(member: Member): boolean {
+    return canLinkCards(member);
+  }
+
   statusBadge(member: Member) {
     return memberStatusBadge(member);
   }
@@ -450,6 +456,10 @@ export class TeamMembers {
         return { label: 'Send password reset link', command: () => this.sendPasswordReset(member) };
       case 'reset-password':
         return { label: 'Reset password', command: () => this.openAttendantPassword(member) };
+      case 'allow-card-linking':
+        return { label: 'Allow card linking', command: () => this.setCardLinking(member, true) };
+      case 'stop-card-linking':
+        return { label: 'Stop card linking', command: () => this.setCardLinking(member, false) };
       case 'disable-login':
         return {
           label: member.audience === 'resident' ? 'Disable login' : 'Disable',
@@ -462,6 +472,18 @@ export class TeamMembers {
           command: () => this.enableLogin(member),
         };
     }
+  }
+
+  /** The terminal reads an attendant's permissions when they sign in. */
+  private setCardLinking(member: Member, allowed: boolean): void {
+    this.runOnMember(
+      member,
+      () =>
+        this.attendantsApi
+          .setPermissions(member.userId, allowed ? [CARD_LINKING_PERMISSION] : [])
+          .pipe(map((attendant) => ({ ...member, grantedPermissions: attendant.grantedPermissions }))),
+      allowed ? `${member.name} can link cards from their next sign-in` : `${member.name} can no longer link cards`,
+    );
   }
 
   private openAttendantPassword(member: Member): void {

@@ -4,6 +4,7 @@ import { EVERY_PROPERTY, type PropertyAccess } from '../../../core/models/proper
 import type { Role } from '../../../core/models/role.types';
 import {
   assignableRoles,
+  canLinkCards,
   initialsOf,
   invitationExpiry,
   lastActiveLabel,
@@ -231,6 +232,28 @@ describe('memberActions', () => {
         'reset-password',
         'disable-login',
       ]);
+    });
+
+    it('offers card linking to someone who administers passes and covers the attendant', () => {
+      const codes = [...loginCodes, 'parking_passes:administer'];
+      const without = { ...attendant, grantedPermissions: [] };
+      const granted: Member = { ...attendant, grantedPermissions: ['parking_passes:administer'] };
+
+      expect(memberActions(actor('admin', codes), without)).toEqual([
+        'property-access',
+        'reset-password',
+        'allow-card-linking',
+        'disable-login',
+      ]);
+      expect(memberActions(actor('admin', codes), granted)).toContain('stop-card-linking');
+      expect(canLinkCards(granted)).toBe(true);
+      expect(canLinkCards(without)).toBe(false);
+
+      // Without the code themselves, beyond their own properties, or on an API that has no such route.
+      expect(memberActions(actor('admin', loginCodes), without)).not.toContain('allow-card-linking');
+      expect(memberActions(actor('admin', codes, limitedTo('Brickstone')), without)).not.toContain('allow-card-linking');
+      expect(memberActions(actor('admin', codes), attendant)).not.toContain('allow-card-linking');
+      expect(memberActions(actor('admin', codes), { ...resident, grantedPermissions: [] })).toEqual(['disable-login']);
     });
 
     it('offers only enable on a login that is off, since a reset would not turn it back on', () => {

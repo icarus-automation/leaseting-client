@@ -25,6 +25,9 @@
             <td class="px-4 py-3">
               <p class="text-[13px] font-semibold tabular-nums text-heading">{{ session.plateNumber }}</p>
               <p class="text-[12px] text-muted">{{ session.vehicleTypeName }} · {{ session.ticketCode }}</p>
+              @if (session.passId) {
+                <app-status-badge class="mt-1 block" tone="neutral" label="Monthly pass" />
+              }
             </td>
             <td class="px-4 py-3">
               <app-status-badge [tone]="badge(session.status).tone" [label]="badge(session.status).label" />
@@ -49,7 +52,9 @@
             <td class="px-4 py-3 text-right">
               @if (session.status === 'PAID') {
                 <p class="text-[13px] font-medium tabular-nums text-heading">{{ session.feeAmount | phpCurrency }}</p>
-                <p class="text-[12px] text-muted">{{ session.ratePlanName }}</p>
+                @if (session.ratePlanName) {
+                  <p class="text-[12px] text-muted">{{ session.ratePlanName }}</p>
+                }
               } @else {
                 <span class="text-[13px] text-muted">Nothing collected</span>
               }

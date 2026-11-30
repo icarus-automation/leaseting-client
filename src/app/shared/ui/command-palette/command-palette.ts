@@ -82,6 +82,7 @@ const COMMANDS: Command[] = [
   { id: 'nav-delinquency', label: 'Delinquency', hint: 'Report', icon: 'bell', group: 'Go to', keywords: 'delinquency late payers chronic sms reminders chase collections', route: '/reports/delinquency', permissions: ['reports:view'] },
   { id: 'nav-kb', label: 'Knowledge Base', hint: 'New tab', icon: 'book', group: 'Go to', keywords: 'articles help docs guides', href: DOCS_URL },
   { id: 'nav-settings', label: 'Settings', icon: 'cog', group: 'Go to', keywords: 'organization team preferences', route: '/settings' },
+  { id: 'nav-account', label: 'Account', hint: 'Settings', icon: 'user', group: 'Go to', keywords: 'my account password sign in google email', route: '/settings/account' },
   { id: 'nav-users', label: 'Users', hint: 'Settings', icon: 'users', group: 'Go to', keywords: 'team staff people members invite roles access deactivate', route: '/settings/users', permissions: ['members:view'] },
   { id: 'nav-audit-log', label: 'Audit log', icon: 'history', group: 'Go to', keywords: 'audit history changes who changed roles invitations property access', route: '/audit-log', permissions: ['audit_log:view'] },
   { id: 'act-new-property', label: 'New property', hint: 'Create', icon: 'plus', group: 'Actions', keywords: 'add create building register', route: '/properties', queryParams: { create: '1' }, permissions: ['properties:manage'], needsEveryProperty: true },

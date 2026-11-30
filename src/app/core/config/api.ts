@@ -13,6 +13,9 @@ export const AUTH_ENDPOINTS = {
 
 export const ME_ENDPOINT = '/users/me';
 
+/** Signed in: adds a password to an account that has none. */
+export const ME_PASSWORD_ENDPOINT = '/users/me/password';
+
 /** Public: the accept-invite page calls them before anyone is signed in. */
 export const INVITATION_ENDPOINTS = {
   preview: '/invitations/preview',

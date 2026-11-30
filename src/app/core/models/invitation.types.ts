@@ -47,15 +47,31 @@ export interface InvitationPreview {
   roleName: string | null;
   organizationName: string;
   expiresAt: string;
-  /** True: ask for the existing account's password. False: a name and a new password. */
+  /** False: a new email, which gives a name and a new password. */
   hasAccount: boolean;
+  /** The account signs in with a password. */
+  hasPassword: boolean;
+  /** The account signs in with Google. */
+  hasGoogle: boolean;
+  /** Google sign-in is turned on for Leaseting. */
+  googleEnabled: boolean;
+  /** This browser is already signed in as the invited email. */
+  signedIn: boolean;
 }
+
+/** The preview as any API version sends it: an older one answers only `hasAccount`. */
+export type InvitationPreviewResponse = Omit<
+  InvitationPreview,
+  'hasPassword' | 'hasGoogle' | 'googleEnabled' | 'signedIn'
+> &
+  Partial<Pick<InvitationPreview, 'hasPassword' | 'hasGoogle' | 'googleEnabled' | 'signedIn'>>;
 
 export interface AcceptInvitationPayload {
   token: string;
   /** Required when the email has no Leaseting account yet; ignored otherwise. */
   name?: string;
-  password: string;
+  /** Left out when already signed in as the invited email. */
+  password?: string;
 }
 
 export interface AcceptedInvitation {

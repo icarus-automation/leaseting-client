@@ -26,6 +26,8 @@ export interface SessionUser {
   permissions?: readonly string[];
   /** The properties they work with in the active organization. */
   propertyAccess?: PropertyAccess;
+  /** False for an account with no password, such as one that joined with Google. An older API leaves it out. */
+  hasPassword?: boolean;
   features?: FeatureFlags;
 }
 
@@ -49,6 +51,8 @@ export interface GoogleSignInOptions {
   errorCallbackURL: string;
   /** The `token` from an invitation link: accepting it is part of the sign-in. */
   invitationToken?: string;
+  /** The account Google should offer first. */
+  loginHint?: string;
 }
 
 export interface SocialSignInResponse {

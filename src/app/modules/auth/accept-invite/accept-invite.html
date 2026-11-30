@@ -5,7 +5,7 @@
         You joined {{ done.organizationName }}
       </h1>
       <p class="mt-2 text-sm leading-[1.55] text-muted">
-        Sign in with {{ done.email }} and the password you just used.
+        Sign in with {{ done.email }} to continue.
       </p>
     </div>
     <a
@@ -46,13 +46,13 @@
       <p class="mt-2 text-sm leading-[1.55] text-muted">You were invited as {{ roleLabel() }}.</p>
     </header>
 
-    @if (googleNotice(); as notice) {
+    @if (notice(); as message) {
       <div
         class="mb-5 flex items-start gap-2.5 rounded-base border border-[color-mix(in_oklab,var(--destructive)_28%,transparent)] bg-muted-destructive px-3 py-2.5 text-[13px] leading-[1.5] text-body animate-error-in motion-reduce:animate-none"
         role="alert"
       >
         <svg pIcon="exclamation-circle" class="mt-[3px] shrink-0 text-destructive" [size]="15" aria-hidden="true"></svg>
-        <span>{{ notice }}</span>
+        <span>{{ message }}</span>
       </div>
     }
 
@@ -77,20 +77,50 @@
         </div>
       </div>
 
-      <app-google-button
-        label="Join with Google"
-        [loading]="googleLoading()"
-        [disabled]="submitting()"
-        (pressed)="continueWithGoogle()"
-      />
+      @if (mode() === 'google') {
+        <p class="text-sm leading-[1.55] text-body">
+          {{ invite.hasGoogle ? 'This email signs in with Google.' : 'This account has no password yet.' }}
+        </p>
+      }
 
-      <div class="flex items-center gap-3" aria-hidden="true">
-        <span class="h-px flex-1 bg-border"></span>
-        <span class="text-xs text-muted">or</span>
-        <span class="h-px flex-1 bg-border"></span>
-      </div>
+      @if (mode() !== 'signed-in') {
+        @if (googleAvailable()) {
+          <app-google-button
+            label="Join with Google"
+            [loading]="googleLoading()"
+            [disabled]="submitting()"
+            (pressed)="continueWithGoogle()"
+          />
 
-      @if (!invite.hasAccount) {
+          @if (mode() !== 'google') {
+            <div class="flex items-center gap-3" aria-hidden="true">
+              <span class="h-px flex-1 bg-border"></span>
+              <span class="text-xs text-muted">or</span>
+              <span class="h-px flex-1 bg-border"></span>
+            </div>
+          }
+        } @else {
+          <p class="rounded-base border border-border bg-surface px-3 py-2.5 text-[13px] leading-[1.5] text-body" role="status">
+            Google sign-in isn't turned on for Leaseting.
+            {{ mode() === 'google' ? 'Set a password to join.' : 'Use a password to join.' }}
+          </p>
+        }
+      }
+
+      @if (mode() === 'google') {
+        <div class="flex flex-col gap-1">
+          <a
+            class="self-start rounded-[2px] text-[13px] font-medium text-primary transition-colors duration-150 ease-out hover:text-primary-hover hover:underline hover:underline-offset-2 motion-reduce:transition-none"
+            routerLink="/login/forgot-password"
+            [state]="{ email: invite.email }"
+          >{{ googleAvailable() ? 'Set a password instead' : 'Set a password' }}</a>
+          <p class="text-[12.5px] leading-[1.4] text-muted">
+            We'll email you a link. Then open this invitation again.
+          </p>
+        </div>
+      }
+
+      @if (mode() === 'new') {
         <div class="flex flex-col gap-1.5">
           <label class="text-[13px] font-medium text-heading" for="invite-name">Your name</label>
           <input
@@ -112,41 +142,52 @@
         </div>
       }
 
-      <div class="flex flex-col gap-1.5">
-        <label class="text-[13px] font-medium text-heading" for="invite-password">
-          {{ invite.hasAccount ? 'Password' : 'Create password' }}
-        </label>
-        <div class="relative">
-          <input
-            #passwordInput
-            id="invite-password"
-            class="auth-input h-11 w-full rounded-base border border-border bg-background pl-3 pr-12 text-base text-body transition-[border-color] duration-150 ease-out hover:border-border-strong aria-[invalid=true]:border-destructive aria-[invalid=true]:[--focus-outline-color:var(--destructive)] motion-reduce:transition-none md:text-sm"
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            [attr.autocomplete]="invite.hasAccount ? 'current-password' : 'new-password'"
-            aria-required="true"
-            [attr.aria-invalid]="!!errors.fieldError('password', passwordMessages())"
-            [attr.aria-describedby]="passwordDescribedBy()"
-          />
-          <button
-            type="button"
-            class="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-base border-none bg-transparent p-0 text-muted transition-colors duration-150 ease-out [--focus-outline-offset:0px] hover:bg-surface hover:text-body motion-reduce:transition-none"
-            aria-label="Show password"
-            aria-controls="invite-password"
-            [attr.aria-pressed]="showPassword()"
-            (click)="togglePassword()"
-          >
-            <svg [pIcon]="showPassword() ? 'eye-slash' : 'eye'" [size]="16" aria-hidden="true"></svg>
-          </button>
+      @if (mode() === 'new' || mode() === 'password') {
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-baseline justify-between gap-3">
+            <label class="text-[13px] font-medium text-heading" for="invite-password">
+              {{ mode() === 'password' ? 'Password' : 'Create password' }}
+            </label>
+            @if (mode() === 'password') {
+              <a
+                class="rounded-[2px] text-[13px] font-medium text-primary transition-colors duration-150 ease-out hover:text-primary-hover hover:underline hover:underline-offset-2 motion-reduce:transition-none"
+                routerLink="/login/forgot-password"
+                [state]="{ email: invite.email }"
+              >Forgot password?</a>
+            }
+          </div>
+          <div class="relative">
+            <input
+              #passwordInput
+              id="invite-password"
+              class="auth-input h-11 w-full rounded-base border border-border bg-background pl-3 pr-12 text-base text-body transition-[border-color] duration-150 ease-out hover:border-border-strong aria-[invalid=true]:border-destructive aria-[invalid=true]:[--focus-outline-color:var(--destructive)] motion-reduce:transition-none md:text-sm"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              [attr.autocomplete]="mode() === 'password' ? 'current-password' : 'new-password'"
+              aria-required="true"
+              [attr.aria-invalid]="!!errors.fieldError('password', passwordMessages())"
+              [attr.aria-describedby]="passwordDescribedBy()"
+            />
+            <button
+              type="button"
+              class="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-base border-none bg-transparent p-0 text-muted transition-colors duration-150 ease-out [--focus-outline-offset:0px] hover:bg-surface hover:text-body motion-reduce:transition-none"
+              aria-label="Show password"
+              aria-controls="invite-password"
+              [attr.aria-pressed]="showPassword()"
+              (click)="togglePassword()"
+            >
+              <svg [pIcon]="showPassword() ? 'eye-slash' : 'eye'" [size]="16" aria-hidden="true"></svg>
+            </button>
+          </div>
+          @if (errors.fieldError('password', passwordMessages()); as message) {
+            <p class="text-[12.5px] leading-[1.4] text-destructive" id="invite-password-error">{{ message }}</p>
+          } @else if (mode() === 'new') {
+            <p class="text-[12.5px] leading-[1.4] text-muted" id="invite-password-hint">
+              At least {{ minPasswordLength }} characters.
+            </p>
+          }
         </div>
-        @if (errors.fieldError('password', passwordMessages()); as message) {
-          <p class="text-[12.5px] leading-[1.4] text-destructive" id="invite-password-error">{{ message }}</p>
-        } @else if (!invite.hasAccount) {
-          <p class="text-[12.5px] leading-[1.4] text-muted" id="invite-password-hint">
-            At least {{ minPasswordLength }} characters.
-          </p>
-        }
-      </div>
+      }
 
       @if (submitError(); as message) {
         <div
@@ -158,25 +199,42 @@
         </div>
       }
 
-      <button
-        type="submit"
-        class="mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-base border-none bg-primary text-sm font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:bg-primary-active motion-reduce:transition-none"
-        [disabled]="submitting() || googleLoading()"
-        [attr.aria-busy]="submitting() ? 'true' : null"
-      >
-        @if (submitting()) {
-          <p-progress-spinner class="h-[15px] w-[15px] m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
-          <span>Joining…</span>
-        } @else {
-          <span>{{ invite.hasAccount ? 'Sign in and join' : 'Set password and join' }}</span>
-        }
-      </button>
+      @if (mode() !== 'google') {
+        <button
+          type="submit"
+          class="mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-base border-none bg-primary text-sm font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:bg-primary-active motion-reduce:transition-none"
+          [disabled]="submitting() || googleLoading()"
+          [attr.aria-busy]="submitting() ? 'true' : null"
+        >
+          @if (submitting()) {
+            <p-progress-spinner class="h-[15px] w-[15px] m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
+            <span>Joining…</span>
+          } @else {
+            @switch (mode()) {
+              @case ('signed-in') {
+                <span>Join {{ invite.organizationName }}</span>
+              }
+              @case ('password') {
+                <span>Sign in and join</span>
+              }
+              @default {
+                <span>Set password and join</span>
+              }
+            }
+          }
+        </button>
+      }
     </form>
 
     <p class="mt-6 text-[12.5px] leading-[1.55] text-muted">
       Invitation expires {{ invite.expiresAt | date: "MMM d 'at' h:mm a" }}.
-      @if (invite.hasAccount) {
-        You already have an account. Sign in to accept.
+      @switch (mode()) {
+        @case ('password') {
+          You already have an account. Sign in to accept.
+        }
+        @case ('signed-in') {
+          You're signed in as {{ invite.email }}.
+        }
       }
     </p>
   } @else {

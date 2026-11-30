@@ -1,0 +1,60 @@
+<section class="flex flex-col gap-3" aria-label="Your account">
+  <dl class="m-0 flex flex-col gap-1 rounded-base border border-border bg-background px-4 py-4">
+    <dt class="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-muted">Email</dt>
+    <dd class="m-0 break-words text-sm text-body">{{ email() }}</dd>
+  </dl>
+
+  <div class="flex flex-col gap-4 rounded-base border border-border bg-background px-4 py-4">
+    @if (hasPassword()) {
+      <div class="flex flex-col gap-1">
+        <h2 class="font-heading text-[14px] font-semibold text-heading">Change password</h2>
+        <p class="text-[12.5px] leading-relaxed text-muted" role="status">
+          @if (sent()) {
+            Check your email. The link works for one hour.
+          } @else if (added()) {
+            Password added. You can now sign in with your email and password.
+          } @else {
+            We'll email you a link to choose a new one.
+          }
+        </p>
+      </div>
+      @if (sendError(); as message) {
+        <p class="flex items-center gap-2 text-[12.5px] text-destructive" role="alert">
+          <svg pIcon="exclamation-circle" class="shrink-0" [size]="14" aria-hidden="true"></svg>
+          {{ message }}
+        </p>
+      }
+      @if (!sent()) {
+        <button
+          type="button"
+          class="inline-flex h-9 items-center justify-center gap-2 self-start rounded-base border border-border bg-background px-4 text-[13px] font-medium text-heading transition-colors duration-150 ease-out enabled:hover:border-border-strong enabled:hover:bg-surface disabled:cursor-not-allowed motion-reduce:transition-none"
+          [disabled]="sending()"
+          [attr.aria-busy]="sending() ? 'true' : null"
+          (click)="sendResetLink()"
+        >
+          @if (sending()) {
+            <p-progress-spinner class="m-0 h-[14px] w-[14px] text-primary" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
+            <span>Sending…</span>
+          } @else {
+            <span>Email reset link</span>
+          }
+        </button>
+      }
+    } @else {
+      <div class="flex flex-col gap-1">
+        <h2 class="font-heading text-[14px] font-semibold text-heading">Add password</h2>
+        <p class="text-[12.5px] leading-relaxed text-muted">
+          Your account has no password. Add one to sign in with your email too.
+        </p>
+      </div>
+      <app-new-password-form
+        class="block max-w-sm"
+        label="Password"
+        submitLabel="Add password"
+        [submitting]="adding()"
+        [error]="addError()"
+        (chosen)="addPassword($event)"
+      />
+    }
+  </div>
+</section>

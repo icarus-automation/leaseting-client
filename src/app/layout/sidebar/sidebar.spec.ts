@@ -150,11 +150,11 @@ describe('Sidebar', () => {
     expect(navLabels()).not.toContain('Statements');
   });
 
-  it('hides the links, sections and Settings a role cannot open', async () => {
+  it('hides the links and sections a role cannot open, and keeps Settings for their own account', async () => {
     held.set(['residents:view']);
     await fixture.whenStable();
 
-    expect(navLabels()).toEqual(['Dashboard', 'Tenants', 'Knowledge Base', 'Website CMS']);
+    expect(navLabels()).toEqual(['Dashboard', 'Tenants', 'Knowledge Base', 'Website CMS', 'Settings']);
     expect(fixture.nativeElement.textContent).not.toContain('Money');
   });
 

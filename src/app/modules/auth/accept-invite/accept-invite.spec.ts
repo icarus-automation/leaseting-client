@@ -20,17 +20,24 @@ function preview(overrides: Partial<InvitationPreview> = {}): InvitationPreview 
     organizationName: 'Brickstone Realty',
     expiresAt: '2026-11-06T09:00:00.000Z',
     hasAccount: false,
+    hasPassword: false,
+    hasGoogle: false,
+    googleEnabled: true,
+    signedIn: false,
     ...overrides,
   };
 }
 
-function apiError(status: number, message: string): HttpErrorResponse {
-  return new HttpErrorResponse({ status, error: { statusCode: status, message } });
+const PASSWORD_ACCOUNT = { hasAccount: true, hasPassword: true };
+const GOOGLE_ACCOUNT = { hasAccount: true, hasGoogle: true };
+
+function apiError(status: number, message: string, code?: string): HttpErrorResponse {
+  return new HttpErrorResponse({ status, error: { statusCode: status, message, code } });
 }
 
 describe('AcceptInvite', () => {
   const invitations = { preview: vi.fn(), accept: vi.fn() };
-  const auth = { signIn: vi.fn(), startGoogleSignIn: vi.fn() };
+  const auth = { signIn: vi.fn(), openOrganization: vi.fn(), startGoogleSignIn: vi.fn() };
   let harness: RouterTestingHarness;
 
   beforeEach(async () => {
@@ -47,7 +54,7 @@ describe('AcceptInvite', () => {
     harness = await RouterTestingHarness.create();
   });
 
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => vi.resetAllMocks());
 
   async function open(url: string): Promise<AcceptInvite> {
     const page = await harness.navigateByUrl(url, AcceptInvite);
@@ -80,9 +87,21 @@ describe('AcceptInvite', () => {
     return harness.routeNativeElement?.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
   }
 
-  function signInLink(): HTMLAnchorElement | null {
+  function link(label: string): HTMLAnchorElement | null {
     const links = Array.from(harness.routeNativeElement?.querySelectorAll<HTMLAnchorElement>('a') ?? []);
-    return links.find((link) => link.textContent?.trim() === 'Go to sign in') ?? null;
+    return links.find((candidate) => candidate.textContent?.trim() === label) ?? null;
+  }
+
+  function signInLink(): HTMLAnchorElement | null {
+    return link('Go to sign in');
+  }
+
+  function googleButton(): HTMLButtonElement | null {
+    return harness.routeNativeElement?.querySelector<HTMLButtonElement>('app-google-button button') ?? null;
+  }
+
+  function has(selector: string): boolean {
+    return harness.routeNativeElement?.querySelector(selector) !== null;
   }
 
   it('says the link is incomplete when it has no token, without calling the API', async () => {
@@ -127,14 +146,152 @@ describe('AcceptInvite', () => {
     expect(navigate).toHaveBeenCalledWith('/dashboard');
   });
 
-  it('asks an existing account for its password only', async () => {
+  it('offers a new email Google or a new password', async () => {
+    invitations.preview.mockReturnValue(of(preview()));
+    await open(`/accept-invite?token=${TOKEN}`);
+
+    expect(googleButton()?.textContent?.trim()).toBe('Join with Google');
+    expect(buttonText('button[type="submit"]')).toBe('Set password and join');
+    expect(link('Forgot password?')).toBeNull();
+  });
+
+  it('leads with Google for an account that signs in with Google, and links to setting a password', async () => {
+    invitations.preview.mockReturnValue(of(preview(GOOGLE_ACCOUNT)));
+    await open(`/accept-invite?token=${TOKEN}`);
+
+    expect(text()).toContain('This email signs in with Google.');
+    expect(googleButton()?.textContent?.trim()).toBe('Join with Google');
+    expect(has('#invite-password')).toBe(false);
+    expect(has('#invite-name')).toBe(false);
+    expect(has('button[type="submit"]')).toBe(false);
+    expect(link('Set a password instead')?.getAttribute('href')).toBe('/login/forgot-password');
+
+    submit();
+    expect(invitations.accept).not.toHaveBeenCalled();
+  });
+
+  it('says so when the account has neither a password nor Google', async () => {
     invitations.preview.mockReturnValue(of(preview({ hasAccount: true })));
-    invitations.accept.mockReturnValue(throwError(() => apiError(401, 'That password does not match the Leaseting account for this email.')));
+    await open(`/accept-invite?token=${TOKEN}`);
+
+    expect(text()).toContain('This account has no password yet.');
+    expect(text()).not.toContain('This email signs in with Google.');
+    expect(link('Set a password instead')).not.toBeNull();
+  });
+
+  it('joins in one press when already signed in as the invited email', async () => {
+    invitations.preview.mockReturnValue(of(preview({ ...GOOGLE_ACCOUNT, signedIn: true })));
+    invitations.accept.mockReturnValue(
+      of({ organizationId: 'org-7', organizationName: 'Brickstone Realty', email: 'ben@example.com', role: 'member', isNewAccount: false }),
+    );
+    auth.openOrganization.mockReturnValue(of({}));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    await open(`/accept-invite?token=${TOKEN}`);
+
+    expect(text()).toContain("You're signed in as ben@example.com.");
+    expect(buttonText('button[type="submit"]')).toBe('Join Brickstone Realty');
+    expect(googleButton()).toBeNull();
+    expect(has('#invite-password')).toBe(false);
+    submit();
+    await harness.fixture.whenStable();
+
+    expect(invitations.accept).toHaveBeenCalledWith({ token: TOKEN });
+    expect(auth.openOrganization).toHaveBeenCalledWith('org-7');
+    expect(auth.signIn).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('asks for the password again when the session ended before joining', async () => {
+    invitations.preview.mockReturnValue(of(preview({ ...PASSWORD_ACCOUNT, signedIn: true })));
+    invitations.accept.mockReturnValue(throwError(() => apiError(400, 'Enter your password to join.')));
+    await open(`/accept-invite?token=${TOKEN}`);
+    submit();
+
+    expect(text()).toContain('Enter your password to join.');
+    expect(buttonText('button[type="submit"]')).toBe('Sign in and join');
+    expect(input('invite-password')).toBeTruthy();
+  });
+
+  it('moves to Google and setting a password when the account turns out to have none', async () => {
+    const message = 'This account has no password yet. Join with Google, or set a password first.';
+    invitations.preview.mockReturnValue(of(preview({ ...PASSWORD_ACCOUNT, hasGoogle: true })));
+    invitations.accept.mockReturnValue(throwError(() => apiError(400, message, 'NO_PASSWORD')));
+    await open(`/accept-invite?token=${TOKEN}`);
+    type('invite-password', 'some-password');
+    submit();
+
+    expect(text()).toContain(message);
+    expect(has('#invite-password')).toBe(false);
+    expect(googleButton()).not.toBeNull();
+    expect(link('Set a password instead')).not.toBeNull();
+  });
+
+  it('hides Google and points to the password when Google is turned off', async () => {
+    invitations.preview.mockReturnValue(of(preview({ googleEnabled: false })));
+    await open(`/accept-invite?token=${TOKEN}`);
+
+    expect(googleButton()).toBeNull();
+    expect(text()).toContain("Google sign-in isn't turned on for Leaseting. Use a password to join.");
+    expect(buttonText('button[type="submit"]')).toBe('Set password and join');
+  });
+
+  it('points a Google account to setting a password when Google is turned off', async () => {
+    invitations.preview.mockReturnValue(of(preview({ ...GOOGLE_ACCOUNT, googleEnabled: false })));
+    await open(`/accept-invite?token=${TOKEN}`);
+
+    expect(googleButton()).toBeNull();
+    expect(text()).toContain("Google sign-in isn't turned on for Leaseting. Set a password to join.");
+    expect(link('Set a password')?.getAttribute('href')).toBe('/login/forgot-password');
+  });
+
+  it('replaces the Google button when starting it answers that Google is off', async () => {
+    invitations.preview.mockReturnValue(of(preview(PASSWORD_ACCOUNT)));
+    auth.startGoogleSignIn.mockReturnValue(throwError(() => apiError(404, 'Provider not found')));
+    await open(`/accept-invite?token=${TOKEN}`);
+    googleButton()?.click();
+    harness.detectChanges();
+
+    expect(googleButton()).toBeNull();
+    expect(text()).toContain("Google sign-in isn't turned on for Leaseting. Use a password to join.");
+    expect(input('invite-password')).toBeTruthy();
+  });
+
+  it.each([
+    ['a password account', PASSWORD_ACCOUNT, "Couldn't open Google sign-in. Try again, or use a password below."],
+    ['a Google account', GOOGLE_ACCOUNT, "Couldn't open Google sign-in. Try again, or set a password."],
+  ])('explains a failed start for %s and keeps the button to try again', async (_case, account, message) => {
+    invitations.preview.mockReturnValue(of(preview(account)));
+    auth.startGoogleSignIn.mockReturnValue(throwError(() => apiError(500, 'Oops')));
+    await open(`/accept-invite?token=${TOKEN}`);
+    googleButton()?.click();
+    harness.detectChanges();
+
+    expect(text()).toContain(message);
+    expect(googleButton()?.disabled).toBe(false);
+  });
+
+  it('frees the Google button when the browser restores the page from Back', async () => {
+    invitations.preview.mockReturnValue(of(preview()));
+    auth.startGoogleSignIn.mockReturnValue(NEVER);
+    const page = await open(`/accept-invite?token=${TOKEN}`);
+    page.continueWithGoogle();
+
+    page.onPageShow({ persisted: true } as PageTransitionEvent);
+
+    expect(page.googleLoading()).toBe(false);
+  });
+
+  it('asks a password account for its password only, and links to forgot password', async () => {
+    invitations.preview.mockReturnValue(of(preview(PASSWORD_ACCOUNT)));
+    invitations.accept.mockReturnValue(
+      throwError(() => apiError(401, 'That password does not match the Leaseting account for this email.', 'WRONG_PASSWORD')),
+    );
     await open(`/accept-invite?token=${TOKEN}`);
 
     expect(harness.routeNativeElement?.querySelector('#invite-name')).toBeNull();
     expect(buttonText('button[type="submit"]')).toBe('Sign in and join');
     expect(text()).toContain('You already have an account. Sign in to accept.');
+    expect(link('Forgot password?')?.getAttribute('href')).toBe('/login/forgot-password');
     type('invite-password', 'wrong-password');
     submit();
 
@@ -188,6 +345,7 @@ describe('AcceptInvite', () => {
       callbackURL: `${origin}/dashboard`,
       errorCallbackURL: `${origin}/accept-invite?token=${encodeURIComponent(TOKEN)}`,
       invitationToken: TOKEN,
+      loginHint: 'ben@example.com',
     });
     expect(page.googleLoading()).toBe(true);
   });

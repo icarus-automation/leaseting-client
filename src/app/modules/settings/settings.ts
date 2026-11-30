@@ -3,12 +3,11 @@ import { RouterLink } from '@angular/router';
 import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { visibleSettingsGroups } from './settings-nav';
 
 @Component({
   selector: 'app-settings',
-  imports: [RouterLink, PIcon, EmptyState],
+  imports: [RouterLink, PIcon],
   templateUrl: './settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

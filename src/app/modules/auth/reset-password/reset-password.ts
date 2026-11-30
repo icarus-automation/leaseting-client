@@ -5,9 +5,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { RESIDENCE_CARE_DOWNLOAD_URL } from '../../../core/config/docs';
 import { apiErrorCode, apiErrorMessage } from '../../../core/models/api.types';
 import { AuthLayout } from '../auth-layout/auth-layout';
-import { NewPasswordForm } from '../new-password-form/new-password-form';
+import { NewPasswordForm } from '../../../shared/ui/new-password-form/new-password-form';
 import { RequestReset } from '../request-reset/request-reset';
-import { PasswordService } from '../services/password.service';
+import { PasswordService } from '../../../core/auth/password.service';
 
 /** Staff and tenants both land here: the link doesn't say which, so the last screen speaks to both. */
 @Component({

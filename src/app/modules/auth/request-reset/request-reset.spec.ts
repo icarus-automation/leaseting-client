@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 
-import { PasswordService } from '../services/password.service';
+import { PasswordService } from '../../../core/auth/password.service';
 import { RequestReset } from './request-reset';
 
 describe('RequestReset', () => {
@@ -32,6 +32,18 @@ describe('RequestReset', () => {
     fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
     fixture.detectChanges();
   }
+
+  it('starts with the address the page before already knew', () => {
+    fixture.destroy();
+    fixture = TestBed.createComponent(RequestReset);
+    fixture.componentRef.setInput('heading', 'Forgot your password?');
+    fixture.componentRef.setInput('intro', 'Enter your email.');
+    fixture.componentRef.setInput('submitLabel', 'Send reset link');
+    fixture.componentRef.setInput('email', 'ben@example.com');
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement.querySelector('#reset-email') as HTMLInputElement).value).toBe('ben@example.com');
+  });
 
   const failure = (status: number) => throwError(() => new HttpErrorResponse({ status, error: { message: 'Nope' } }));
 

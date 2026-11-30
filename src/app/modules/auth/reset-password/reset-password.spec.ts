@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 
-import { PasswordService } from '../services/password.service';
+import { PasswordService } from '../../../core/auth/password.service';
 import { ResetPassword } from './reset-password';
 
 describe('ResetPassword', () => {

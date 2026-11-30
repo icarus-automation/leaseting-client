@@ -5,7 +5,8 @@ export interface SettingsCard {
   description: string;
   icon: string;
   route: string;
-  permission: Permission;
+  /** Left out: everyone sees it. */
+  permission?: Permission;
   comingSoon?: boolean;
 }
 
@@ -15,6 +16,17 @@ export interface SettingsGroup {
 }
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
+  {
+    label: 'Your account',
+    cards: [
+      {
+        label: 'Account',
+        description: 'Your sign-in email and password.',
+        icon: 'user',
+        route: 'account',
+      },
+    ],
+  },
   {
     label: 'General',
     cards: [
@@ -136,7 +148,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
 export function visibleSettingsGroups(can: (code: Permission) => boolean): SettingsGroup[] {
   return SETTINGS_GROUPS.map((group) => ({
     ...group,
-    cards: group.cards.filter((card) => can(card.permission)),
+    cards: group.cards.filter((card) => !card.permission || can(card.permission)),
   })).filter((group) => group.cards.length > 0);
 }
 

@@ -5,6 +5,7 @@ import { contentWidthFromSnapshot } from '../../layout/content-width';
 import { SETTINGS_ROUTES } from './settings.routes';
 
 const COLUMN_PAGES = [
+  'account',
   'organization',
   'privacy-notice',
   'property-types',

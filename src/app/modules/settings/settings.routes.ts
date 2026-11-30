@@ -5,6 +5,11 @@ import { permissionGuard } from '../../core/auth/permission.guard';
 export const SETTINGS_ROUTES: Routes = [
   // The index fills the content container; every sub-page keeps the parent's Standard column.
   { path: '', data: { contentWidth: 'wide' }, loadComponent: () => import('./settings').then(m => m.Settings) },
+  // Everyone's own sign-in, whatever their role.
+  {
+    path: 'account',
+    loadComponent: () => import('./pages/account-settings/account-settings').then(m => m.AccountSettingsPage),
+  },
   {
     path: 'organization',
     canActivate: [permissionGuard('organization:view')],

@@ -151,11 +151,11 @@ describe('KitSourceChip for an app page', () => {
     expect(await render({ ...PROPERTIES, route: '/units' }, ['properties:view', 'units:view'])).toBeNull();
   });
 
-  it('opens Settings with any one of the cards Settings shows', async () => {
+  it('opens Settings for every role, which all have their own account there', async () => {
     const settings: KitSource = { kind: 'app', title: 'Settings', section: null, route: '/settings' };
     expect(await render(settings, ['members:view'])).not.toBeNull();
     fixture.destroy();
     TestBed.resetTestingModule();
-    expect(await render(settings, ['kit:use'])).toBeNull();
+    expect(await render(settings, ['kit:use'])).not.toBeNull();
   });
 });

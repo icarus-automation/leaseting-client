@@ -12,7 +12,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { ProgressSpinner } from 'primeng/progressspinner';
 
-import { createFormErrors } from '../../../shared/forms/form-errors';
+import { createFormErrors } from '../../forms/form-errors';
 
 const MIN_PASSWORD_LENGTH = 8;
 

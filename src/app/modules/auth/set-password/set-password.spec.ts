@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, throwError } from 'rxjs';
 
-import { PasswordService } from '../services/password.service';
+import { PasswordService } from '../../../core/auth/password.service';
 import { SetPassword } from './set-password';
 
 const TOKEN = '0b6a7f3e.Q2xzig';

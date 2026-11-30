@@ -16,6 +16,7 @@ export type GoogleSignInError =
   | 'invite_already_accepted'
   | 'invite_ambiguous'
   | 'invite_role_unavailable'
+  | 'invite_not_finished'
   | 'access_denied';
 
 const MESSAGES: Record<GoogleSignInError, string> = {
@@ -35,6 +36,7 @@ const MESSAGES: Record<GoogleSignInError, string> = {
     'This email has more than one invitation waiting. Open the link in the invitation email you want to accept.',
   invite_role_unavailable:
     'The role on this invitation was turned off or removed. Ask the person who invited you for a new invitation.',
+  invite_not_finished: "Google signed you in, but joining didn't finish. Try again.",
   access_denied: 'Google sign-in was canceled.',
 };
 

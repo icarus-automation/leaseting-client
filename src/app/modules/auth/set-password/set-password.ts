@@ -5,8 +5,8 @@ import { ActivatedRoute } from '@angular/router';
 import { RESIDENCE_CARE_DOWNLOAD_URL } from '../../../core/config/docs';
 import { apiErrorMessage } from '../../../core/models/api.types';
 import { AuthLayout } from '../auth-layout/auth-layout';
-import { NewPasswordForm } from '../new-password-form/new-password-form';
-import { PasswordService } from '../services/password.service';
+import { NewPasswordForm } from '../../../shared/ui/new-password-form/new-password-form';
+import { PasswordService } from '../../../core/auth/password.service';
 
 interface LinkProblem {
   title: string;

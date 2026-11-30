@@ -72,6 +72,11 @@ export class AuthService {
       .pipe(switchMap(() => this.openSession(organizationId)));
   }
 
+  /** Opens the session the browser already has, in `organizationId`: one it just joined while signed in. */
+  openOrganization(organizationId: string): Observable<SessionUser> {
+    return this.openSession(organizationId);
+  }
+
   /**
    * Starts Google sign-in and resolves to the Google page to send the browser
    * to. With an invitation token the API accepts the invitation as part of it.

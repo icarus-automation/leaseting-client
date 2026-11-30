@@ -1,6 +1,13 @@
 import type { Permission } from '../../core/auth/permissions';
 import { SETTINGS_GROUPS, settingsSetupSteps, visibleSettingsGroups } from './settings-nav';
 
+describe('SETTINGS_GROUPS your account', () => {
+  it('comes first and opens to everyone', () => {
+    expect(SETTINGS_GROUPS[0].label).toBe('Your account');
+    expect(SETTINGS_GROUPS[0].cards.map((card) => [card.route, card.permission])).toEqual([['account', undefined]]);
+  });
+});
+
 describe('SETTINGS_GROUPS general', () => {
   it('lists organization and the privacy notice as live cards', () => {
     const general = SETTINGS_GROUPS.find((group) => group.label === 'General');
@@ -14,7 +21,7 @@ describe('SETTINGS_GROUPS general', () => {
 
 describe('SETTINGS_GROUPS team and access', () => {
   it('comes right after General', () => {
-    expect(SETTINGS_GROUPS.map((group) => group.label).slice(0, 2)).toEqual(['General', 'Team & Access']);
+    expect(SETTINGS_GROUPS.map((group) => group.label).slice(1, 3)).toEqual(['General', 'Team & Access']);
   });
 
   it('opens Users and Roles & permissions', () => {
@@ -32,8 +39,8 @@ describe('visibleSettingsGroups', () => {
   it('drops the cards a role cannot open, and groups left empty', () => {
     const groups = visibleSettingsGroups(holding('organization:view', 'parking:view'));
 
-    expect(groups.map((group) => group.label)).toEqual(['General', 'Parking Management']);
-    expect(groups[1].cards.map((card) => card.route)).toEqual([
+    expect(groups.map((group) => group.label)).toEqual(['Your account', 'General', 'Parking Management']);
+    expect(groups[2].cards.map((card) => card.route)).toEqual([
       'vehicle-types',
       'rate-plans',
       'parking-pass-prices',
@@ -50,8 +57,8 @@ describe('visibleSettingsGroups', () => {
     expect(routes).not.toContain('users');
   });
 
-  it('shows nothing to a role with no settings codes', () => {
-    expect(visibleSettingsGroups(holding())).toEqual([]);
+  it('shows only their own account to a role with no settings codes', () => {
+    expect(visibleSettingsGroups(holding()).flatMap((group) => group.cards.map((card) => card.route))).toEqual(['account']);
   });
 });
 
@@ -89,6 +96,7 @@ describe('SETTINGS_GROUPS payments', () => {
       ['payment-destinations', 'payments:view'],
     ]);
     expect(SETTINGS_GROUPS.map((group) => group.label)).toEqual([
+      'Your account',
       'General',
       'Team & Access',
       'Property Management',

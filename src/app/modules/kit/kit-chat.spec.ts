@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { Subject, of } from 'rxjs';
 
@@ -69,6 +69,7 @@ describe('KitChat streaming', () => {
     toast = TestBed.inject(MessageService);
     vi.spyOn(toast, 'add');
     vi.spyOn(TestBed.inject(Location), 'replaceState');
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture.detectChanges();
   });
 
@@ -160,6 +161,55 @@ describe('KitChat streaming', () => {
     expect(component.activeId()).toBe('c1');
     expect(component.pending()).toBe(false);
     expect(TestBed.inject(Location).replaceState).toHaveBeenCalledWith('/kit/c1');
+  });
+
+  it('draws the records of a fresh reply as links, and no empty list without any', () => {
+    send('How much does Bello owe?');
+    start$.next({
+      type: 'done',
+      status: 'complete',
+      conversationId: 'c1',
+      message: {
+        ...assistant('He owes ₱2,200.'),
+        entities: [{ type: 'bill', id: 'b1', label: 'Rent · due 17 Nov 2026', sublabel: '₱2,200', status: 'OVERDUE' }],
+      },
+    });
+    start$.complete();
+    fixture.detectChanges();
+
+    const chip = host().querySelector('app-kit-entity-chips a');
+    expect(chip?.getAttribute('href')).toBe('/bills/b1');
+    expect(chip?.textContent).toContain('Overdue');
+
+    component.messages.set([assistant('No records here.'), { ...assistant('Nor here.'), id: 'a2', entities: [] }]);
+    fixture.detectChanges();
+    expect(host().querySelector('app-kit-entity-chips')).toBeNull();
+  });
+
+  it('starts over after a first reply, when the router never left /kit', () => {
+    send('Who is late?');
+    start$.next({ type: 'done', status: 'complete', conversationId: 'c1', message: assistant('Mina is late.') });
+    start$.complete();
+    fixture.detectChanges();
+
+    component.startNew();
+    fixture.detectChanges();
+
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/kit']);
+    expect(component.activeId()).toBeNull();
+    expect(text()).not.toContain('Mina is late.');
+    expect(text()).toContain('Ask about tenants, leases, and bills');
+  });
+
+  it('ignores a thread that loads after another was opened', () => {
+    const slow$ = new Subject<KitConversationDetail>();
+    api.get.mockReturnValueOnce(slow$);
+    component.openFromRoute('slow');
+    component.openFromRoute('other');
+    slow$.next({ id: 'slow', title: 'Slow', updatedAt: '2026-09-19T00:00:00.000Z', messages: [assistant('Too late.')] });
+    fixture.detectChanges();
+
+    expect(text()).not.toContain('Too late.');
   });
 
   it('sends follow-ups through the conversation message stream', () => {

@@ -19,6 +19,8 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { OnboardingDetail, ResidentStepData } from '../../../../core/models/onboarding.types';
 import type { ResidentListItem } from '../../../../core/models/resident.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { PhoneInput } from '../../../../shared/ui/phone-input/phone-input';
+import { PHONE_ERROR, PHONE_ERROR_MESSAGE } from '../../../../shared/utils/phone.util';
 import { tidyNameField } from '../../../../shared/utils/person-name.util';
 import { ResidentsService } from '../../services/residents.service';
 
@@ -32,7 +34,7 @@ interface PickedResident {
 
 @Component({
   selector: 'app-step-resident',
-  imports: [ReactiveFormsModule, PIcon],
+  imports: [ReactiveFormsModule, PIcon, PhoneInput],
   templateUrl: './step-resident.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -67,7 +69,8 @@ export class StepResident {
   readonly createForm = this.fb.nonNullable.group({
     firstName: ['', [Validators.required, Validators.maxLength(80)]],
     lastName: ['', [Validators.required, Validators.maxLength(80)]],
-    contactNo: ['', [Validators.required, Validators.pattern(/^\+?[0-9][0-9 -]{6,19}$/)]],
+    // app-phone-input checks the number itself.
+    contactNo: ['', [Validators.required]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
   });
 
@@ -134,7 +137,7 @@ export class StepResident {
     if (!(control.invalid && control.touched)) return null;
     if (control.hasError('required')) return name === 'email' ? this.emailMessages.required : 'Required.';
     if (control.hasError('email')) return 'Enter a valid email address.';
-    if (control.hasError('pattern')) return 'Enter a valid phone number.';
+    if (control.hasError(PHONE_ERROR)) return PHONE_ERROR_MESSAGE;
     return 'Check this field.';
   }
 

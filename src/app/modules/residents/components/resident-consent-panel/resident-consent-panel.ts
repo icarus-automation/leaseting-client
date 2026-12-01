@@ -91,7 +91,7 @@ export function consentSummary(record: ResidentPrivacyConsents, formatDate: (iso
             role="region"
             aria-label="Consent history"
           >
-            <table class="w-full border-collapse text-left">
+            <table class="w-full min-w-[30rem] border-collapse text-left">
               <thead>
                 <tr class="border-b border-border bg-surface">
                   <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Version</th>

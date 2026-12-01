@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  afterRenderEffect,
+  computed,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { SelectButton } from 'primeng/selectbutton';
 
 export interface SegmentedOption<T> {
   value: T;
@@ -7,25 +17,22 @@ export interface SegmentedOption<T> {
 
 @Component({
   selector: 'app-segmented-control',
+  imports: [SelectButton],
+  // `optionLabel` is also what PrimeNG tracks buttons by. Pointing it at the value keeps a button,
+  // and the keyboard focus on it, when its label changes (a count in a tab).
   template: `
-    <div
-      class="inline-flex h-10 items-center gap-1 rounded-base border border-border bg-surface p-1"
-      role="group"
+    <p-selectbutton
+      optionLabel="value"
+      optionValue="value"
+      [options]="selectOptions()"
+      [allowEmpty]="false"
+      [disabled]="disabled()"
+      [pt]="passThrough()"
       [attr.aria-label]="ariaLabel()"
+      (onChange)="select($event.value)"
     >
-      @for (option of options(); track option.value) {
-        <button
-          type="button"
-          class="h-full rounded-[3px] px-2.5 text-[12.5px] font-medium transition-colors duration-150 ease-out disabled:cursor-not-allowed motion-reduce:transition-none"
-          [class]="value() === option.value ? 'bg-primary text-primary-foreground' : 'text-body enabled:hover:bg-background disabled:text-muted'"
-          [attr.aria-pressed]="value() === option.value"
-          [disabled]="disabled()"
-          (click)="valueChange.emit(option.value)"
-        >
-          {{ option.label }}
-        </button>
-      }
-    </div>
+      <ng-template #item let-option>{{ option.label }}</ng-template>
+    </p-selectbutton>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -36,4 +43,30 @@ export class SegmentedControl<T> {
   /** Shows the choice without letting it change, e.g. for a role that can only view. */
   readonly disabled = input(false);
   readonly valueChange = output<T>();
+
+  protected readonly selectOptions = computed(() => [...this.options()]);
+
+  /** PrimeNG leaves a disabled toggle in the tab order and never says it is disabled. */
+  protected readonly passThrough = computed(() => ({
+    pcToggleButton: {
+      root: { tabindex: this.disabled() ? -1 : 0, 'aria-disabled': this.disabled() ? 'true' : null },
+    },
+  }));
+
+  private readonly selectButton = viewChild.required(SelectButton);
+  private readonly clicks = signal(0);
+
+  constructor() {
+    // PrimeNG moves its own selection on click. Writing `value` back after the render keeps the
+    // caller's value the only source of truth, even when the caller keeps the old one.
+    afterRenderEffect(() => {
+      this.clicks();
+      this.selectButton().writeValue(this.value());
+    });
+  }
+
+  protected select(value: T): void {
+    this.clicks.update((count) => count + 1);
+    this.valueChange.emit(value);
+  }
 }

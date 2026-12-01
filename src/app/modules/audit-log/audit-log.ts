@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -6,15 +6,19 @@ import { DatePicker } from 'primeng/datepicker';
 import { Drawer } from 'primeng/drawer';
 import { Select } from 'primeng/select';
 import { format } from 'date-fns';
+import type { Subscription } from 'rxjs';
 
 import { apiErrorMessage } from '../../core/models/api.types';
 import type { PageMeta } from '../../core/models/api.types';
-import type { AuditAction, AuditArea, AuditEvent } from '../../core/models/audit-event.types';
+import type { AuditAction, AuditArea, AuditEvent, AuditEventFilters } from '../../core/models/audit-event.types';
+import type { GridFilters } from '../../core/models/grid-query.types';
 import type { PropertyListItem } from '../../core/models/property.types';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorBanner } from '../../shared/ui/error-banner/error-banner';
+import { NlFilterBar } from '../../shared/ui/nl-filter-bar/nl-filter-bar';
 import { Pagination } from '../../shared/ui/pagination/pagination';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
+import { parseApiDate } from '../../shared/utils/date.util';
 import { PropertiesService } from '../properties/services/properties.service';
 import { AuditEventsService } from './audit-events.service';
 import {
@@ -38,7 +42,7 @@ interface SelectOption {
 
 @Component({
   selector: 'app-audit-log',
-  imports: [DatePipe, FormsModule, DatePicker, Drawer, Select, EmptyState, ErrorBanner, Pagination, Skeleton],
+  imports: [DatePipe, FormsModule, DatePicker, Drawer, Select, EmptyState, ErrorBanner, NlFilterBar, Pagination, Skeleton],
   templateUrl: './audit-log.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -56,6 +60,8 @@ export class AuditLog {
 
   readonly area = signal<AuditArea | null>(null);
   readonly actorId = signal<string | null>(null);
+  /** Part of a name or email, from a search. Picking a person replaces it. */
+  readonly actor = signal<string | null>(null);
   readonly action = signal<AuditAction | null>(null);
   readonly propertyId = signal<string | null>(null);
   readonly query = signal('');
@@ -89,16 +95,28 @@ export class AuditLog {
     }));
   });
 
-  readonly isFiltered = computed(
-    () =>
-      this.area() !== null ||
-      this.actorId() !== null ||
-      this.action() !== null ||
-      this.propertyId() !== null ||
-      this.query().trim().length > 0 ||
-      this.from() !== null ||
-      this.to() !== null,
-  );
+  /** The filters as the API takes them: only the ones that are set. */
+  readonly applied = computed<GridFilters>(() => {
+    const from = this.from();
+    const to = this.to();
+    const entries = Object.entries({
+      area: this.area(),
+      actorId: this.actorId(),
+      actor: this.actor(),
+      action: this.action(),
+      propertyId: this.propertyId(),
+      q: this.query().trim() || null,
+      from: from ? format(from, 'yyyy-MM-dd') : null,
+      to: to ? format(to, 'yyyy-MM-dd') : null,
+    });
+    return Object.fromEntries(entries.filter((entry): entry is [string, string] => entry[1] !== null));
+  });
+
+  readonly isFiltered = computed(() => Object.keys(this.applied()).length > 0);
+
+  private readonly searchBar = viewChild.required(NlFilterBar);
+  readonly canClear = computed(() => this.isFiltered() || this.searchBar().inUse());
+  private listSubscription?: Subscription;
 
   constructor() {
     this.load(1);
@@ -109,21 +127,9 @@ export class AuditLog {
   load(page: number): void {
     this.loading.set(true);
     this.error.set(null);
-    const from = this.from();
-    const to = this.to();
-    const q = this.query().trim();
-    this.audit
-      .list({
-        area: this.area() ?? undefined,
-        actorId: this.actorId() ?? undefined,
-        action: this.action() ?? undefined,
-        propertyId: this.propertyId() ?? undefined,
-        q: q.length > 0 ? q : undefined,
-        from: from ? format(from, 'yyyy-MM-dd') : undefined,
-        to: to ? format(to, 'yyyy-MM-dd') : undefined,
-        page,
-        limit: PAGE_SIZE,
-      })
+    this.listSubscription?.unsubscribe();
+    this.listSubscription = this.audit
+      .list({ ...(this.applied() as AuditEventFilters), page, limit: PAGE_SIZE })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
@@ -171,6 +177,7 @@ export class AuditLog {
 
   setActor(actorId: string | null): void {
     this.actorId.set(actorId ?? null);
+    this.actor.set(null);
     this.load(1);
   }
 
@@ -199,15 +206,32 @@ export class AuditLog {
     this.load(1);
   }
 
-  clearFilters(): void {
-    this.area.set(null);
-    this.actorId.set(null);
-    this.action.set(null);
-    this.propertyId.set(null);
-    this.query.set('');
-    this.from.set(null);
-    this.to.set(null);
+  onSearched(filters: GridFilters): void {
+    this.setAll(filters as AuditEventFilters);
     this.load(1);
+  }
+
+  onRemoved(keys: string[]): void {
+    const kept = Object.entries(this.applied()).filter(([key]) => !keys.includes(key));
+    this.setAll(Object.fromEntries(kept) as AuditEventFilters);
+    this.load(1);
+  }
+
+  clearFilters(): void {
+    this.searchBar().clear();
+    this.setAll({});
+    this.load(1);
+  }
+
+  private setAll(filters: AuditEventFilters): void {
+    this.area.set(filters.area ?? null);
+    this.actorId.set(filters.actorId ?? null);
+    this.actor.set(filters.actor ?? null);
+    this.action.set(filters.action ?? null);
+    this.propertyId.set(filters.propertyId ?? null);
+    this.query.set(filters.q ?? '');
+    this.from.set(filters.from ? parseApiDate(filters.from) : null);
+    this.to.set(filters.to ? parseApiDate(filters.to) : null);
   }
 
   open(event: AuditEvent): void {

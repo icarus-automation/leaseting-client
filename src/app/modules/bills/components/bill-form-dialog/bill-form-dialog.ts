@@ -23,7 +23,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
-import { CHARGE_FREQUENCY_LABELS, type ChargeItemResponse } from '../../../../core/models/charge-item.types';
+import { CHARGE_FREQUENCY_LABELS, type ChargeFrequency, type ChargeItemResponse } from '../../../../core/models/charge-item.types';
 import { BILL_TYPE_LABELS, BillType, MANUAL_BILL_TYPE_OPTIONS } from '../../../../core/models/enums';
 import type { LeaseListItem } from '../../../../core/models/lease.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
@@ -50,6 +50,25 @@ interface LeaseOption {
   billsWater: boolean;
 }
 
+/** A picked charge: `item:<id>` for a saved charge item, `type:<BillType>` for a general type. */
+type ChargeKey = `item:${string}` | `type:${BillType}` | '';
+
+interface ChargeOption {
+  value: ChargeKey;
+  label: string;
+  disabled: boolean;
+}
+
+interface ChargeGroup {
+  label: string;
+  items: ChargeOption[];
+}
+
+/** "Association Dues" reads "Association dues" in a list of plain types. */
+function sentenceCase(label: string): string {
+  return label.charAt(0) + label.slice(1).toLowerCase();
+}
+
 @Component({
   selector: 'app-bill-form-dialog',
   imports: [ProgressSpinner, ReactiveFormsModule, RouterLink, DatePicker, InputNumber, Select, ErrorBanner, FormDialog, PesoInput, UtilityChargeLines, SegmentedControl],
@@ -69,8 +88,7 @@ export class BillFormDialog {
 
   readonly form = this.fb.nonNullable.group({
     leaseId: ['', [Validators.required]],
-    chargeItemId: [''],
-    type: ['RENT' as BillType, [Validators.required]],
+    charge: ['' as ChargeKey, [Validators.required]],
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
     dueDate: [null as Date | null, [Validators.required]],
     notes: [''],
@@ -99,21 +117,7 @@ export class BillFormDialog {
   readonly errorMessage = signal<string | null>(null);
   readonly leaseOptions = signal<LeaseOption[]>([]);
   readonly chargeItems = signal<ChargeItemResponse[]>([]);
-  /** Live items staff may bill by hand, monthly or one-time. System items are billed by Leaseting alone. */
-  readonly chargeOptions = computed(() =>
-    this.chargeItems()
-      .filter((item) => !item.isArchived && !item.isSystem)
-      .map((item) => ({ value: item.id, label: `${item.name} · ${CHARGE_FREQUENCY_LABELS[item.frequency]}` })),
-  );
   readonly loadingLeases = signal(false);
-
-  private readonly selectedType = toSignal(this.form.controls.type.valueChanges, {
-    initialValue: this.form.controls.type.value,
-  });
-  readonly isUtilityType = computed(() => {
-    const type = this.selectedType();
-    return type === 'ELECTRICITY' || type === 'WATER';
-  });
 
   private readonly selectedLeaseId = toSignal(this.form.controls.leaseId.valueChanges, {
     initialValue: this.form.controls.leaseId.value,
@@ -123,19 +127,67 @@ export class BillFormDialog {
     () => this.leaseOptions().find((lease) => lease.id === this.selectedLeaseId()) ?? null,
   );
 
-  /** Electricity and water are offered only where the lease has Leaseting bill them; the API refuses the rest. */
-  readonly typeOptions = computed(() => {
-    const lease = this.selectedLease();
-    return MANUAL_BILL_TYPE_OPTIONS.map((option) => ({
-      ...option,
-      disabled: lease !== null && !leaseBillsType(lease, option.value),
-    }));
+  private readonly selectedCharge = toSignal(this.form.controls.charge.valueChanges, {
+    initialValue: this.form.controls.charge.value,
   });
+  /** The saved charge item behind the pick, if it is one. */
+  readonly chargeItem = computed(() => {
+    const key = this.selectedCharge();
+    if (!key.startsWith('item:')) return null;
+    const id = key.slice('item:'.length);
+    return this.chargeItems().find((item) => item.id === id) ?? null;
+  });
+  /** What the bill is billed as: the item's category, or the general type picked. */
+  readonly selectedType = computed<BillType | null>(() => {
+    const key = this.selectedCharge();
+    if (key.startsWith('type:')) return key.slice('type:'.length) as BillType;
+    return this.chargeItem()?.billType ?? null;
+  });
+  readonly isUtilityType = computed(() => {
+    const type = this.selectedType();
+    return type === 'ELECTRICITY' || type === 'WATER';
+  });
+  /** A bill billed as Other says what it is for in its notes, so they sit right under the charge. */
+  readonly isOther = computed(() => this.selectedType() === 'OTHER');
+
+  /**
+   * Saved items first, split by how often they are billed, then the plain types.
+   * System items (Late fee, Security Deposit) are billed by Leaseting alone. Electricity
+   * and water are offered only where the lease has Leaseting bill them; the API refuses the rest.
+   */
+  readonly chargeGroups = computed<ChargeGroup[]>(() => {
+    const lease = this.selectedLease();
+    const billed = (type: BillType) => lease === null || leaseBillsType(lease, type);
+    const live = this.chargeItems().filter((item) => !item.isArchived && !item.isSystem);
+    const itemGroup = (frequency: ChargeFrequency): ChargeGroup => ({
+      label: CHARGE_FREQUENCY_LABELS[frequency],
+      items: live
+        .filter((item) => item.frequency === frequency)
+        .map((item) => ({ value: `item:${item.id}` as const, label: item.name, disabled: !billed(item.billType) })),
+    });
+    const general: ChargeGroup = {
+      label: 'General types',
+      items: MANUAL_BILL_TYPE_OPTIONS.map((option) => ({
+        value: `type:${option.value}` as const,
+        label: sentenceCase(option.label),
+        disabled: !billed(option.value),
+      })),
+    };
+    return [itemGroup('MONTHLY'), itemGroup('ONE_TIME'), general].filter((group) => group.items.length > 0);
+  });
+
+  /** Both buttons wait for a valid bill, and the readings too when the amount comes from them. */
+  readonly canSubmit = computed(
+    () =>
+      !this.saving() &&
+      !this.errors.invalid() &&
+      !(this.readingMode() && this.isUtilityType() && this.readingErrors.invalid()),
+  );
 
   readonly unbilledTypeHint = computed(() => {
     const lease = this.selectedLease();
     const type = this.selectedType();
-    if (!lease || leaseBillsType(lease, type)) return null;
+    if (!lease || !type || leaseBillsType(lease, type)) return null;
     return `Leaseting doesn't bill ${BILL_TYPE_LABELS[type].toLowerCase()} on this lease. Change it on the lease, under Utility billing.`;
   });
 
@@ -190,16 +242,9 @@ export class BillFormDialog {
         this.applyLeaseDefaults();
         if (this.readingMode()) this.prefillFromLastReading();
       });
-    this.form.controls.chargeItemId.valueChanges
+    this.form.controls.charge.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((chargeItemId) => this.applyChargeItem(chargeItemId));
-    this.form.controls.type.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.applyLeaseDefaults();
-        if (!this.isUtilityType()) this.toggleReadingMode(false);
-        else if (this.readingMode()) this.prefillFromLastReading();
-      });
+      .subscribe(() => this.applyCharge());
   }
 
   private resetForOpen(presetLeaseId: string | null): void {
@@ -208,11 +253,9 @@ export class BillFormDialog {
     this.errorMessage.set(null);
     this.saving.set(false);
     this.readingMode.set(false);
-    this.form.controls.type.enable({ emitEvent: false });
     this.form.reset({
       leaseId: presetLeaseId ?? '',
-      chargeItemId: '',
-      type: 'RENT',
+      charge: '',
       amount: null,
       dueDate: null,
       notes: '',
@@ -239,24 +282,19 @@ export class BillFormDialog {
   }
 
   /**
-   * A bill picked from a charge item takes the item's type, so the type is locked while
-   * one is picked. Unless staff typed an amount, the item's default amount replaces
-   * whatever was filled in for them (such as the lease's rent).
+   * Picking a charge sets what the bill is billed as. Unless staff typed an amount,
+   * the item's default amount replaces whatever was filled in for them, and rent
+   * with no default takes the lease's rent. Meter readings only apply to utilities.
    */
-  private applyChargeItem(chargeItemId: string | null): void {
-    const typeControl = this.form.controls.type;
-    const item = chargeItemId ? this.chargeItems().find((candidate) => candidate.id === chargeItemId) : undefined;
-    if (!item) {
-      typeControl.enable({ emitEvent: false });
-      return;
-    }
+  private applyCharge(): void {
     const amountControl = this.form.controls.amount;
     if (amountControl.pristine && amountControl.enabled) {
-      amountControl.setValue(item.defaultAmount === null ? null : Number(item.defaultAmount));
+      const fallback = this.chargeItem()?.defaultAmount;
+      amountControl.setValue(fallback == null ? null : Number(fallback));
     }
-    // Setting the type runs the lease defaults, so a rent item with no default takes the lease's rent.
-    typeControl.setValue(item.billType);
-    typeControl.disable({ emitEvent: false });
+    this.applyLeaseDefaults();
+    if (!this.isUtilityType()) this.toggleReadingMode(false);
+    else if (this.readingMode()) this.prefillFromLastReading();
   }
 
   toggleReadingMode(on: boolean): void {
@@ -273,7 +311,8 @@ export class BillFormDialog {
   }
 
   private prefillFromLastReading(): void {
-    const { leaseId, type } = this.form.getRawValue();
+    const { leaseId } = this.form.getRawValue();
+    const type = this.selectedType();
     if (!leaseId || (type !== 'ELECTRICITY' && type !== 'WATER')) return;
 
     this.bills
@@ -294,8 +333,8 @@ export class BillFormDialog {
   }
 
   private applyLeaseDefaults(): void {
-    const { leaseId, type } = this.form.getRawValue();
-    if (type !== 'RENT') return;
+    const { leaseId } = this.form.getRawValue();
+    if (this.selectedType() !== 'RENT') return;
     const option = this.leaseOptions().find((lease) => lease.id === leaseId);
     if (!option) return;
 
@@ -323,8 +362,10 @@ export class BillFormDialog {
       return;
     }
 
-    const { leaseId, chargeItemId, type, amount, dueDate, notes } = this.form.getRawValue();
-    if (dueDate === null) return;
+    const { leaseId, charge, amount, dueDate, notes } = this.form.getRawValue();
+    const type = this.selectedType();
+    const chargeItemId = this.chargeItem()?.id;
+    if (dueDate === null || type === null) return;
 
     let payloadAmount = amount;
     let utilityDetail: NonNullable<Parameters<BillsService['create']>[1]['utilityDetail']> | undefined;
@@ -359,7 +400,7 @@ export class BillFormDialog {
     this.bills
       .create(leaseId, {
         type,
-        chargeItemId: chargeItemId || undefined,
+        chargeItemId,
         amount: payloadAmount,
         dueDate: formatDate(dueDate, 'yyyy-MM-dd', 'en-US'),
         notes: notes.trim() || undefined,
@@ -372,8 +413,7 @@ export class BillFormDialog {
           this.saved.emit();
           if (addAnother) {
             this.toggleReadingMode(false);
-            this.form.controls.type.enable({ emitEvent: false });
-            this.form.reset({ leaseId, chargeItemId: '', type, amount: null, dueDate: null, notes: '' });
+            this.form.reset({ leaseId, charge, amount: null, dueDate: null, notes: '' });
             this.readingForm.reset({
               periodFrom: null,
               periodTo: null,
@@ -386,6 +426,8 @@ export class BillFormDialog {
             });
             this.errors.reset();
             this.readingErrors.reset();
+            // The reset cleared the amount after the charge refilled it; fill it again for the next bill.
+            this.applyCharge();
             this.dialog().focusFirstField();
           } else {
             this.visible.set(false);

@@ -41,7 +41,7 @@
                     optionValue="value"
                     styleClass="w-40"
                     appendTo="body"
-                    ariaLabel="Bill type"
+                    ariaLabel="Category"
                   />
                   <p-select
                     formControlName="frequency"
@@ -93,8 +93,11 @@
                   @if (item.isArchived) {
                     <app-status-badge tone="neutral" label="Archived" />
                   }
-                  <span class="rounded-full bg-surface px-2 py-px text-[11.5px] font-medium text-muted">
-                    {{ billTypeLabels[item.billType] }}
+                  <span
+                    class="rounded-full bg-surface px-2 py-px text-[11.5px] font-medium text-muted"
+                    title="Category. Used for reports and utility billing."
+                  >
+                    <span class="sr-only">Category: </span>{{ billTypeLabels[item.billType] }}
                   </span>
                   <span
                     class="rounded-full px-2 py-px text-[11.5px] font-medium"
@@ -162,7 +165,7 @@
             <input
               type="text"
               formControlName="name"
-              class="h-10 w-44 min-w-0 flex-1 rounded-base border-none bg-transparent text-[13px] text-body outline-none placeholder:text-muted"
+              class="h-10 min-w-0 grow basis-48 rounded-base border-none bg-transparent text-[13px] text-body outline-none placeholder:text-muted"
               placeholder="Add a charge, e.g. Laundry"
               aria-label="New charge item name"
               (input)="createError.set(null)"
@@ -174,7 +177,7 @@
               optionValue="value"
               styleClass="w-40"
               appendTo="body"
-              ariaLabel="Bill type for the new charge item"
+              ariaLabel="Category for the new charge item"
             />
             <p-select
               formControlName="frequency"
@@ -205,6 +208,9 @@
           @if (createError(); as message) {
             <p class="mt-1 pl-6 text-[12.5px] text-destructive animate-error-in motion-reduce:animate-none">{{ message }}</p>
           }
+          <p class="mt-1 pl-6 text-[12px] text-muted">
+            <span class="font-medium text-body">Category</span>: used for reports and utility billing.
+          </p>
         </div>
       }
     </div>

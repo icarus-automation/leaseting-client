@@ -9,12 +9,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe, Location } from '@angular/common';
+import { DOCUMENT, DatePipe, Location } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
-import { Subscription, take, takeWhile, timer } from 'rxjs';
+import { Drawer } from 'primeng/drawer';
+import { Subscription, fromEvent, take, takeWhile, timer } from 'rxjs';
 import { finalize, switchMap } from 'rxjs/operators';
 import { ProgressSpinner } from 'primeng/progressspinner';
 
@@ -23,21 +24,35 @@ import { apiErrorMessage } from '../../core/models/api.types';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { KitHead } from '../../shared/ui/kit/kit-head';
 import { KitDocumentCard } from './components/kit-document-card/kit-document-card';
+import { KitEntityChips } from './components/kit-entity-chips/kit-entity-chips';
+import { KitHistory } from './components/kit-history/kit-history';
 import { KitMarkdown } from './components/kit-markdown/kit-markdown';
 import { KitComposer } from './components/kit-composer/kit-composer';
 import type { KitChatMessage, KitConversationSummary, KitDocumentTurn } from './kit-chat.types';
-import { splitCommand } from './kit-command.util';
 import { type DraftMention, type KitTextSegment, serializeDraft, trimDraft } from './kit-mention.util';
 import { toMessageView } from './kit-message-view.util';
 import type { KitStreamEvent } from './kit-stream.types';
 import { KitChatService } from './services/kit-chat.service';
 
-const SUGGESTIONS = [
-  '/document a list of unpaid tenants with their contact numbers',
-  'Who has an unpaid balance right now?',
-  'Which leases end in the next 90 days?',
-  'Draft a polite reminder for a tenant who is two weeks late on rent.',
+const PROMPTS = [
+  { icon: 'users', title: 'Unpaid tenants', text: 'Who has an unpaid balance right now?' },
+  { icon: 'calendar', title: 'Leases ending soon', text: 'Which leases end in the next 90 days?' },
+  {
+    icon: 'envelope',
+    title: 'Draft a reminder',
+    text: 'Draft a polite reminder for a tenant who is two weeks late on rent.',
+  },
+  {
+    icon: 'file-export',
+    title: 'Build a document',
+    text: '/document a list of unpaid tenants with their contact numbers',
+  },
 ];
+
+const RECENT_COUNT = 3;
+
+/** A visible viewport this much shorter than the window has an on-screen keyboard over it. */
+const KEYBOARD_MIN_PX = 120;
 
 /**
  * Each segment of a sent message inside its primary-coloured bubble. Chips
@@ -57,7 +72,19 @@ const MAX_POLLS = 110;
 
 @Component({
   selector: 'app-kit-chat',
-  imports: [ProgressSpinner, DatePipe, RouterLink, PIcon, KitHead, KitDocumentCard, KitMarkdown, KitComposer],
+  imports: [
+    DatePipe,
+    RouterLink,
+    Drawer,
+    PIcon,
+    ProgressSpinner,
+    KitHead,
+    KitComposer,
+    KitDocumentCard,
+    KitEntityChips,
+    KitHistory,
+    KitMarkdown,
+  ],
   templateUrl: './kit-chat.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -69,10 +96,11 @@ export class KitChat {
   private readonly toast = inject(MessageService);
   private readonly confirm = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly window = inject(DOCUMENT).defaultView;
   private readonly transcript = viewChild<ElementRef<HTMLDivElement>>('transcript');
   private readonly composer = viewChild(KitComposer);
 
-  readonly suggestions = SUGGESTIONS.map((text) => ({ text, ...splitCommand(text) }));
+  readonly prompts = PROMPTS;
 
   readonly kitAvatarMood: KitMood = 'neutral';
   readonly kitThinkingMood: KitMood = 'thinking';
@@ -86,9 +114,18 @@ export class KitChat {
   readonly pending = signal(false);
   readonly loadingThread = signal(false);
   readonly historyOpen = signal(false);
+  /** The height left above an on-screen keyboard, or null when there is none. */
+  readonly visibleHeight = signal<string | null>(null);
 
   readonly isBlank = computed(() => this.messages().length === 0 && !this.loadingThread());
   readonly view = computed(() => this.messages().map(toMessageView));
+  readonly recent = computed(() => this.conversations().slice(0, RECENT_COUNT));
+  readonly title = computed(() => {
+    if (this.isBlank()) return 'Ask Kit';
+    const id = this.activeId();
+    if (!id) return 'New conversation';
+    return this.conversations().find((conversation) => conversation.id === id)?.title ?? 'Ask Kit';
+  });
 
   readonly showThinking = computed(() => {
     if (!this.pending()) return false;
@@ -103,17 +140,18 @@ export class KitChat {
 
   constructor() {
     this.refreshHistory();
+    this.followVisibleHeight();
 
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => this.openFromRoute(params.get('id')));
 
     effect(() => {
-      this.messages();
+      const blank = this.messages().length === 0;
       this.pending();
       const element = this.transcript()?.nativeElement;
       if (!element || typeof element.scrollTo !== 'function') return;
-      queueMicrotask(() => element.scrollTo({ top: element.scrollHeight }));
+      queueMicrotask(() => element.scrollTo({ top: blank ? 0 : element.scrollHeight }));
     });
   }
 
@@ -122,6 +160,7 @@ export class KitChat {
     this.abandonStream();
     this.activeId.set(id);
     this.messages.set([]);
+    this.loadingThread.set(false);
     if (!id) return;
 
     this.loadingThread.set(true);
@@ -130,11 +169,13 @@ export class KitChat {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (conversation) => {
+          if (this.activeId() !== id) return;
           this.messages.set(conversation.messages);
           this.loadingThread.set(false);
           this.watchPendingDocuments();
         },
         error: () => {
+          if (this.activeId() !== id) return;
           this.loadingThread.set(false);
           this.toast.add({ severity: 'error', summary: 'That conversation is no longer available' });
           void this.router.navigate(['/kit']);
@@ -153,7 +194,18 @@ export class KitChat {
     return BUBBLE_CLASS[kind];
   }
 
-  useSuggestion(text: string): void {
+  /**
+   * Clears the thread itself: after a first reply the address bar says
+   * `/kit/:id` while the router is still on `/kit`, so going there changes no
+   * param and would leave the old thread up.
+   */
+  startNew(): void {
+    this.historyOpen.set(false);
+    this.openFromRoute(null);
+    void this.router.navigate(['/kit']);
+  }
+
+  usePrompt(text: string): void {
     this.draft.set(text);
     this.mentions.set([]);
     this.composer()?.focusEnd();
@@ -199,9 +251,7 @@ export class KitChat {
       });
   }
 
-  remove(conversation: KitConversationSummary, event: Event): void {
-    event.stopPropagation();
-    event.preventDefault();
+  remove(conversation: KitConversationSummary): void {
     this.confirm.danger({
       header: 'Delete conversation',
       message: `"${conversation.title}" will be permanently removed. This cannot be undone.`,
@@ -213,7 +263,7 @@ export class KitChat {
           .subscribe({
             next: () => {
               this.conversations.update((items) => items.filter((item) => item.id !== conversation.id));
-              if (this.activeId() === conversation.id) void this.router.navigate(['/kit']);
+              if (this.activeId() === conversation.id) this.startNew();
             },
             error: (error: unknown) =>
               this.toast.add({
@@ -224,6 +274,24 @@ export class KitChat {
           });
       },
     });
+  }
+
+  /**
+   * An on-screen keyboard covers the page without shrinking `100dvh`, which
+   * would hide the message box under it. Pinch zoom also shrinks the visible
+   * viewport, and is left alone.
+   */
+  private followVisibleHeight(): void {
+    const view = this.window;
+    const viewport = view?.visualViewport;
+    if (!view || !viewport) return;
+    fromEvent(viewport, 'resize')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        const covered = view.innerHeight - viewport.height;
+        const keyboard = viewport.scale === 1 && covered > KEYBOARD_MIN_PX;
+        this.visibleHeight.set(keyboard ? `${Math.round(viewport.height)}px` : null);
+      });
   }
 
   private watchPendingDocuments(): void {

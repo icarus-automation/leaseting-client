@@ -1,7 +1,7 @@
 <!-- preventDefault first: a plain <form> with no NgForm on it does a
      native submit and reloads the app if this ever throws. -->
 <form
-  class="flex flex-col border-t border-border px-3 py-2.5"
+  class="flex flex-col border-t border-border bg-background px-3 pt-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
   (submit)="$event.preventDefault(); canSend() && submitted.emit()"
 >
   @if (isDocumentDraft()) {
@@ -12,12 +12,12 @@
       </span>
     </p>
   }
-  <div class="flex items-end gap-2">
+  <div class="field-host flex items-end gap-1 rounded-base border border-border bg-background p-1">
     <label class="sr-only" for="kit-question">Your question</label>
     <!-- The field and a styled copy of its text share one box: a textarea
          cannot colour a substring, so the copy is painted on top and the
          field itself renders nothing but its caret. Both carry identical
-         type, padding, border width and scrollbar gutter, which is what
+         type, padding and scrollbar gutter, which is what
          keeps the two in register as the text wraps. Chips are colour and a
          box-shadow only, never padding or weight, for the same reason. -->
     <div class="relative min-w-0 flex-1">
@@ -38,19 +38,19 @@
       <div
         #highlight
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-base border border-transparent px-3 py-2 text-[13.5px] leading-relaxed text-body [scrollbar-gutter:stable]"
+        class="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words px-2 py-1.5 text-base leading-normal text-body lg:text-sm [scrollbar-gutter:stable]"
       >@for (segment of segments(); track $index) {<span [class]="segmentClass(segment.kind)">{{ segment.text }}</span>}&#8203;</div>
       <textarea
         #field
         id="kit-question"
         rows="1"
         maxlength="2000"
-        placeholder="Ask Kit, @ to pick a tenant, or /document to build a file…"
+        placeholder="Ask Kit anything…"
         aria-autocomplete="list"
         aria-describedby="kit-mention-hint"
         [attr.aria-controls]="pickerOpen() && !limitReached() ? listId : null"
         [attr.aria-activedescendant]="activeOptionId()"
-        class="block max-h-32 min-h-[2.25rem] w-full resize-y rounded-base border border-border bg-background px-3 py-2 text-[13.5px] leading-relaxed text-transparent caret-[var(--text-body)] placeholder:text-muted focus-visible:border-primary focus-visible:outline-none [scrollbar-gutter:stable]"
+        class="block max-h-32 w-full resize-none border-none bg-transparent px-2 py-1.5 text-base leading-normal text-transparent caret-[var(--text-body)] outline-none placeholder:truncate placeholder:text-muted lg:text-sm [scrollbar-gutter:stable]"
         [value]="draft()"
         (input)="onInput($event)"
         (keydown)="onKeydown($event)"
@@ -64,10 +64,15 @@
     </div>
     <button
       type="submit"
-      class="shrink-0 rounded-base border-none bg-primary px-3.5 py-2 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
+      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-base border-none bg-primary text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+      aria-label="Send"
       [disabled]="!canSend()"
     >
-      Send
+      <svg pIcon="send" [size]="14" aria-hidden="true"></svg>
     </button>
   </div>
+  <p class="mt-1.5 text-center text-[11.5px] leading-snug text-muted">
+    Kit answers from your records. Check the figures before you act.
+    <span class="hidden lg:inline">Type @ for a tenant, /document for a file.</span>
+  </p>
 </form>

@@ -29,12 +29,14 @@ export class KitChatService {
   private readonly documents = `${API_BASE_URL}/kit/documents`;
   private readonly residents = `${API_BASE_URL}/kit/residents`;
 
+  /** Never cached: a streamed reply goes out by `fetch`, which the cache does not see. */
   list(): Observable<KitConversationSummary[]> {
-    return this.http.get<KitConversationSummary[]>(this.base);
+    return this.http.get<KitConversationSummary[]>(this.base, { headers: fresh() });
   }
 
+  /** Never cached, so a thread reopened right after a reply has that reply. */
   get(id: string): Observable<KitConversationDetail> {
-    return this.http.get<KitConversationDetail>(`${this.base}/${id}`);
+    return this.http.get<KitConversationDetail>(`${this.base}/${id}`, { headers: fresh() });
   }
 
   start(ask: KitAskBody): Observable<KitConversationDetail> {
@@ -57,7 +59,7 @@ export class KitChatService {
   searchResidents(search: string): Observable<KitMentionOption[]> {
     return this.http.get<KitMentionOption[]>(this.residents, {
       params: new HttpParams().set('search', search),
-      headers: new HttpHeaders({ [SKIP_CACHE_HEADER]: '1' }),
+      headers: fresh(),
     });
   }
 
@@ -71,7 +73,7 @@ export class KitChatService {
 
   pollDocument(id: string): Observable<KitDocumentTurn> {
     return this.http.get<KitDocumentTurn>(`${this.documents}/${id}`, {
-      headers: new HttpHeaders({ [SKIP_CACHE_HEADER]: '1' }),
+      headers: fresh(),
     });
   }
 
@@ -208,6 +210,10 @@ export class KitChatService {
     if (status !== 401 || this.router.url.startsWith('/login')) return;
     void this.router.navigateByUrl('/login');
   }
+}
+
+function fresh(): HttpHeaders {
+  return new HttpHeaders({ [SKIP_CACHE_HEADER]: '1' });
 }
 
 /**

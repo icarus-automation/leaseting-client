@@ -49,4 +49,12 @@ export interface PaymentSubmissionFilters {
   residentId?: string;
   billId?: string;
   propertyId?: string;
+  /** Words in the tenant's name, the reference number, or the destination or account name. */
+  q?: string;
+  billType?: BillType;
+  /** YYYY-MM-DD, inclusive: the day the tenant says they paid. */
+  paidFrom?: string;
+  paidTo?: string;
+  amountMin?: number;
+  amountMax?: number;
 }

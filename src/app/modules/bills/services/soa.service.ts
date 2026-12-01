@@ -1,10 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../../../core/config/api';
 import type { Paginated } from '../../../core/models/api.types';
 import type { GenerateSoaPayload, SoaListFilters, SoaResponse } from '../../../core/models/soa.types';
+import { toHttpParams } from '../../../shared/utils/http-params.util';
 
 @Injectable({ providedIn: 'root' })
 export class SoaService {
@@ -20,12 +21,7 @@ export class SoaService {
   }
 
   list(filters: SoaListFilters = {}): Observable<Paginated<SoaResponse>> {
-    let params = new HttpParams()
-      .set('page', filters.page ?? 1)
-      .set('limit', filters.limit ?? 10);
-    if (filters.leaseId) params = params.set('leaseId', filters.leaseId);
-    if (filters.ownershipId) params = params.set('ownershipId', filters.ownershipId);
-    if (filters.residentId) params = params.set('residentId', filters.residentId);
+    const params = toHttpParams({ page: 1, limit: 10, ...filters });
     return this.http.get<Paginated<SoaResponse>>(this.base, { params });
   }
 

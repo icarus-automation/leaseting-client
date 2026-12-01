@@ -4,7 +4,7 @@
       <h1 class="font-heading text-2xl font-semibold text-heading">Work Orders</h1>
       <p class="mt-0.5 max-w-[68ch] text-sm text-muted">
         Maintenance requests tenants file in Residence Care. Start one when someone is on it, then
-        resolve it when the work is done.
+        resolve it when the work is done. Reopen it if the problem comes back.
       </p>
     </div>
     <button
@@ -18,7 +18,14 @@
     </button>
   </header>
 
-  <div class="flex flex-wrap items-center gap-2">
+  <app-table-filters
+    grid="maintenance-requests"
+    placeholder="Try: open leak reports filed this month"
+    searchLabel="Search request, tenant, or unit"
+    [state]="filters"
+    [fields]="filterFields"
+    (changed)="load(1)"
+  >
     <app-segmented-control
       [options]="viewOptions"
       [value]="view()"
@@ -37,7 +44,7 @@
         styleClass="w-56"
       />
     }
-  </div>
+  </app-table-filters>
 
   @if (loading()) {
     <div class="overflow-hidden rounded-base border border-border">
@@ -110,6 +117,9 @@
               </td>
               <td class="px-4 py-3">
                 <app-status-badge [tone]="row.badge.tone" [label]="row.badge.label" />
+                @if (row.reopened) {
+                  <span class="mt-1 block text-[12px] text-muted">Reopened</span>
+                }
               </td>
             </tr>
           }

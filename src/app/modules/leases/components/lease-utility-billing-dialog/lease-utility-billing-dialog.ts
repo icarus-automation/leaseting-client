@@ -17,6 +17,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { LeaseDetail, LeaseUtilityBilling } from '../../../../core/models/lease.types';
+import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { UtilityBillingFields, utilityBillingGroup } from '../../../../shared/ui/utility-billing-fields/utility-billing-fields';
@@ -60,7 +61,7 @@ import { LeasesService } from '../../services/leases.service';
           type="submit"
           form="lease-utility-billing-form"
           class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
-          [disabled]="saving()"
+          [disabled]="!canSubmit()"
         >
           @if (saving()) {
             <p-progress-spinner class="h-3.5 w-3.5 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
@@ -81,6 +82,9 @@ export class LeaseUtilityBillingDialog {
   readonly saved = output<LeaseUtilityBilling>();
 
   readonly group = utilityBillingGroup();
+  /** Saving waits for a change: unchecking then rechecking a box is no change. */
+  private readonly state = createFormErrors(this.group);
+  readonly canSubmit = computed(() => !this.saving() && this.state.changed());
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
 

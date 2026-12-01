@@ -68,6 +68,10 @@ export class FloorFormDialog {
 
   readonly isEdit = computed(() => this.floor() !== null);
   readonly heading = computed(() => (this.isEdit() ? 'Edit floor' : 'New floor'));
+  /** Nothing to save until something changed, and nothing valid to save while a field is wrong. */
+  readonly canSubmit = computed(
+    () => !this.saving() && !this.errors.invalid() && (!this.isEdit() || this.errors.changed() || this.planTouched()),
+  );
 
   readonly previewImage = computed(() => {
     const cropped = this.croppedPreviewUrl();

@@ -19,13 +19,18 @@ import type { ResidentResponse } from '../../../../core/models/resident.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
-import { ImageDropzone } from '../../../../shared/ui/image-dropzone/image-dropzone';
+import { PhoneInput } from '../../../../shared/ui/phone-input/phone-input';
+import { PhotoPicker } from '../../../../shared/ui/photo-picker/photo-picker';
+import { PHONE_ERROR, PHONE_ERROR_MESSAGE } from '../../../../shared/utils/phone.util';
 import { tidyNameField } from '../../../../shared/utils/person-name.util';
 import { ResidentsService } from '../../services/residents.service';
 
+/** Residents cover renters and condo owners; the dialog only changes its wording. */
+export type ResidentKind = 'tenant' | 'owner';
+
 @Component({
   selector: 'app-resident-form-dialog',
-  imports: [ProgressSpinner, ReactiveFormsModule, ErrorBanner, FormDialog, ImageDropzone],
+  imports: [ProgressSpinner, ReactiveFormsModule, ErrorBanner, FormDialog, PhoneInput, PhotoPicker],
   templateUrl: './resident-form-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -36,28 +41,40 @@ export class ResidentFormDialog {
 
   readonly visible = model.required<boolean>();
   readonly resident = input<ResidentResponse | null>(null);
+  readonly kind = input<ResidentKind>('tenant');
   readonly saved = output<ResidentResponse>();
 
   readonly form = this.fb.nonNullable.group({
     firstName: ['', [Validators.required, Validators.maxLength(80)]],
     lastName: ['', [Validators.required, Validators.maxLength(80)]],
-    contactNo: ['', [Validators.required, Validators.pattern(/^\+?[0-9][0-9 -]{6,19}$/)]],
+    // app-phone-input checks the number itself.
+    contactNo: ['', [Validators.required]],
     email: ['', [Validators.email, Validators.maxLength(254)]],
     notes: ['', [Validators.maxLength(2000)]],
   });
   readonly errors = createFormErrors(this.form);
   /** Shows a name in its saved form as its field is left. */
   protected readonly tidyName = tidyNameField;
+  protected readonly phoneMessages = { [PHONE_ERROR]: PHONE_ERROR_MESSAGE, required: 'Enter a contact number.' };
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   private readonly photoFile = signal<File | null>(null);
   readonly photoTouched = signal(false);
 
-  private readonly dropzone = viewChild(ImageDropzone);
+  private readonly photoPicker = viewChild(PhotoPicker);
 
   readonly isEdit = computed(() => this.resident() !== null);
-  readonly heading = computed(() => (this.isEdit() ? 'Edit tenant' : 'New tenant'));
+  readonly heading = computed(() => `${this.isEdit() ? 'Edit' : 'New'} ${this.kind()}`);
+  readonly initials = computed(() => {
+    const resident = this.resident();
+    return resident ? `${resident.firstName.charAt(0)}${resident.lastName.charAt(0)}`.toUpperCase() : null;
+  });
+  readonly hasChanges = computed(() => this.errors.changed() || this.photoTouched());
+  /** Nothing to save until something changed, and nothing valid to save while a field is wrong. */
+  readonly canSubmit = computed(
+    () => !this.saving() && !this.errors.invalid() && (!this.isEdit() || this.hasChanges()),
+  );
 
   constructor() {
     effect(() => {
@@ -68,7 +85,7 @@ export class ResidentFormDialog {
       this.saving.set(false);
       this.photoFile.set(null);
       this.photoTouched.set(false);
-      this.dropzone()?.reset();
+      this.photoPicker()?.reset();
       this.form.reset(
         resident
           ? {
@@ -85,7 +102,8 @@ export class ResidentFormDialog {
 
   onPhotoChange(file: File | null): void {
     this.photoFile.set(file);
-    this.photoTouched.set(true);
+    // Removing a photo is only a change when there was a saved one.
+    this.photoTouched.set(file !== null || !!this.resident()?.photoUrl);
   }
 
   onSubmit(): void {
@@ -121,7 +139,7 @@ export class ResidentFormDialog {
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.errorMessage.set(apiErrorMessage(error, 'Could not save the tenant.'));
+        this.errorMessage.set(apiErrorMessage(error, `Could not save the ${this.kind()}.`));
       },
     });
   }

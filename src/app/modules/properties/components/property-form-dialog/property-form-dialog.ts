@@ -18,6 +18,7 @@ import { PIcon } from '@primeicons/angular/p-icon';
 import { InputNumber } from 'primeng/inputnumber';
 import { Select } from 'primeng/select';
 import { ProgressSpinner } from 'primeng/progressspinner';
+import { Tooltip } from 'primeng/tooltip';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PricingBasis, PropertyMode } from '../../../../core/models/enums';
@@ -26,9 +27,8 @@ import type { PropertyTypeResponse } from '../../../../core/models/property-type
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
-import { ImageDropzone } from '../../../../shared/ui/image-dropzone/image-dropzone';
+import { PhotoPicker } from '../../../../shared/ui/photo-picker/photo-picker';
 import { UtilityBillingFields, utilityBillingGroup } from '../../../../shared/ui/utility-billing-fields/utility-billing-fields';
-import { MediaThumb } from '../media-thumb/media-thumb';
 import { PropertyTypesService } from '../../../settings/services/property-types.service';
 import { PropertiesService } from '../../services/properties.service';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
@@ -55,8 +55,8 @@ function defaultRateOnCreate(rate: number | null): number | undefined {
     Select,
     ErrorBanner,
     FormDialog,
-    ImageDropzone,
-    MediaThumb,
+    PhotoPicker,
+    Tooltip,
     UtilityBillingFields,
     PesoInput,
   ],
@@ -106,11 +106,22 @@ export class PropertyFormDialog {
   readonly creatingType = signal(false);
   readonly newTypeError = signal<string | null>(null);
 
-  private readonly dropzone = viewChild(ImageDropzone);
+  private readonly photoPicker = viewChild(PhotoPicker);
   private readonly newTypeInput = viewChild<ElementRef<HTMLInputElement>>('newTypeInput');
 
   readonly isEdit = computed(() => this.property() !== null);
   readonly heading = computed(() => (this.isEdit() ? 'Edit property' : 'New property'));
+  readonly modeLabel = computed(() => (this.property()?.mode === 'CONDO' ? 'Condo' : 'Rental'));
+  readonly modeHint = computed(() =>
+    this.property()?.mode === 'CONDO'
+      ? "Units here are sold to owners. It was set when the property was created and can't change."
+      : "Units here are leased to tenants. It was set when the property was created and can't change.",
+  );
+  readonly hasChanges = computed(() => this.errors.changed() || this.imageTouched());
+  /** Nothing to save until something changed, and nothing valid to save while a field is wrong. */
+  readonly canSubmit = computed(
+    () => !this.saving() && !this.creatingType() && !this.errors.invalid() && (!this.isEdit() || this.hasChanges()),
+  );
 
   readonly pickerOptions = computed<TypeOption[]>(() => {
     const list = this.typeList();
@@ -215,7 +226,8 @@ export class PropertyFormDialog {
 
   onImageChange(file: File | null): void {
     this.imageFile.set(file);
-    this.imageTouched.set(true);
+    // Removing a photo is only a change when there was a saved one.
+    this.imageTouched.set(file !== null || !!this.property()?.imageUrl);
   }
 
   onSubmit(): void {
@@ -284,6 +296,6 @@ export class PropertyFormDialog {
     this.saving.set(false);
     this.newTypeMode.set(false);
     this.newTypeError.set(null);
-    this.dropzone()?.reset();
+    this.photoPicker()?.reset();
   }
 }

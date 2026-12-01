@@ -9,7 +9,7 @@ import type { Subscription } from 'rxjs';
 
 import { apiErrorMessage } from '../../core/models/api.types';
 import type { PageMeta } from '../../core/models/api.types';
-import type { StaffMaintenanceRequest } from '../../core/models/maintenance-request.types';
+import type { MaintenanceRequestFilters, StaffMaintenanceRequest } from '../../core/models/maintenance-request.types';
 import type { PropertyListItem } from '../../core/models/property.types';
 import { OpenRequestsService } from '../../core/work-orders/open-requests.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
@@ -19,10 +19,14 @@ import { SegmentedControl } from '../../shared/ui/segmented-control/segmented-co
 import type { SegmentedOption } from '../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
+import { TableFilters } from '../../shared/ui/table-filters/table-filters';
+import { type FilterField, dateRangeFields } from '../../shared/ui/table-filters/table-filters.types';
+import { TableFilterState } from '../../shared/utils/table-filter-state';
 import { PropertiesService } from '../properties/services/properties.service';
 import { RequestDetailDialog } from './components/request-detail-dialog/request-detail-dialog';
 import { MaintenanceRequestsService } from './services/maintenance-requests.service';
 import {
+  isReopened,
   photoCountLabel,
   requestEmptyState,
   requestStatusBadge,
@@ -33,6 +37,11 @@ import type { RequestView } from './utils/maintenance-request.util';
 
 const ALL_PROPERTIES = 'all';
 const PAGE_SIZE = 20;
+const NO_MATCH = {
+  icon: 'search',
+  heading: 'No requests match',
+  description: 'Try another word, status, or wider dates, or clear the filters.',
+};
 
 @Component({
   selector: 'app-work-orders',
@@ -48,6 +57,7 @@ const PAGE_SIZE = 20;
     SegmentedControl,
     Skeleton,
     StatusBadge,
+    TableFilters,
     RequestDetailDialog,
   ],
   templateUrl: './work-orders.html',
@@ -64,8 +74,11 @@ export class WorkOrders {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
-  readonly view = signal<RequestView>('OPEN');
-  readonly propertyId = signal(ALL_PROPERTIES);
+  readonly filters = new TableFilterState({ initial: { status: 'OPEN' }, viewKeys: ['status'] });
+  private readonly applied = computed(() => this.filters.values() as MaintenanceRequestFilters);
+  readonly view = computed<RequestView>(() => this.applied().status ?? 'ALL');
+  readonly propertyId = computed(() => this.applied().propertyId ?? ALL_PROPERTIES);
+  readonly filterFields: FilterField[] = dateRangeFields('Filed', 'createdFrom', 'createdTo');
   readonly properties = signal<PropertyListItem[]>([]);
 
   readonly detailVisible = signal(false);
@@ -77,6 +90,7 @@ export class WorkOrders {
     { value: 'OPEN', label: 'Open' },
     { value: 'IN_PROGRESS', label: 'In progress' },
     { value: 'RESOLVED', label: 'Resolved' },
+    { value: 'CANCELLED', label: 'Cancelled' },
     { value: 'ALL', label: 'All' },
   ];
 
@@ -89,15 +103,18 @@ export class WorkOrders {
     this.items().map((request) => ({
       request,
       badge: requestStatusBadge(request.status),
+      reopened: isReopened(request),
       residentName: requestResidentName(request),
       photoCount: request.photoUrls.length,
       photoLabel: photoCountLabel(request.photoUrls.length),
     })),
   );
 
-  readonly emptyState = computed(() =>
-    requestEmptyState(this.view(), this.propertyId() !== ALL_PROPERTIES),
-  );
+  readonly emptyState = computed(() => {
+    const { q, createdFrom, createdTo } = this.applied();
+    if (q || createdFrom || createdTo) return NO_MATCH;
+    return requestEmptyState(this.view(), this.propertyId() !== ALL_PROPERTIES);
+  });
 
   private listSubscription: Subscription | null = null;
 
@@ -108,12 +125,12 @@ export class WorkOrders {
 
   onViewChange(view: RequestView): void {
     if (view === this.view()) return;
-    this.view.set(view);
+    this.filters.patch({ status: viewStatus(view) });
     this.load(1);
   }
 
   onPropertyChange(propertyId: string): void {
-    this.propertyId.set(propertyId);
+    this.filters.patch({ propertyId: propertyId === ALL_PROPERTIES ? null : propertyId });
     this.load(1);
   }
 
@@ -137,7 +154,7 @@ export class WorkOrders {
     if (!quiet) this.loading.set(true);
     this.error.set(null);
     this.listSubscription = this.requestsApi
-      .list({ page, limit: PAGE_SIZE, status: viewStatus(this.view()), ...this.scope() })
+      .list({ page, limit: PAGE_SIZE, ...this.applied() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
@@ -164,11 +181,6 @@ export class WorkOrders {
         next: (page) => this.properties.set(page.data),
         error: () => this.properties.set([]),
       });
-  }
-
-  private scope(): { propertyId?: string } {
-    const propertyId = this.propertyId();
-    return propertyId === ALL_PROPERTIES ? {} : { propertyId };
   }
 }
 

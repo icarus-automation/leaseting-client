@@ -24,4 +24,26 @@ describe('createFormErrors', () => {
 
     expect(errors.fieldError('amount', { required: 'Enter an amount.' })).toBe('Enter an amount.');
   });
+
+  it('reads as changed only while the values differ from the last reset', () => {
+    const { form, errors } = setup();
+    form.reset({ amount: 500 });
+    expect(errors.changed()).toBe(false);
+
+    form.controls.amount.setValue(750);
+    form.controls.amount.markAsDirty();
+    expect(errors.changed()).toBe(true);
+
+    form.controls.amount.setValue(500);
+    expect(errors.dirty()).toBe(true);
+    expect(errors.changed()).toBe(false);
+  });
+
+  it('tracks whether the form is invalid', () => {
+    const { form, errors } = setup();
+    expect(errors.invalid()).toBe(true);
+
+    form.controls.amount.setValue(1);
+    expect(errors.invalid()).toBe(false);
+  });
 });

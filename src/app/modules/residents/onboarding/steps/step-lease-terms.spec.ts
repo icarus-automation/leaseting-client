@@ -128,6 +128,21 @@ describe('StepLeaseTerms utility billing', () => {
     expect(emitted[0]).toMatchObject({ dueDay: 5, billsElectricity: false, billsWater: false });
   });
 
+  it("starts Monthly Rent at a fixed unit's asking rent", async () => {
+    await render(onboarding());
+
+    expect(unitsApi.get).toHaveBeenCalledWith('unit-1');
+    expect(component.charges.at(0).controls.amount.value).toBe(4500);
+  });
+
+  it('starts Monthly Rent at the per-sqm quote for a per-sqm unit', async () => {
+    unitsApi.get.mockReturnValue(of({ pricingBasis: 'PER_SQM', monthlyRent: null, computedMonthlyRent: 29575 }));
+
+    await render(onboarding());
+
+    expect(component.charges.at(0).controls.amount.value).toBe(29575);
+  });
+
   it("does not overwrite a choice made before the property's defaults arrive", async () => {
     component.utilities.controls.billsWater.setValue(true);
     component.utilities.markAsDirty();

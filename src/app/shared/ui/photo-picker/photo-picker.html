@@ -1,0 +1,76 @@
+<div
+  class="flex items-center gap-4"
+  (dragover)="onDragOver($event)"
+  (dragleave)="dragging.set(false)"
+  (drop)="onDrop($event)"
+>
+  <!-- The text button below is the keyboard path; this preview is the larger pointer target. -->
+  <button
+    type="button"
+    tabindex="-1"
+    aria-hidden="true"
+    class="group relative shrink-0 cursor-pointer border border-border bg-surface p-0 transition-[box-shadow,border-color] duration-150 ease-out hover:border-primary data-dragging:border-primary data-dragging:ring-[3px] data-dragging:ring-ring motion-reduce:transition-none"
+    [class]="shape() === 'circle' ? 'h-[5.5rem] w-[5.5rem] rounded-full' : 'h-[5.5rem] w-[7.5rem] rounded-base'"
+    [attr.data-dragging]="dragging() || null"
+    (click)="browse()"
+  >
+    <span
+      class="flex h-full w-full items-center justify-center overflow-hidden"
+      [class]="shape() === 'circle' ? 'rounded-full' : 'rounded-base'"
+    >
+      @if (previewUrl(); as url) {
+        <img [src]="url" alt="" class="h-full w-full object-cover" />
+      } @else if (initials(); as text) {
+        <span class="font-heading text-xl font-semibold text-muted">{{ text }}</span>
+      } @else {
+        <svg [pIcon]="placeholderIcon()" class="text-muted" [size]="24"></svg>
+      }
+    </span>
+    <span
+      class="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm ring-2 ring-background transition-colors duration-150 ease-out group-hover:bg-primary-hover motion-reduce:transition-none"
+    >
+      <svg pIcon="camera" [size]="14"></svg>
+    </span>
+  </button>
+
+  <div class="flex min-w-0 flex-col gap-1">
+    <p class="text-[13.5px] font-semibold text-heading">
+      {{ label() }} <span class="font-normal text-muted">(optional)</span>
+    </p>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+      <button
+        type="button"
+        class="rounded-[2px] border-none bg-transparent p-0 font-medium text-primary hover:underline"
+        [attr.aria-describedby]="hintId"
+        (click)="browse()"
+      >
+        {{ hasPhoto() ? 'Change ' + noun() : 'Upload ' + noun() }}
+      </button>
+      @if (hasPhoto()) {
+        <span class="h-4 w-px bg-border" aria-hidden="true"></span>
+        <button
+          type="button"
+          class="rounded-[2px] border-none bg-transparent p-0 font-medium text-muted transition-colors duration-150 ease-out hover:text-destructive motion-reduce:transition-none"
+          [attr.aria-label]="'Remove ' + noun()"
+          (click)="remove()"
+        >
+          Remove
+        </button>
+      }
+    </div>
+    <p class="text-[12px] text-muted" [id]="hintId">PNG, JPG, or WebP · Up to 5 MB</p>
+    @if (error(); as message) {
+      <p class="text-[12px] text-destructive animate-error-in motion-reduce:animate-none" role="alert">{{ message }}</p>
+    }
+  </div>
+
+  <input
+    #fileInput
+    type="file"
+    class="hidden"
+    accept="image/png,image/jpeg,image/webp"
+    tabindex="-1"
+    aria-hidden="true"
+    (change)="onFileInput($event)"
+  />
+</div>

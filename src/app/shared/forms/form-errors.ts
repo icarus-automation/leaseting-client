@@ -1,12 +1,19 @@
 import { Signal, WritableSignal, computed, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import type { FormGroup } from '@angular/forms';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormResetEvent, PristineChangeEvent, type FormGroup } from '@angular/forms';
 
 import { PESO_MAX_ERROR } from '../ui/peso-input/peso-text.util';
 
 export interface FormErrors {
   submitted: WritableSignal<boolean>;
   dirty: Signal<boolean>;
+  /** The form is invalid right now, for disabling its submit button. */
+  invalid: Signal<boolean>;
+  /**
+   * The values differ from the last reset. Unlike `dirty`, typing a change and
+   * then undoing it reads as unchanged again.
+   */
+  changed: Signal<boolean>;
   fieldError(name: string, overrides?: Record<string, string>): string | null;
   reset(): void;
 }
@@ -17,6 +24,22 @@ export function createFormErrors(form: FormGroup): FormErrors {
   const dirty = computed(() => {
     tick();
     return form.dirty;
+  });
+  const invalid = computed(() => {
+    tick();
+    return form.invalid;
+  });
+
+  // A reset, or anything else that marks the form pristine, sets what "unchanged" means.
+  let baseline = JSON.stringify(form.getRawValue());
+  form.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+    if (event instanceof FormResetEvent || (event instanceof PristineChangeEvent && event.pristine)) {
+      baseline = JSON.stringify(form.getRawValue());
+    }
+  });
+  const changed = computed(() => {
+    tick();
+    return form.dirty && JSON.stringify(form.getRawValue()) !== baseline;
   });
 
   function fieldError(name: string, overrides?: Record<string, string>): string | null {
@@ -56,6 +79,8 @@ export function createFormErrors(form: FormGroup): FormErrors {
   return {
     submitted,
     dirty,
+    invalid,
+    changed,
     fieldError,
     reset: () => submitted.set(false),
   };

@@ -6,23 +6,34 @@ import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
 import type { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
+import type { Subscription } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/models/api.types';
 import type { PageMeta } from '../../core/models/api.types';
-import type { GridFilters } from '../../core/models/grid-query.types';
 import type { LeaseListFilters, LeaseListItem } from '../../core/models/lease.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
-import { NlFilterBar } from '../../shared/ui/nl-filter-bar/nl-filter-bar';
 import { Pagination } from '../../shared/ui/pagination/pagination';
+import { SegmentedControl, type SegmentedOption } from '../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { StatusBadge, BadgeTone } from '../../shared/ui/status-badge/status-badge';
+import { TableFilters } from '../../shared/ui/table-filters/table-filters';
+import { type FilterField, dateRangeFields, propertyField } from '../../shared/ui/table-filters/table-filters.types';
 import { daysUntil, isPastDue } from '../../shared/utils/date.util';
 import { leaseStatus } from '../../shared/utils/lease-status.util';
 import { showPopupMenu } from '../../shared/utils/popup-menu.util';
+import { TableFilterState } from '../../shared/utils/table-filter-state';
+import { injectPropertyOptions } from '../properties/utils/property-options.util';
 import { LeasesService } from './services/leases.service';
+
+type LeaseView = 'active' | 'inactive' | 'all';
+
+/** `active: false` is every lease not in force: ended, terminated, or not started. */
+const VIEW_ACTIVE: Record<LeaseView, boolean | null> = { active: true, inactive: false, all: null };
+
+const EXPIRY_DAYS = [30, 60, 90];
 
 @Component({
   selector: 'app-leases',
@@ -33,10 +44,11 @@ import { LeasesService } from './services/leases.service';
     Menu,
     PhpCurrencyPipe,
     EmptyState,
-    NlFilterBar,
     Pagination,
+    SegmentedControl,
     Skeleton,
     StatusBadge,
+    TableFilters,
   ],
   templateUrl: './leases.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,29 +66,55 @@ export class Leases {
   readonly meta = signal<PageMeta | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly activeOnly = signal(true);
 
-  readonly nlFilters = signal<GridFilters>({});
-  readonly isFiltered = computed(() => Object.keys(this.nlFilters()).length > 0);
+  readonly filters = new TableFilterState({ initial: { active: true }, viewKeys: ['active'] });
+  readonly view = computed<LeaseView>(() => {
+    const { active } = this.filters.values() as LeaseListFilters;
+    if (active === undefined) return 'all';
+    return active ? 'active' : 'inactive';
+  });
+  readonly views: readonly SegmentedOption<LeaseView>[] = [
+    { value: 'active', label: 'Active' },
+    { value: 'inactive', label: 'Not active' },
+    { value: 'all', label: 'All' },
+  ];
+  private readonly propertyOptions = injectPropertyOptions();
+  readonly filterFields = computed<FilterField[]>(() => {
+    const { expiringInDays } = this.filters.values() as LeaseListFilters;
+    // A search can ask for any number of days, so its own is offered too.
+    const days = [...new Set([...EXPIRY_DAYS, ...(expiringInDays === undefined ? [] : [expiringInDays])])];
+    return [
+      ...propertyField(this.propertyOptions()),
+      {
+        kind: 'select',
+        key: 'expiringInDays',
+        label: 'Ending within',
+        options: days.sort((a, b) => a - b).map((value) => ({ value, label: `${value} days` })),
+        placeholder: 'Any time',
+      },
+      ...dateRangeFields('Ends', 'endFrom', 'endTo'),
+    ];
+  });
 
   readonly skeletons = Array.from({ length: 6 });
   readonly overflowItems = signal<MenuItem[]>([]);
   readonly overflowForId = signal<string | null>(null);
   private readonly overflowMenu = viewChild.required<Menu>('overflowMenu');
+  private listSubscription?: Subscription;
 
   constructor() {
     this.load(1);
   }
 
   load(page: number): void {
+    this.listSubscription?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    this.leases
+    this.listSubscription = this.leases
       .list({
         page,
         limit: 10,
-        active: this.activeOnly() ? true : undefined,
-        ...(this.nlFilters() as LeaseListFilters),
+        ...(this.filters.values() as LeaseListFilters),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -92,16 +130,9 @@ export class Leases {
       });
   }
 
-  setActiveOnly(active: boolean): void {
-    if (this.activeOnly() === active) return;
-    this.activeOnly.set(active);
-    this.nlFilters.set({});
-    this.load(1);
-  }
-
-  onFiltersChange(filters: GridFilters): void {
-    this.nlFilters.set(filters);
-    if (Object.keys(filters).length > 0) this.activeOnly.set(false);
+  setView(view: LeaseView): void {
+    if (this.view() === view) return;
+    this.filters.patch({ active: VIEW_ACTIVE[view] });
     this.load(1);
   }
 

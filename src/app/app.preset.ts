@@ -78,6 +78,171 @@ export const AppPreset = definePreset(Aura, {
     },
   },
   components: {
+    // app-segmented-control: a bordered track on --surface; the chosen segment is solid primary.
+    togglebutton: {
+      root: {
+        padding: '0 0.625rem',
+        borderRadius: '3px',
+        fontWeight: '500',
+        transitionDuration: '150ms',
+      },
+      content: {
+        padding: '0',
+        checkedShadow: 'none',
+      },
+      colorScheme: {
+        light: {
+          root: {
+            background: 'transparent',
+            borderColor: 'transparent',
+            color: 'var(--text-body)',
+            hoverBackground: 'var(--background)',
+            hoverColor: 'var(--text-body)',
+            checkedBackground: 'var(--primary)',
+            checkedBorderColor: 'transparent',
+            checkedColor: 'var(--primary-foreground)',
+          },
+          content: {
+            checkedBackground: 'transparent',
+          },
+        },
+      },
+    },
+    selectbutton: {
+      root: {
+        borderRadius: 'var(--radius)',
+      },
+      // Segments wrap onto a new row on narrow screens, so no option is clipped.
+      // A toggle is not a native button, so `.p-disabled` stands in for `:disabled`.
+      css: `
+        .p-selectbutton {
+          flex-wrap: wrap;
+          gap: 0.25rem;
+          max-width: 100%;
+          min-height: var(--control-height);
+          padding: 0.25rem;
+          border: 1px solid var(--border);
+          background: var(--surface);
+        }
+
+        .p-selectbutton .p-togglebutton,
+        .p-selectbutton .p-togglebutton:first-child,
+        .p-selectbutton .p-togglebutton:last-child {
+          min-height: calc(var(--control-height) - 0.5rem - 2px);
+          border-width: 0;
+          border-radius: dt('togglebutton.border.radius');
+          font-size: 12.5px;
+        }
+
+        .p-selectbutton .p-togglebutton.p-disabled {
+          opacity: 1;
+          pointer-events: auto;
+          cursor: not-allowed;
+        }
+
+        .p-selectbutton .p-togglebutton.p-disabled:not(.p-togglebutton-checked),
+        .p-selectbutton .p-togglebutton.p-disabled:not(.p-togglebutton-checked):hover {
+          background: transparent;
+          color: var(--text-muted);
+        }
+      `,
+    },
+    // app-error-banner
+    message: {
+      root: {
+        borderRadius: 'var(--radius)',
+      },
+      content: {
+        // 0.625rem 0.75rem, plus the 1px the outline takes inside the box.
+        padding: 'calc(0.625rem + 1px) calc(0.75rem + 1px)',
+        gap: '0.5rem',
+      },
+      colorScheme: {
+        light: {
+          error: {
+            background: 'var(--muted-destructive)',
+            borderColor: 'color-mix(in oklab, var(--destructive) 28%, transparent)',
+            color: 'var(--text-body)',
+            shadow: 'none',
+          },
+        },
+      },
+      // The app's own entrance, and no exit: a cleared error leaves at once.
+      css: `
+        .p-message {
+          outline-offset: -1px;
+        }
+
+        .p-message-content {
+          font-size: 13px;
+        }
+
+        .p-message-enter-active {
+          animation: error-in 180ms ease-out both;
+        }
+
+        .p-message-leave-active {
+          animation: none;
+        }
+      `,
+    },
+    // app-pagination: outlined Prev and Next around "Page X of Y".
+    paginator: {
+      root: {
+        padding: '0',
+        gap: '0.375rem',
+        borderRadius: '0',
+        background: 'transparent',
+        color: 'var(--text-body)',
+      },
+      navButton: {
+        background: 'var(--background)',
+        hoverBackground: 'var(--surface)',
+        color: 'var(--text-body)',
+        hoverColor: 'var(--text-body)',
+        width: 'auto',
+        height: '2rem',
+        borderRadius: 'var(--radius)',
+      },
+      currentPageReport: {
+        color: 'var(--text-body)',
+      },
+      // The last rule moves Prev ahead of the report, which Paginator renders first. It only
+      // matches when no first-page button sits between them, so a full paginator keeps its order.
+      css: `
+        .p-paginator-prev,
+        .p-paginator-next {
+          padding-inline: 0.625rem;
+          border: 1px solid var(--border);
+          font-size: 13px;
+          font-weight: 500;
+        }
+
+        .p-paginator-prev.p-disabled,
+        .p-paginator-next.p-disabled {
+          opacity: 0.45;
+          pointer-events: auto;
+          cursor: not-allowed;
+        }
+
+        .p-paginator-prev-icon,
+        .p-paginator-next-icon {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.25rem;
+        }
+
+        .p-paginator-current {
+          padding-inline: 0.375rem;
+          font-size: 13px;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .p-paginator-current + .p-paginator-prev {
+          order: -1;
+        }
+      `,
+    },
     progressspinner: {
       colorScheme: {
         light: {

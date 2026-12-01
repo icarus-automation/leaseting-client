@@ -108,6 +108,8 @@ export class UnitFormDialog {
 
   readonly isEdit = computed(() => this.unit() !== null);
   readonly heading = computed(() => (this.isEdit() ? 'Edit unit' : 'New unit'));
+  /** Nothing to save until something changed, and nothing valid to save while a field is wrong. */
+  readonly canSubmit = computed(() => !this.saving() && !this.errors.invalid() && (!this.isEdit() || this.errors.changed()));
   readonly perSqmSentence = computed(() => {
     this.formValue();
     const { pricingBasis, floorAreaSqm, ratePerSqmOverride } = this.form.getRawValue();

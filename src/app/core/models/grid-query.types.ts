@@ -1,4 +1,11 @@
-export type GridId = 'residents' | 'bills' | 'leases';
+export type GridId =
+  | 'residents'
+  | 'bills'
+  | 'leases'
+  | 'soa'
+  | 'audit-events'
+  | 'maintenance-requests'
+  | 'payment-submissions';
 
 export type FilterValue = string | number | boolean;
 export type GridFilters = Record<string, FilterValue>;
@@ -28,8 +35,10 @@ export function chipKeys(chip: FilterChip): string[] {
   return chip.key.split(',');
 }
 
-export function withoutChip(filters: GridFilters, chip: FilterChip): GridFilters {
-  const remaining = { ...filters };
-  for (const key of chipKeys(chip)) delete remaining[key];
-  return remaining;
+/**
+ * Whether every filter a chip stands for is still the one it was made for.
+ * False once a tab or a filter field changed it, so the chip no longer tells the truth.
+ */
+export function chipHolds(chip: FilterChip, made: GridFilters, applied: GridFilters): boolean {
+  return chipKeys(chip).every((key) => made[key] === applied[key]);
 }

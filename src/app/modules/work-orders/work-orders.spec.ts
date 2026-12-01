@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, input, model, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -36,6 +38,17 @@ const OPEN_REQUEST: StaffMaintenanceRequest = {
   unit: { id: 'unit-1', unitNo: '106', property: { id: 'prop-1', name: 'Brickstone Boarding House' } },
   startedBy: null,
   resolvedBy: null,
+  resolutionPhotoUrls: [],
+  reopenPhotoUrls: [],
+  cancelReason: null,
+  reopenNote: null,
+  cancelledAt: null,
+  reopenedAt: null,
+  cancelledByResident: false,
+  reopenedByResident: false,
+  cancelledBy: null,
+  reopenedBy: null,
+  timeline: [],
 };
 
 describe('WorkOrders', () => {
@@ -55,6 +68,8 @@ describe('WorkOrders', () => {
       imports: [WorkOrders],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: MaintenanceRequestsService, useValue: api },
         { provide: PropertiesService, useValue: properties },
         { provide: OpenRequestsService, useValue: openRequests },
@@ -76,8 +91,9 @@ describe('WorkOrders', () => {
     vi.clearAllMocks();
   });
 
-  function button(label: string): HTMLButtonElement | undefined {
-    const buttons: HTMLButtonElement[] = [...fixture.nativeElement.querySelectorAll('button')];
+  /** Row titles are native buttons; the queue tabs only carry the role. */
+  function button(label: string): HTMLElement | undefined {
+    const buttons: HTMLElement[] = [...fixture.nativeElement.querySelectorAll('button, [role="button"]')];
     return buttons.find((element) => element.textContent?.trim() === label);
   }
 
@@ -111,6 +127,34 @@ describe('WorkOrders', () => {
     expect(api.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, status: 'IN_PROGRESS' });
   });
 
+  it('lists cancelled requests on their own tab and says when there are none', async () => {
+    api.list.mockReturnValue(of({ data: [], meta: { total: 0, page: 1, limit: 20, lastPage: 1 } }));
+    button('Cancelled')!.click();
+    await fixture.whenStable();
+
+    expect(api.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, status: 'CANCELLED' });
+    expect(fixture.nativeElement.textContent).toContain('No cancelled requests');
+  });
+
+  it('badges a cancelled request, and marks one that came back', async () => {
+    api.list.mockReturnValue(
+      of({
+        data: [
+          { ...OPEN_REQUEST, id: 'req-2', status: 'CANCELLED', cancelReason: 'Duplicate' },
+          { ...OPEN_REQUEST, id: 'req-3', reopenedAt: '2026-09-16T07:16:19.832Z' },
+        ],
+        meta: { total: 2, page: 1, limit: 20, lastPage: 1 },
+      }),
+    );
+    component.refresh();
+    await fixture.whenStable();
+
+    const rows: HTMLElement[] = [...fixture.nativeElement.querySelectorAll('tbody tr')];
+    expect(rows[0].textContent).toContain('Cancelled');
+    expect(rows[0].textContent).not.toContain('Reopened');
+    expect(rows[1].textContent).toContain('Reopened');
+  });
+
   it('opens the detail from the request title', async () => {
     button('Kitchen sink clogged')!.click();
     await fixture.whenStable();
@@ -129,6 +173,23 @@ describe('WorkOrders', () => {
       status: 'OPEN',
       propertyId: 'prop-1',
     });
+  });
+
+  it('searches from page 1 with the tab kept, and says when nothing matches', async () => {
+    api.list.mockReturnValue(of({ data: [], meta: { total: 0, page: 1, limit: 20, lastPage: 1 } }));
+    const search: HTMLInputElement = fixture.nativeElement.querySelector('#filter-maintenance-requests-q');
+    search.value = 'sink 106';
+    search.dispatchEvent(new Event('input'));
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await fixture.whenStable();
+
+    expect(api.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, status: 'OPEN', q: 'sink 106' });
+    expect(fixture.nativeElement.textContent).toContain('No requests match');
+
+    button('Clear filters')!.click();
+    await fixture.whenStable();
+    expect(api.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, status: 'OPEN' });
+    expect(search.value).toBe('');
   });
 
   it('reloads the list and sidebar badge in place after a request moves', async () => {

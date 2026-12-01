@@ -3,78 +3,107 @@
   [visible]="visible()"
   (visibleChange)="visible.set($event)"
   [heading]="heading()"
-  [subheading]="isEdit() ? 'Update contact details and photo.' : 'Add a tenant you can attach to leases.'"
-  [dirty]="errors.dirty() || photoTouched()"
+  [subheading]="isEdit() ? 'Update personal information and contact details.' : 'Add a ' + kind() + ' you can attach to leases.'"
+  [dirty]="hasChanges()"
+  width="38rem"
 >
   @if (errorMessage(); as message) {
     <app-error-banner class="mb-4" [message]="message" />
   }
 
-  <form id="resident-form" class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-    <div class="grid grid-cols-2 gap-3">
-      <div class="flex flex-col gap-1.5">
-        <label class="text-[13px] font-medium text-heading" for="resident-first">First name</label>
-        <input
-          id="resident-first"
-          type="text"
-          class="h-10 rounded-base border border-border bg-background px-3 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
-          formControlName="firstName"
-          (blur)="tidyName(form.controls.firstName)"
-          [attr.aria-invalid]="!!errors.fieldError('firstName')"
-        />
-        @if (errors.fieldError('firstName'); as message) {
-          <p class="text-[12.5px] text-destructive">{{ message }}</p>
-        }
+  <form id="resident-form" class="flex flex-col" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+    <app-photo-picker
+      class="pb-5"
+      shape="circle"
+      label="Profile photo"
+      [currentUrl]="resident()?.photoUrl ?? null"
+      [initials]="initials()"
+      placeholderIcon="user"
+      (fileChange)="onPhotoChange($event)"
+    />
+
+    <section class="flex min-w-0 flex-col gap-3 border-t border-border py-5" aria-labelledby="resident-personal-heading">
+      <h3 class="text-[12px] font-semibold uppercase tracking-[0.04em] text-muted" id="resident-personal-heading">Personal information</h3>
+      <div class="grid gap-3 min-[480px]:grid-cols-2">
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label class="text-[13px] font-medium text-heading" for="resident-first">First name</label>
+          @let firstNameError = errors.fieldError('firstName', { required: 'Enter a first name.' });
+          <input
+            id="resident-first"
+            type="text"
+            autocomplete="off"
+            class="h-10 rounded-base border border-border bg-background px-3 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
+            formControlName="firstName"
+            (blur)="tidyName(form.controls.firstName)"
+            [attr.aria-invalid]="!!firstNameError"
+            [attr.aria-describedby]="firstNameError ? 'resident-first-error' : null"
+          />
+          @if (firstNameError) {
+            <p class="text-[12.5px] text-destructive" id="resident-first-error">{{ firstNameError }}</p>
+          }
+        </div>
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label class="text-[13px] font-medium text-heading" for="resident-last">Last name</label>
+          @let lastNameError = errors.fieldError('lastName', { required: 'Enter a last name.' });
+          <input
+            id="resident-last"
+            type="text"
+            autocomplete="off"
+            class="h-10 rounded-base border border-border bg-background px-3 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
+            formControlName="lastName"
+            (blur)="tidyName(form.controls.lastName)"
+            [attr.aria-invalid]="!!lastNameError"
+            [attr.aria-describedby]="lastNameError ? 'resident-last-error' : null"
+          />
+          @if (lastNameError) {
+            <p class="text-[12.5px] text-destructive" id="resident-last-error">{{ lastNameError }}</p>
+          }
+        </div>
       </div>
-      <div class="flex flex-col gap-1.5">
-        <label class="text-[13px] font-medium text-heading" for="resident-last">Last name</label>
-        <input
-          id="resident-last"
-          type="text"
-          class="h-10 rounded-base border border-border bg-background px-3 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
-          formControlName="lastName"
-          (blur)="tidyName(form.controls.lastName)"
-          [attr.aria-invalid]="!!errors.fieldError('lastName')"
-        />
-        @if (errors.fieldError('lastName'); as message) {
-          <p class="text-[12.5px] text-destructive">{{ message }}</p>
-        }
+    </section>
+
+    <section class="flex min-w-0 flex-col gap-3 border-t border-border py-5" aria-labelledby="resident-contact-heading">
+      <h3 class="text-[12px] font-semibold uppercase tracking-[0.04em] text-muted" id="resident-contact-heading">Contact details</h3>
+      <div class="grid gap-3 min-[480px]:grid-cols-2">
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label class="text-[13px] font-medium text-heading" for="resident-contact">Contact number</label>
+          @let contactError = errors.fieldError('contactNo', phoneMessages);
+          <app-phone-input
+            inputId="resident-contact"
+            formControlName="contactNo"
+            [required]="true"
+            [invalid]="!!contactError"
+            [ariaDescribedBy]="contactError ? 'resident-contact-error resident-contact-hint' : 'resident-contact-hint'"
+          />
+          @if (contactError) {
+            <p class="text-[12.5px] text-destructive" id="resident-contact-error">{{ contactError }}</p>
+          }
+          <p class="text-[12px] text-muted" id="resident-contact-hint">Start with + for a number outside the Philippines.</p>
+        </div>
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label class="text-[13px] font-medium text-heading" for="resident-email">
+            Email <span class="font-normal text-muted">(optional)</span>
+          </label>
+          @let emailError = errors.fieldError('email');
+          <input
+            id="resident-email"
+            type="email"
+            autocomplete="off"
+            class="h-10 rounded-base border border-border bg-background px-3 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
+            formControlName="email"
+            placeholder="name@email.com"
+            [attr.aria-invalid]="!!emailError"
+            [attr.aria-describedby]="emailError ? 'resident-email-error' : null"
+          />
+          @if (emailError) {
+            <p class="text-[12.5px] text-destructive" id="resident-email-error">{{ emailError }}</p>
+          }
+        </div>
       </div>
-    </div>
+    </section>
 
-    <div class="flex flex-col gap-1.5">
-      <label class="text-[13px] font-medium text-heading" for="resident-contact">Contact number</label>
-      <input
-        id="resident-contact"
-        type="tel"
-        class="h-10 rounded-base border border-border bg-background px-3 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
-        formControlName="contactNo"
-        placeholder="09xx xxx xxxx"
-        [attr.aria-invalid]="!!errors.fieldError('contactNo')"
-      />
-      @if (errors.fieldError('contactNo', { pattern: 'Enter a valid phone number (digits, spaces, dashes).' }); as message) {
-        <p class="text-[12.5px] text-destructive">{{ message }}</p>
-      }
-    </div>
-
-    <div class="flex flex-col gap-1.5">
-      <label class="text-[13px] font-medium text-heading" for="resident-email">
-        Email <span class="font-normal text-muted">(optional)</span>
-      </label>
-      <input
-        id="resident-email"
-        type="email"
-        class="h-10 rounded-base border border-border bg-background px-3 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
-        formControlName="email"
-        placeholder="tenant@email.com"
-        [attr.aria-invalid]="!!errors.fieldError('email')"
-      />
-      @if (errors.fieldError('email'); as message) {
-        <p class="text-[12.5px] text-destructive">{{ message }}</p>
-      }
-    </div>
-
-    <div class="flex flex-col gap-1.5">
+    <section class="flex min-w-0 flex-col gap-1.5 border-t border-border pt-5" aria-labelledby="resident-notes-heading">
+      <h3 class="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.04em] text-muted" id="resident-notes-heading">Internal notes</h3>
       <label class="text-[13px] font-medium text-heading" for="resident-notes">
         Notes <span class="font-normal text-muted">(optional)</span>
       </label>
@@ -83,19 +112,11 @@
         rows="3"
         class="rounded-base border border-border bg-background px-3 py-2 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
         formControlName="notes"
+        [placeholder]="'Add a note about this ' + kind() + '…'"
+        aria-describedby="resident-notes-hint"
       ></textarea>
-    </div>
-
-    <div class="flex flex-col gap-1.5">
-      <span class="text-[13px] font-medium text-heading">Photo <span class="font-normal text-muted">(optional)</span></span>
-      <app-image-dropzone
-        [currentImageUrl]="resident()?.photoUrl ?? null"
-        currentImageName="Current photo"
-        idleHint="PNG, JPG, or WebP, up to 5 MB"
-        [imagePreviewHeight]="140"
-        (fileChange)="onPhotoChange($event)"
-      />
-    </div>
+      <p class="text-[12px] text-muted" id="resident-notes-hint">Staff only. Keep it to what matters for managing the {{ kind() === 'owner' ? 'unit' : 'lease' }}.</p>
+    </section>
   </form>
 
   <ng-container dialog-footer>
@@ -110,12 +131,12 @@
       type="submit"
       form="resident-form"
       class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
-      [disabled]="saving()"
+      [disabled]="!canSubmit()"
     >
       @if (saving()) {
         <p-progress-spinner class="h-3.5 w-3.5 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
       }
-      <span>{{ isEdit() ? 'Save changes' : 'Create tenant' }}</span>
+      <span>{{ isEdit() ? 'Save changes' : 'Create ' + kind() }}</span>
     </button>
   </ng-container>
 </app-form-dialog>

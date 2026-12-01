@@ -9,6 +9,7 @@ export type AuditArea =
   | 'payments'
   | 'properties'
   | 'units'
+  | 'maintenance'
   | 'settings';
 
 export type AuditAction =
@@ -76,7 +77,11 @@ export type AuditAction =
   | 'RESIDENT_APP_ACCOUNT_DELETED'
   | 'MEMBER_PERMISSIONS_CHANGED'
   | 'PARKING_PASS_CARD_LINKED'
-  | 'PARKING_PASS_CARD_UNLINKED';
+  | 'PARKING_PASS_CARD_UNLINKED'
+  | 'MAINTENANCE_REQUEST_STARTED'
+  | 'MAINTENANCE_REQUEST_RESOLVED'
+  | 'MAINTENANCE_REQUEST_CANCELLED'
+  | 'MAINTENANCE_REQUEST_REOPENED';
 
 export type AuditTargetType =
   | 'MEMBER'
@@ -100,7 +105,8 @@ export type AuditTargetType =
   | 'LATE_FEE_RULE'
   | 'PROPERTY_TYPE'
   | 'PRIVACY_NOTICE'
-  | 'PRIVACY_CONSENT';
+  | 'PRIVACY_CONSENT'
+  | 'MAINTENANCE_REQUEST';
 
 export interface AuditEvent {
   id: string;
@@ -122,6 +128,8 @@ export interface AuditEventFilters {
   area?: AuditArea;
   action?: AuditAction;
   actorId?: string;
+  /** Words in the name or email of whoever made the change. */
+  actor?: string;
   propertyId?: string;
   /** YYYY-MM-DD, inclusive Philippine days. */
   from?: string;

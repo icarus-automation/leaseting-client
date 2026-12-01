@@ -1,14 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type { Observable } from 'rxjs';
+import { map, type Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../../../core/config/api';
 import type { Paginated } from '../../../core/models/api.types';
 import type {
+  ApiMaintenanceRequest,
   MaintenanceRequestFilters,
   StaffMaintenanceRequest,
 } from '../../../core/models/maintenance-request.types';
 import { toHttpParams } from '../../../shared/utils/http-params.util';
+import { withLifecycleDefaults } from '../utils/maintenance-request.util';
 
 @Injectable({ providedIn: 'root' })
 export class MaintenanceRequestsService {
@@ -16,28 +18,52 @@ export class MaintenanceRequestsService {
   private readonly base = `${API_BASE_URL}/maintenance-requests`;
 
   list(filters: MaintenanceRequestFilters = {}): Observable<Paginated<StaffMaintenanceRequest>> {
-    return this.http.get<Paginated<StaffMaintenanceRequest>>(this.base, {
-      params: toHttpParams({ page: 1, limit: 10, ...filters }),
-    });
+    return this.http
+      .get<Paginated<ApiMaintenanceRequest>>(this.base, {
+        params: toHttpParams({ page: 1, limit: 10, ...filters }),
+      })
+      .pipe(map((page) => ({ ...page, data: page.data.map(withLifecycleDefaults) })));
   }
 
   get(id: string): Observable<StaffMaintenanceRequest> {
-    return this.http.get<StaffMaintenanceRequest>(`${this.base}/${id}`);
+    return this.http.get<ApiMaintenanceRequest>(`${this.base}/${id}`).pipe(map(withLifecycleDefaults));
   }
 
   start(id: string): Observable<StaffMaintenanceRequest> {
-    return this.http.post<StaffMaintenanceRequest>(`${this.base}/${id}/start`, null);
+    return this.move(id, 'start', null);
   }
 
-  resolve(id: string, resolveNote = ''): Observable<StaffMaintenanceRequest> {
+  resolve(id: string, resolveNote = '', photos: File[] = []): Observable<StaffMaintenanceRequest> {
     const note = resolveNote.trim();
-    return this.http.post<StaffMaintenanceRequest>(
-      `${this.base}/${id}/resolve`,
-      note ? { resolveNote: note } : {},
-    );
+    return this.move(id, 'resolve', withPhotos(note ? { resolveNote: note } : {}, photos));
+  }
+
+  cancel(id: string, cancelReason: string): Observable<StaffMaintenanceRequest> {
+    return this.move(id, 'cancel', { cancelReason: cancelReason.trim() });
+  }
+
+  reopen(id: string, reopenNote: string, photos: File[] = []): Observable<StaffMaintenanceRequest> {
+    return this.move(id, 'reopen', withPhotos({ reopenNote: reopenNote.trim() }, photos));
   }
 
   photo(url: string): Observable<Blob> {
     return this.http.get(url, { responseType: 'blob', withCredentials: true });
   }
+
+  private move(id: string, step: string, body: RequestBody | null): Observable<StaffMaintenanceRequest> {
+    return this.http
+      .post<ApiMaintenanceRequest>(`${this.base}/${id}/${step}`, body)
+      .pipe(map(withLifecycleDefaults));
+  }
+}
+
+type RequestBody = Record<string, string> | FormData;
+
+/** Plain JSON unless there are photos to send. */
+function withPhotos(fields: Record<string, string>, photos: File[]): RequestBody {
+  if (photos.length === 0) return fields;
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.append(name, value);
+  for (const photo of photos) form.append('photos', photo, photo.name);
+  return form;
 }

@@ -29,7 +29,7 @@
         }
         <div class="min-w-0">
           <div class="flex min-w-0 items-center gap-2">
-            <h1 class="min-w-0 truncate font-heading text-2xl font-semibold text-heading">{{ p.name }}</h1>
+            <h1 class="min-w-0 break-words font-heading text-xl font-semibold text-heading sm:truncate sm:text-2xl">{{ p.name }}</h1>
             @if (canManageProperty()) {
               <button
                 type="button"
@@ -41,11 +41,11 @@
               </button>
             }
           </div>
-          <p class="mt-0.5 truncate text-sm text-muted">{{ p.type.name }} · {{ p.addressLine }}, {{ p.city }}</p>
+          <p class="mt-0.5 text-sm text-muted sm:truncate">{{ p.type.name }} · {{ p.addressLine }}, {{ p.city }}</p>
         </div>
       </div>
       @if (floor(); as f) {
-        <div class="flex items-center gap-1.5" aria-label="Floor status summary">
+        <div class="flex flex-wrap items-center gap-1.5" aria-label="Floor status summary">
           @for (badge of floorSummaryBadges(p.mode, f.summary); track badge.label) {
             <app-status-badge [tone]="badge.tone" [label]="badge.label" [count]="badge.count" />
           }
@@ -76,7 +76,7 @@
     } @else {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <app-floor-tabs
-          class="min-w-0 flex-1"
+          class="min-w-0 grow basis-72"
           [floors]="p.floors"
           [selectedFloorId]="selectedFloorId()"
           [canAddFloor]="canManageProperty()"
@@ -84,7 +84,7 @@
           (addFloorRequested)="openCreateFloor()"
         />
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-1.5">
           @if (canManageUnits()) {
             <button
               type="button"
@@ -141,7 +141,7 @@
               Outlining <strong class="font-semibold">Unit {{ target.unitNo }}</strong>
               &middot; {{ mapEditor()?.points()?.length ?? 0 }} corner{{ (mapEditor()?.points()?.length ?? 0) === 1 ? '' : 's' }}{{ mapDrawHint() }}
             </span>
-            <div class="ml-auto flex items-center gap-1.5">
+            <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5">
               <button
                 type="button"
                 class="inline-flex items-center gap-1.5 rounded-base border px-2 py-1 text-[12px] font-medium transition-colors duration-150 ease-out motion-reduce:transition-none"

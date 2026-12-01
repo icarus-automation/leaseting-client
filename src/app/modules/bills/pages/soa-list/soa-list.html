@@ -27,6 +27,15 @@
     }
   </header>
 
+  <app-table-filters
+    grid="soa"
+    placeholder="Try: statements for Santos this month where the SMS failed"
+    searchLabel="Search SOA №, tenant, or unit"
+    [state]="filters"
+    [fields]="filterFields()"
+    (changed)="load(1)"
+  />
+
   @if (loading()) {
     <div class="overflow-hidden rounded-base border border-border">
       @for (s of skeletons; track $index) {
@@ -45,16 +54,24 @@
       </button>
     </div>
   } @else if (items().length === 0) {
-    <app-empty-state
-      icon="file-excel"
-      heading="No SOA yet"
-      description="Generate an SOA from a tenant's or owner's unpaid bills."
-      [ctaLabel]="canManage() ? 'Generate SOA' : null"
-      (cta)="dialogVisible.set(true)"
-    />
+    @if (filters.isFiltered()) {
+      <app-empty-state
+        icon="search"
+        heading="No statements match"
+        description="Try another word or dates, or clear the filters to see every statement."
+      />
+    } @else {
+      <app-empty-state
+        icon="file-excel"
+        heading="No SOA yet"
+        description="Generate an SOA from a tenant's or owner's unpaid bills."
+        [ctaLabel]="canManage() ? 'Generate SOA' : null"
+        (cta)="dialogVisible.set(true)"
+      />
+    }
   } @else {
     <div class="relative overflow-x-auto rounded-base border border-border">
-      <table class="w-full border-collapse text-left">
+      <table class="w-full min-w-[40rem] border-collapse text-left">
         <thead>
           <tr class="border-b border-border bg-surface">
             <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">SOA №</th>

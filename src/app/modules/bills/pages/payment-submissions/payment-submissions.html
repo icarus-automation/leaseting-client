@@ -13,14 +13,21 @@
     </div>
   </header>
 
-  <div class="relative overflow-x-auto pb-1">
+  <app-table-filters
+    grid="payment-submissions"
+    placeholder="Try: GCash payments over ₱5,000 this month"
+    searchLabel="Search tenant, reference, or account"
+    [state]="filters"
+    [fields]="filterFields()"
+    (changed)="load(1)"
+  >
     <app-segmented-control
       [options]="viewOptions"
       [value]="filter()"
       ariaLabel="Submission status"
       (valueChange)="onFilterChange($event)"
     />
-  </div>
+  </app-table-filters>
 
   @if (loading()) {
     <app-skeleton variant="panel" />
@@ -33,14 +40,22 @@
       <button type="button" class="font-medium text-primary hover:underline" (click)="load(1)">Retry</button>
     </div>
   } @else if (items().length === 0) {
-    <app-empty-state
-      icon="inbox"
-      heading="No submissions"
-      description="When a resident submits proof from Residence Care, it waits in Pending review."
-    />
+    @if (filters.isFiltered()) {
+      <app-empty-state
+        icon="search"
+        heading="No submissions match"
+        description="Try another word, status, or a wider range, or clear the filters."
+      />
+    } @else {
+      <app-empty-state
+        icon="inbox"
+        heading="No submissions"
+        description="When a resident submits proof from Residence Care, it waits in Pending review."
+      />
+    }
   } @else {
-    <div class="overflow-hidden rounded-base border border-border">
-      <table class="w-full border-collapse text-left">
+    <div class="relative overflow-x-auto rounded-base border border-border">
+      <table class="w-full min-w-[44rem] border-collapse text-left">
         <thead class="border-b border-border bg-surface text-[12px] font-medium uppercase tracking-wide text-muted">
           <tr>
             <th class="px-4 py-2.5">Resident</th>

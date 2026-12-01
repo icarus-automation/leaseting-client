@@ -61,4 +61,11 @@ export interface SoaListFilters {
   leaseId?: string;
   ownershipId?: string;
   residentId?: string;
+  propertyId?: string;
+  /** Words in the SOA number, the tenant's name or the unit number. */
+  q?: string;
+  smsStatus?: SoaSmsStatus;
+  /** YYYY-MM-DD, inclusive. */
+  statementFrom?: string;
+  statementTo?: string;
 }

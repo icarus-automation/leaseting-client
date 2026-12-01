@@ -201,21 +201,34 @@ describe('perSqmFieldErrors', () => {
 describe('starterRentFill', () => {
   it('fills an empty Monthly Rent line from a per-sqm quote', () => {
     expect(
-      starterRentFill({ pricingBasis: 'PER_SQM', computedMonthlyRent: 29575 }, [
+      starterRentFill({ pricingBasis: 'PER_SQM', monthlyRent: null, computedMonthlyRent: 29575 }, [
         { name: 'Water', billType: 'WATER', amount: null },
         { name: 'Monthly Rent', billType: 'RENT', amount: null },
       ]),
     ).toEqual({ index: 1, amount: 29575 });
   });
 
-  it('leaves a saved amount and a fixed unit alone', () => {
+  it("fills an empty Monthly Rent line from a fixed unit's asking rent", () => {
     expect(
-      starterRentFill({ pricingBasis: 'PER_SQM', computedMonthlyRent: 29575 }, [
+      starterRentFill({ pricingBasis: 'FIXED', monthlyRent: '4800.00', computedMonthlyRent: null }, [
+        { name: 'Monthly Rent', billType: 'RENT', amount: null },
+      ]),
+    ).toEqual({ index: 0, amount: 4800 });
+  });
+
+  it('leaves a saved amount, an unpriced fixed unit, and an unknown basis alone', () => {
+    expect(
+      starterRentFill({ pricingBasis: 'PER_SQM', monthlyRent: null, computedMonthlyRent: 29575 }, [
         { name: 'Monthly Rent', billType: 'RENT', amount: 30000 },
       ]),
     ).toBeNull();
     expect(
-      starterRentFill({ pricingBasis: 'FIXED', computedMonthlyRent: 29575 }, [
+      starterRentFill({ pricingBasis: 'FIXED', monthlyRent: null, computedMonthlyRent: null }, [
+        { name: 'Monthly Rent', billType: 'RENT', amount: null },
+      ]),
+    ).toBeNull();
+    expect(
+      starterRentFill({ pricingBasis: null, monthlyRent: null, computedMonthlyRent: null }, [
         { name: 'Monthly Rent', billType: 'RENT', amount: null },
       ]),
     ).toBeNull();

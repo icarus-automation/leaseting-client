@@ -148,6 +148,33 @@ describe('KitChatService streams', () => {
     });
   });
 
+  it('keeps a reply’s records from the done event, and drops what it cannot read', async () => {
+    const tenant = { type: 'tenant', id: 't-1', label: 'Mark Bello', sublabel: 'Unit 105' };
+    const unreadable = [{ type: 'spaceship', id: 'x', label: 'Nope' }, null];
+    fetchMock.mockResolvedValue(
+      sseResponse([
+        `event: done\ndata: ${JSON.stringify({
+          status: 'complete',
+          conversationId: 'c1',
+          message: { ...assistant, entities: [tenant, ...unreadable] },
+        })}`,
+      ]),
+    );
+
+    const [done] = await firstValueFrom(service.streamStart({ content: 'Who?', mentions: [] }).pipe(toArray()));
+
+    expect(done.type === 'done' && done.message.entities).toEqual([tenant]);
+  });
+
+  it('never reads a thread or the history from the cache', () => {
+    const http = TestBed.inject(HttpTestingController);
+    service.list().subscribe();
+    service.get('c1').subscribe();
+    for (const url of [`${API_BASE_URL}/kit/conversations`, `${API_BASE_URL}/kit/conversations/c1`]) {
+      expect(http.expectOne(url).request.headers.has(SKIP_CACHE_HEADER)).toBe(true);
+    }
+  });
+
   it('sends follow-ups to /kit/conversations/:id/messages/stream', async () => {
     fetchMock.mockResolvedValue(
       sseResponse([

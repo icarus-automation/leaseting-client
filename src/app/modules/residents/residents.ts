@@ -4,28 +4,32 @@ import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
+import type { Subscription } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/models/api.types';
+import { BILL_TYPE_OPTIONS } from '../../core/models/enums';
 import type { PageMeta } from '../../core/models/api.types';
 import { ONBOARDING_STEP_LABELS, ONBOARDING_STEP_ORDER } from '../../core/models/onboarding.types';
 import type { OnboardingListItem } from '../../core/models/onboarding.types';
-import type { GridFilters } from '../../core/models/grid-query.types';
 import type { ResidentListFilters, ResidentListItem, ResidentResponse } from '../../core/models/resident.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
-import { NlFilterBar } from '../../shared/ui/nl-filter-bar/nl-filter-bar';
 import { Pagination } from '../../shared/ui/pagination/pagination';
 import { SegmentedControl, type SegmentedOption } from '../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { BadgeTone, StatusBadge } from '../../shared/ui/status-badge/status-badge';
+import { TableFilters } from '../../shared/ui/table-filters/table-filters';
+import { type FilterField, propertyField } from '../../shared/ui/table-filters/table-filters.types';
 import { watchCreateParam } from '../../shared/utils/create-param.util';
+import { TableFilterState } from '../../shared/utils/table-filter-state';
+import { injectPropertyOptions } from '../properties/utils/property-options.util';
 import { ResidentFormDialog } from './components/resident-form-dialog/resident-form-dialog';
 import { OnboardingsService } from './services/onboardings.service';
 import { ResidentsService } from './services/residents.service';
 
-type ResidentListScope = 'active' | 'archived';
+type ResidentListScope = NonNullable<ResidentListFilters['scope']>;
 
 @Component({
   selector: 'app-residents',
@@ -35,11 +39,11 @@ type ResidentListScope = 'active' | 'archived';
     PIcon,
     PhpCurrencyPipe,
     EmptyState,
-    NlFilterBar,
     Pagination,
     SegmentedControl,
     Skeleton,
     StatusBadge,
+    TableFilters,
     ResidentFormDialog,
   ],
   templateUrl: './residents.html',
@@ -65,14 +69,39 @@ export class Residents {
   readonly flashId = signal<string | null>(null);
 
   /** Current tenants, or the archived ones a manager can restore. */
-  readonly scope = signal<ResidentListScope>('active');
-  readonly scopes: readonly SegmentedOption<ResidentListScope>[] = [
+  readonly filters = new TableFilterState({
+    initial: { scope: 'active' },
+    viewKeys: ['scope'],
+    keepOnSearch: ['scope'],
+  });
+  readonly scope = computed(() => (this.filters.values() as ResidentListFilters).scope ?? 'active');
+  /** All only comes from a search. Its rows do not say which are archived, so they carry no actions. */
+  readonly scopes = computed<readonly SegmentedOption<ResidentListScope>[]>(() => [
     { value: 'active', label: 'Current' },
     { value: 'archived', label: 'Archived' },
-  ];
+    ...(this.scope() === 'all' ? [{ value: 'all' as const, label: 'All' }] : []),
+  ]);
 
-  readonly filters = signal<GridFilters>({});
-  readonly isFiltered = computed(() => Object.keys(this.filters()).length > 0);
+  private readonly propertyOptions = injectPropertyOptions();
+  readonly filterFields = computed<FilterField[]>(() => [
+    ...propertyField(this.propertyOptions()),
+    {
+      kind: 'select',
+      key: 'hasBalance',
+      label: 'Balance',
+      options: [{ label: 'With a balance', value: true }],
+      placeholder: 'Any balance',
+    },
+    { kind: 'amount', key: 'balanceMin', label: 'Balance from' },
+    { kind: 'select', key: 'billType', label: 'Unpaid bill', options: BILL_TYPE_OPTIONS, placeholder: 'Any type' },
+    {
+      kind: 'select',
+      key: 'overdueOnly',
+      label: 'Lateness',
+      options: [{ label: 'Overdue only', value: true }],
+      placeholder: 'Any',
+    },
+  ]);
 
   readonly drawerVisible = signal(false);
   readonly editTarget = signal<ResidentResponse | null>(null);
@@ -81,6 +110,7 @@ export class Residents {
   readonly startingOnboarding = signal(false);
 
   readonly skeletons = Array.from({ length: 6 });
+  private listSubscription?: Subscription;
 
   constructor() {
     this.load(1);
@@ -157,12 +187,7 @@ export class Residents {
 
   setScope(scope: ResidentListScope): void {
     if (scope === this.scope()) return;
-    this.scope.set(scope);
-    this.load(1);
-  }
-
-  onFiltersChange(filters: GridFilters): void {
-    this.filters.set(filters);
+    this.filters.patch({ scope });
     this.load(1);
   }
 
@@ -172,10 +197,11 @@ export class Residents {
   }
 
   load(page: number): void {
+    this.listSubscription?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    this.residents
-      .list({ ...(this.filters() as ResidentListFilters), scope: this.scope(), page, limit: 10 })
+    this.listSubscription = this.residents
+      .list({ ...(this.filters.values() as ResidentListFilters), scope: this.scope(), page, limit: 10 })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {

@@ -13,7 +13,7 @@
 
   <form id="sell-unit-form" class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
     <div class="flex flex-col gap-1.5">
-      <label class="text-[13px] font-medium text-heading" id="sell-resident-label" for="sell-resident">Resident</label>
+      <label class="text-[13px] font-medium text-heading" id="sell-resident-label" for="sell-resident">Owner</label>
       @if (residentsError(); as message) {
         <div class="flex items-center justify-between gap-2 rounded-base border border-border bg-surface px-3 py-2 text-[12.5px] text-body">
           <span>{{ message }}</span>
@@ -29,7 +29,7 @@
           optionValue="id"
           [filter]="true"
           filterBy="label"
-          placeholder="Pick a resident"
+          placeholder="Pick the owner"
           formControlName="residentId"
           ariaLabelledBy="sell-resident-label"
           styleClass="w-full"
@@ -37,7 +37,7 @@
           (onFilter)="onResidentFilter($event)"
         />
       }
-      @if (errors.fieldError('residentId', { required: 'Pick a resident.' }); as message) {
+      @if (errors.fieldError('residentId', { required: 'Pick the owner.' }); as message) {
         <p class="text-[12.5px] text-destructive">{{ message }}</p>
       }
     </div>

@@ -57,6 +57,52 @@ describe('MaintenanceRequestsService', () => {
     req.flush({});
   });
 
+  it('sends completion photos as multipart, in order, with the note', () => {
+    const first = new File(['a'], 'fix-1.jpg', { type: 'image/jpeg' });
+    const second = new File(['b'], 'fix-2.png', { type: 'image/png' });
+    service.resolve('req-1', ' New washer. ', [first, second]).subscribe();
+
+    const req = http.expectOne(`${base}/req-1/resolve`);
+    const body = req.request.body as FormData;
+    expect(body).toBeInstanceOf(FormData);
+    expect(body.get('resolveNote')).toBe('New washer.');
+    expect(body.getAll('photos').map((photo) => (photo as File).name)).toEqual(['fix-1.jpg', 'fix-2.png']);
+    req.flush({});
+  });
+
+  it('cancels with the reason trimmed', () => {
+    service.cancel('req-1', '  Duplicate request. ').subscribe();
+
+    const req = http.expectOne(`${base}/req-1/cancel`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ cancelReason: 'Duplicate request.' });
+    req.flush({});
+  });
+
+  it('reopens with a note, and with photos when there are any', () => {
+    service.reopen('req-1', ' Still dripping. ').subscribe();
+    const plain = http.expectOne(`${base}/req-1/reopen`);
+    expect(plain.request.body).toEqual({ reopenNote: 'Still dripping.' });
+    plain.flush({});
+
+    service.reopen('req-1', 'Still dripping.', [new File(['a'], 'drip.jpg', { type: 'image/jpeg' })]).subscribe();
+    const withPhoto = http.expectOne(`${base}/req-1/reopen`);
+    const body = withPhoto.request.body as FormData;
+    expect(body.get('reopenNote')).toBe('Still dripping.');
+    expect(body.getAll('photos')).toHaveLength(1);
+    withPhoto.flush({});
+  });
+
+  it('reads a list from an API that does not send the newer fields yet', () => {
+    let urls: string[] | undefined;
+    service.list().subscribe((page) => (urls = page.data[0].resolutionPhotoUrls));
+
+    http
+      .expectOne((request) => request.url === base)
+      .flush({ data: [{ id: 'req-1', createdAt: '2026-09-15' }], meta: { total: 1, page: 1, limit: 10, lastPage: 1 } });
+    expect(urls).toEqual([]);
+  });
+
   it('leaves a blank note out of resolve', () => {
     service.resolve('req-1', '   ').subscribe();
 

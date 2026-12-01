@@ -146,6 +146,10 @@ export class PaymentDestinationDialog {
     ...this.properties().map((property) => ({ label: property.name, value: property.id })),
   ]);
   readonly dirty = computed(() => this.errors.dirty() || this.qrFile() !== null);
+  /** Nothing to save until something changed, and nothing valid to save while a field is wrong. */
+  readonly canSubmit = computed(
+    () => !this.saving() && !this.errors.invalid() && (!this.isEdit() || this.errors.changed() || this.qrFile() !== null),
+  );
 
   constructor() {
     this.form.controls.type.valueChanges.pipe(takeUntilDestroyed()).subscribe((type) => {

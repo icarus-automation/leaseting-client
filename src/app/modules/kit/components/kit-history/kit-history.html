@@ -1,0 +1,65 @@
+<button
+  type="button"
+  class="flex h-control shrink-0 items-center justify-center gap-2 rounded-base border-none bg-primary px-3 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
+  (click)="started.emit()"
+>
+  <svg pIcon="plus" [size]="12" aria-hidden="true"></svg>
+  New conversation
+</button>
+
+@if (conversations().length === 0) {
+  <p class="px-1 text-[12.5px] text-muted">Conversations you have with Kit are kept here.</p>
+} @else {
+  <div class="field-host flex h-control shrink-0 items-center gap-2 rounded-base border border-border bg-background px-3">
+    <svg pIcon="search" class="shrink-0 text-muted" [size]="12" aria-hidden="true"></svg>
+    <input
+      type="search"
+      class="h-full min-w-0 flex-1 border-none bg-transparent text-base text-body outline-none placeholder:text-muted lg:text-[13px]"
+      placeholder="Search conversations"
+      aria-label="Search conversations"
+      [value]="search()"
+      (input)="onSearch($event)"
+    />
+  </div>
+
+  <!-- The scroller clips, so it keeps room for the focus ring of the rows inside it. -->
+  <div class="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-1">
+    @for (group of groups(); track group.label) {
+      <section>
+        <h2 class="mb-1 px-2 text-[12px] font-semibold text-heading">{{ group.label }}</h2>
+        <ul class="flex flex-col gap-0.5" role="list">
+          @for (item of group.items; track item.conversation.id) {
+            <li
+              class="group flex items-center rounded-base transition-colors duration-150 ease-out hover:bg-surface data-active:bg-[color-mix(in_oklab,var(--primary)_10%,transparent)] motion-reduce:transition-none"
+              [attr.data-active]="item.conversation.id === activeId() ? '' : null"
+            >
+              <a
+                [routerLink]="['/kit', item.conversation.id]"
+                [attr.aria-current]="item.conversation.id === activeId() ? 'page' : null"
+                class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-base py-1.5 pl-2 lg:min-h-9"
+                (click)="opened.emit()"
+              >
+                <svg pIcon="comments" [size]="13" class="shrink-0 text-muted group-data-active:text-primary" aria-hidden="true"></svg>
+                <span
+                  class="min-w-0 flex-1 truncate text-[13px] text-body group-data-active:font-medium group-data-active:text-heading"
+                  >{{ item.conversation.title }}</span
+                >
+                <span class="shrink-0 pl-1 text-[11.5px] text-muted">{{ item.when }}</span>
+              </a>
+              <button
+                type="button"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-base border-none bg-transparent text-muted transition-[opacity,color] duration-150 ease-out hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 lg:h-7 lg:w-7 lg:opacity-0 motion-reduce:transition-none"
+                [attr.aria-label]="'Delete conversation: ' + item.conversation.title"
+                (click)="deleted.emit(item.conversation)"
+              >
+                <svg pIcon="trash" [size]="12" aria-hidden="true"></svg>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="px-2 text-[12.5px] text-muted">No conversation has “{{ search().trim() }}” in its title.</p>
+    }
+  </div>
+}

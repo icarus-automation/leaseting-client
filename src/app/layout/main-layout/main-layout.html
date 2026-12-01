@@ -17,6 +17,7 @@
       class="content-area"
       id="main-content"
       [attr.data-content-width]="contentWidth()"
+      [attr.data-kit-badge]="showKitBadge() ? '' : null"
     >
       <div class="content-width">
         <router-outlet />

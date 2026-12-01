@@ -167,12 +167,24 @@ export function vacantPlaceholder(unit: {
   };
 }
 
+/**
+ * The unit's asking rent for the empty starter Monthly Rent line: the per-sqm
+ * quote for a PER_SQM unit, the listed rent for a FIXED one.
+ */
 export function starterRentFill(
-  unit: { pricingBasis: PricingBasis | null; computedMonthlyRent: number | null },
+  unit: {
+    pricingBasis: PricingBasis | null;
+    monthlyRent: number | string | null;
+    computedMonthlyRent: number | null;
+  },
   lines: readonly StarterChargeLine[],
 ): StarterRentFill | null {
-  if (unit.pricingBasis !== 'PER_SQM') return null;
-  const amount = unit.computedMonthlyRent;
+  const amount =
+    unit.pricingBasis === 'PER_SQM'
+      ? unit.computedMonthlyRent
+      : unit.pricingBasis === 'FIXED'
+        ? parsePiece(unit.monthlyRent)
+        : null;
   if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) return null;
   const index = lines.findIndex(
     (line) => line.name === 'Monthly Rent' && line.billType === 'RENT' && line.amount === null,

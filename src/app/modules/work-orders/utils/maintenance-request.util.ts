@@ -1,10 +1,17 @@
 import type {
+  ApiMaintenanceRequest,
   MaintenanceRequest,
+  MaintenanceRequestActor,
   MaintenanceRequestStatus,
+  MaintenanceTimelineEntry,
+  MaintenanceTimelineType,
+  StaffMaintenanceRequest,
 } from '../../../core/models/maintenance-request.types';
 import type { BadgeTone } from '../../../shared/ui/status-badge/status-badge';
 
-export const RESOLVE_NOTE_MAX = 500;
+/** The API's limit for a resolve note, a cancel reason and a reopen note. */
+export const REQUEST_NOTE_MAX = 500;
+export const REQUEST_PHOTO_MAX = 3;
 
 export type RequestView = MaintenanceRequestStatus | 'ALL';
 
@@ -18,6 +25,8 @@ export function requestStatusBadge(status: MaintenanceRequestStatus): { label: s
       return { label: 'In progress', tone: 'neutral' };
     case 'RESOLVED':
       return { label: 'Resolved', tone: 'success' };
+    case 'CANCELLED':
+      return { label: 'Cancelled', tone: 'neutral' };
   }
 }
 
@@ -30,6 +39,104 @@ export function nextRequestAction(status: MaintenanceRequestStatus): RequestActi
     default:
       return null;
   }
+}
+
+/** Staff can call off work that is not finished. */
+export function canCancelRequest(status: MaintenanceRequestStatus): boolean {
+  return status === 'OPEN' || status === 'IN_PROGRESS';
+}
+
+export function canReopenRequest(status: MaintenanceRequestStatus): boolean {
+  return status === 'RESOLVED';
+}
+
+/** Reopened and not resolved since. */
+export function isReopened(request: Pick<MaintenanceRequest, 'status' | 'reopenedAt'>): boolean {
+  return request.reopenedAt !== null && (request.status === 'OPEN' || request.status === 'IN_PROGRESS');
+}
+
+/** The heading over completion proof, which after a reopening is from a repair that did not hold. */
+export function afterHeading(request: Pick<MaintenanceRequest, 'status' | 'reopenedAt'>): string {
+  return isReopened(request) ? 'After the last repair' : 'After';
+}
+
+export interface ActivityRow {
+  label: string;
+  at: string;
+  noteLabel: string;
+  note: string | null;
+  photoUrls: string[];
+}
+
+const ACTIVITY_VERB: Record<MaintenanceTimelineType, string> = {
+  CREATED: 'Submitted',
+  STARTED: 'Started',
+  RESOLVED: 'Resolved',
+  REOPENED: 'Reopened',
+  CANCELLED: 'Cancelled',
+};
+
+const ACTIVITY_NOTE_LABEL: Record<MaintenanceTimelineType, string> = {
+  CREATED: '',
+  STARTED: '',
+  RESOLVED: 'Note to tenant',
+  REOPENED: 'Still not fixed',
+  CANCELLED: 'Reason',
+};
+
+/**
+ * What happened after the request came in. Completion photos already shown
+ * under After are left out, so only an earlier round's appear here.
+ */
+export function activityRows(request: StaffMaintenanceRequest): ActivityRow[] {
+  const shown = new Set(request.resolutionPhotoUrls);
+  return request.timeline
+    .filter((entry) => entry.type !== 'CREATED')
+    .map((entry) => ({
+      label: `${ACTIVITY_VERB[entry.type]} by ${activityActor(entry, request)}`,
+      at: entry.at,
+      noteLabel: ACTIVITY_NOTE_LABEL[entry.type],
+      note: entry.note,
+      photoUrls: entry.photoUrls.filter((url) => !shown.has(url)),
+    }));
+}
+
+function activityActor(entry: MaintenanceTimelineEntry, request: StaffMaintenanceRequest): string {
+  if (entry.byResident) return requestResidentName(request);
+  return entry.by?.name ?? 'staff';
+}
+
+/** Fills what a request from before these fields, or an API not yet updated, leaves out. */
+export function withLifecycleDefaults(request: ApiMaintenanceRequest): StaffMaintenanceRequest {
+  return {
+    ...request,
+    resolutionPhotoUrls: request.resolutionPhotoUrls ?? [],
+    reopenPhotoUrls: request.reopenPhotoUrls ?? [],
+    cancelReason: request.cancelReason ?? null,
+    reopenNote: request.reopenNote ?? null,
+    cancelledAt: request.cancelledAt ?? null,
+    reopenedAt: request.reopenedAt ?? null,
+    cancelledByResident: request.cancelledByResident ?? false,
+    reopenedByResident: request.reopenedByResident ?? false,
+    cancelledBy: request.cancelledBy ?? null,
+    reopenedBy: request.reopenedBy ?? null,
+    timeline: request.timeline ?? timelineFromDates(request),
+  };
+}
+
+function timelineFromDates(request: ApiMaintenanceRequest): MaintenanceTimelineEntry[] {
+  const staffStep = (
+    type: MaintenanceTimelineType,
+    at: string | null,
+    by: MaintenanceRequestActor | null,
+    note: string | null = null,
+  ): MaintenanceTimelineEntry[] => (at ? [{ type, at, by, byResident: false, note, photoUrls: [] }] : []);
+
+  return [
+    { type: 'CREATED', at: request.createdAt, by: null, byResident: true, note: null, photoUrls: [] },
+    ...staffStep('STARTED', request.startedAt, request.startedBy),
+    ...staffStep('RESOLVED', request.resolvedAt, request.resolvedBy, request.resolveNote),
+  ];
 }
 
 export function viewStatus(view: RequestView): MaintenanceRequestStatus | undefined {
@@ -75,6 +182,12 @@ export function requestEmptyState(
         description: propertyFiltered
           ? elsewhere
           : 'Resolved requests stay here, with any note you left the tenant.',
+      };
+    case 'CANCELLED':
+      return {
+        icon: 'ban',
+        heading: 'No cancelled requests',
+        description: propertyFiltered ? elsewhere : 'Requests you or the tenant cancel stay here, with the reason.',
       };
     default:
       return {

@@ -20,7 +20,7 @@
   } @else if (resident(); as t) {
     <div class="grid items-start gap-5 min-[1100px]:grid-cols-[340px_minmax(0,1fr)]">
       <div class="flex flex-col gap-5">
-        <aside class="flex flex-col gap-4 rounded-base border border-border bg-background p-4" aria-label="Tenant profile">
+        <aside class="flex flex-col gap-4 rounded-base border border-border bg-background p-4" [attr.aria-label]="kind() === 'owner' ? 'Owner profile' : 'Tenant profile'">
           <div class="flex items-start gap-3">
             @if (t.photoUrl) {
               <img [src]="t.photoUrl" alt="" class="h-16 w-16 shrink-0 rounded-base border border-border object-cover" />
@@ -126,7 +126,7 @@
               (click)="drawerVisible.set(true)"
             >
               <svg pIcon="pencil" [size]="13" aria-hidden="true"></svg>
-              <span>Edit tenant</span>
+              <span>{{ kind() === 'owner' ? 'Edit owner' : 'Edit tenant' }}</span>
             </button>
           }
         </aside>
@@ -171,8 +171,8 @@
               No bills yet. Charges appear here once this resident's lease or ownership has been billed.
             </p>
           } @else {
-            <div class="relative overflow-x-auto rounded-base border border-border">
-              <table class="w-full border-collapse text-left">
+            <div class="relative overflow-x-auto rounded-base border border-border focus-visible:outline-2 focus-visible:outline-ring" tabindex="0" role="region" aria-label="Billing history table">
+              <table class="w-full min-w-[34rem] border-collapse text-left">
                 <thead>
                   <tr class="border-b border-border bg-surface">
                     <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Due date</th>
@@ -208,7 +208,7 @@
         <section class="flex flex-col gap-2" aria-label="Lease history">
           <h2 class="font-heading text-base font-semibold text-heading">Lease history</h2>
           <div class="relative overflow-x-auto rounded-base border border-border">
-              <table class="w-full border-collapse text-left">
+              <table class="w-full min-w-[30rem] border-collapse text-left">
                 <thead>
                   <tr class="border-b border-border bg-surface">
                     <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Unit</th>
@@ -255,7 +255,7 @@
           <section class="flex flex-col gap-2" aria-label="Ownership history">
             <h2 class="font-heading text-base font-semibold text-heading">Ownership history</h2>
             <div class="relative overflow-x-auto rounded-base border border-border">
-              <table class="w-full border-collapse text-left">
+              <table class="w-full min-w-[24rem] border-collapse text-left">
                 <thead>
                   <tr class="border-b border-border bg-surface">
                     <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Unit</th>
@@ -381,6 +381,7 @@
       [visible]="drawerVisible()"
       (visibleChange)="drawerVisible.set($event)"
       [resident]="t"
+      [kind]="kind()"
       (saved)="onSaved()"
     />
   }

@@ -37,6 +37,26 @@ export interface KitAppSource {
 
 export type KitSource = KitDocsSource | KitAppSource;
 
+export type KitEntityType =
+  | 'bill'
+  | 'tenant'
+  | 'unit'
+  | 'property'
+  | 'lease'
+  | 'work_order'
+  | 'payment_submission';
+
+/** A record Kit read for a reply. */
+export interface KitEntity {
+  type: KitEntityType;
+  id: string;
+  label: string;
+  sublabel?: string;
+  status?: string;
+  /** Set on a unit, which opens on its property's page. */
+  propertyId?: string;
+}
+
 export interface KitChatMessage {
   id: string;
   role: 'USER' | 'ASSISTANT';
@@ -46,6 +66,8 @@ export interface KitChatMessage {
    * this list, 1-based. Missing from an API that predates sources.
    */
   sources?: KitSource[];
+  /** The records an assistant reply came from. Missing from an API that predates them. */
+  entities?: KitEntity[];
   createdAt: string;
   document?: KitDocument | null;
 }

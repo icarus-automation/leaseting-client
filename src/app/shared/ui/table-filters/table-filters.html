@@ -1,0 +1,129 @@
+<app-nl-filter-bar
+  [grid]="grid()"
+  [placeholder]="placeholder()"
+  [applied]="state().values()"
+  (searched)="onSearched($event)"
+  (removed)="onRemoved($event)"
+/>
+
+<div class="flex flex-wrap items-center gap-2">
+  <ng-content />
+
+  <label class="sr-only" [attr.for]="idPrefix() + 'q'">{{ searchLabel() }}</label>
+  <div
+    class="field-host flex h-control min-w-0 grow basis-56 items-center gap-2 rounded-base border border-border bg-background px-3 sm:max-w-sm"
+  >
+    <svg pIcon="search" class="shrink-0 text-muted" [size]="13" aria-hidden="true"></svg>
+    <input
+      type="search"
+      class="h-full min-w-0 flex-1 border-none bg-transparent text-sm text-body outline-none placeholder:text-muted"
+      [id]="idPrefix() + 'q'"
+      [attr.maxlength]="textMax"
+      [placeholder]="searchLabel()"
+      [value]="searchText()"
+      (input)="onText('q', $event)"
+      (keydown.enter)="flush()"
+    />
+  </div>
+
+  @if (fields().length > 0) {
+    <button
+      type="button"
+      class="inline-flex h-control shrink-0 items-center gap-2 rounded-base border border-border bg-background px-3 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface aria-expanded:bg-surface motion-reduce:transition-none"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-controls]="expanded() ? idPrefix() + 'panel' : null"
+      (click)="expanded.set(!expanded())"
+    >
+      <svg pIcon="filter" [size]="13" aria-hidden="true"></svg>
+      <span>Filters</span>
+      @if (activeCount() > 0) {
+        <span
+          class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold tabular-nums text-primary-foreground"
+        >
+          {{ activeCount() }}<span class="sr-only"> on</span>
+        </span>
+      }
+    </button>
+  }
+
+  @if (canClear()) {
+    <button
+      type="button"
+      class="rounded-[2px] px-1 text-[12.5px] font-medium text-primary hover:underline"
+      (click)="clear()"
+    >
+      Clear filters
+    </button>
+  }
+</div>
+
+@if (expanded()) {
+  <div
+    class="grid grid-cols-1 gap-3 rounded-base border border-border bg-surface p-3 sm:grid-cols-2 xl:grid-cols-4"
+    role="group"
+    aria-label="Filters"
+    [id]="idPrefix() + 'panel'"
+  >
+    @for (view of fieldViews(); track view.key) {
+      @let id = idPrefix() + view.key;
+      <div class="flex min-w-0 flex-col gap-1">
+        <label class="text-[12.5px] font-medium text-heading" [attr.for]="id">{{ view.label }}</label>
+        @switch (view.kind) {
+          @case ('select') {
+            <p-select
+              [inputId]="id"
+              [options]="view.options"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="view.value"
+              (ngModelChange)="set(view.key, $event)"
+              [filter]="view.options.length > 8"
+              filterBy="label"
+              [showClear]="true"
+              [placeholder]="view.placeholder"
+              styleClass="w-full"
+              appendTo="body"
+            />
+          }
+          @case ('date') {
+            <p-datepicker
+              [inputId]="id"
+              [ngModel]="view.date"
+              (ngModelChange)="setDate(view.key, $event)"
+              [minDate]="view.minDate"
+              [maxDate]="view.maxDate"
+              dateFormat="M d, yy"
+              [showIcon]="true"
+              [showClear]="true"
+              placeholder="Any day"
+              styleClass="w-full"
+              appendTo="body"
+            />
+          }
+          @case ('amount') {
+            <app-peso-input
+              [inputId]="id"
+              placeholder="Any amount"
+              [showClear]="true"
+              [ngModel]="view.value"
+              (ngModelChange)="onType(view.key, $event)"
+            />
+          }
+          @case ('text') {
+            <input
+              pInputText
+              type="text"
+              class="w-full"
+              [id]="id"
+              [attr.maxlength]="textMax"
+              [placeholder]="view.placeholder"
+              [value]="view.value ?? ''"
+              (input)="onText(view.key, $event)"
+              (keydown.enter)="flush()"
+            />
+          }
+        }
+      </div>
+    }
+  </div>
+}

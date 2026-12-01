@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, input, model, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -65,6 +67,8 @@ describe('PaymentSubmissions', () => {
       providers: [
         { provide: AuthService, useValue: { can: () => true } },
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: PaymentSubmissionsService, useValue: api },
         { provide: PendingPaymentSubmissionsService, useValue: pendingSubmissions },
       ],
@@ -95,8 +99,8 @@ describe('PaymentSubmissions', () => {
     vi.clearAllMocks();
   });
 
-  function tab(label: string): HTMLButtonElement {
-    const buttons: HTMLButtonElement[] = [...fixture.nativeElement.querySelectorAll('app-segmented-control button')];
+  function tab(label: string): HTMLElement {
+    const buttons: HTMLElement[] = [...fixture.nativeElement.querySelectorAll('app-segmented-control [role="button"]')];
     const match = buttons.find((button) => button.textContent?.trim() === label);
     if (!match) throw new Error(`${label} tab not rendered`);
     return match;

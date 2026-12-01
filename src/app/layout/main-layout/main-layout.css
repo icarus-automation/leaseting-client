@@ -26,6 +26,12 @@
   scroll-padding-bottom: 5rem;
 }
 
+/* The floating Kit badge (3.25rem, 1.5rem from the bottom) would cover the last
+   row of a page, such as pagination's Next, so the page ends clear of it. */
+.content-area[data-kit-badge] {
+  padding-bottom: 5.5rem;
+}
+
 .content-width {
   width: 100%;
 }

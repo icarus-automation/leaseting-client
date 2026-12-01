@@ -8,7 +8,9 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import type { StaffMaintenanceRequest } from '../../../../core/models/maintenance-request.types';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { MaintenanceRequestsService } from '../../services/maintenance-requests.service';
+import { withLifecycleDefaults } from '../../utils/maintenance-request.util';
 import { RequestPhotos } from '../request-photos/request-photos';
+import { RequestTimeline } from '../request-timeline/request-timeline';
 import { RequestDetailDialog } from './request-detail-dialog';
 
 @Component({
@@ -25,9 +27,13 @@ class FormDialogStub {
   requestClose(): void {
     this.visible.set(false);
   }
+
+  focusFirstField(): void {
+    return undefined;
+  }
 }
 
-@Component({ selector: 'app-request-photos', template: '' })
+@Component({ selector: 'app-request-photos', template: '{{ urls().join() }}' })
 class RequestPhotosStub {
   readonly urls = input<string[]>([]);
   readonly title = input('');
@@ -35,7 +41,7 @@ class RequestPhotosStub {
 
 
 function maintenanceRequest(overrides: Partial<StaffMaintenanceRequest> = {}): StaffMaintenanceRequest {
-  return {
+  return withLifecycleDefaults({
     id: 'req-1',
     title: 'Kitchen sink clogged',
     notes: 'Water drains very slowly since this morning.',
@@ -52,7 +58,7 @@ function maintenanceRequest(overrides: Partial<StaffMaintenanceRequest> = {}): S
     startedBy: null,
     resolvedBy: null,
     ...overrides,
-  };
+  });
 }
 
 function conflict(message: string): HttpErrorResponse {
@@ -63,7 +69,7 @@ function conflict(message: string): HttpErrorResponse {
 }
 
 describe('RequestDetailDialog', () => {
-  const api = { get: vi.fn(), start: vi.fn(), resolve: vi.fn() };
+  const api = { get: vi.fn(), start: vi.fn(), resolve: vi.fn(), cancel: vi.fn(), reopen: vi.fn() };
   let canHandle = true;
   const auth = { can: (code: string) => code === 'maintenance_requests:manage' && canHandle };
   let fixture: ComponentFixture<RequestDetailDialog>;
@@ -83,6 +89,10 @@ describe('RequestDetailDialog', () => {
       .overrideComponent(RequestDetailDialog, {
         remove: { imports: [FormDialog, RequestPhotos] },
         add: { imports: [FormDialogStub, RequestPhotosStub] },
+      })
+      .overrideComponent(RequestTimeline, {
+        remove: { imports: [RequestPhotos] },
+        add: { imports: [RequestPhotosStub] },
       })
       .compileComponents();
 
@@ -183,7 +193,7 @@ describe('RequestDetailDialog', () => {
     button('Resolve')!.click();
     await fixture.whenStable();
 
-    expect(api.resolve).toHaveBeenCalledWith('req-1', 'Cleared the trap under the sink.');
+    expect(api.resolve).toHaveBeenCalledWith('req-1', 'Cleared the trap under the sink.', []);
     expect(component.visible()).toBe(false);
     expect(changed).toBe(1);
     expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Request resolved' }));
@@ -216,7 +226,7 @@ describe('RequestDetailDialog', () => {
     expect(button('Resolve')).toBeUndefined();
   });
 
-  it('offers no step once resolved and shows who did what', async () => {
+  it('offers only Reopen once resolved and shows who did what', async () => {
     await open(
       maintenanceRequest({
         status: 'RESOLVED',
@@ -231,6 +241,8 @@ describe('RequestDetailDialog', () => {
     const text: string = fixture.nativeElement.textContent;
     expect(button('Start')).toBeUndefined();
     expect(button('Resolve')).toBeUndefined();
+    expect(button('Reopen')).toBeTruthy();
+    expect(button('Cancel request')).toBeUndefined();
     expect(text).toContain('Started by Leaseting Admin');
     expect(text).toContain('Resolved by Leaseting Admin');
     expect(text).toContain('Cleared the trap under the sink.');
@@ -265,7 +277,140 @@ describe('RequestDetailDialog', () => {
     await open(maintenanceRequest({ status: 'OPEN' }));
 
     expect(component.action()).toBeNull();
+    expect(button('Cancel request')).toBeUndefined();
     expect(button('Start')).toBeUndefined();
     expect(button('Resolve')).toBeUndefined();
+  });
+
+  function typePanelNote(value: string): void {
+    const field = fixture.nativeElement.querySelector('#request-panel-note') as HTMLTextAreaElement;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+  }
+
+  it('recommends a completion photo on Resolve and sends the ones attached', async () => {
+    await open(maintenanceRequest({ status: 'IN_PROGRESS' }));
+    expect(fixture.nativeElement.textContent).toContain('Recommended: attach a photo of the completed fix.');
+
+    const fix = new File(['a'], 'fix.jpg', { type: 'image/jpeg' });
+    component.resolvePhotos.set([fix]);
+    api.resolve.mockReturnValue(of(maintenanceRequest({ status: 'RESOLVED' })));
+    await fixture.whenStable();
+    expect(component.dirty()).toBe(true);
+
+    button('Resolve')!.click();
+    await fixture.whenStable();
+
+    expect(api.resolve).toHaveBeenCalledWith('req-1', '', [fix]);
+    expect(component.visible()).toBe(false);
+  });
+
+  it('shows before and after photos side by side', async () => {
+    await open(
+      maintenanceRequest({ status: 'RESOLVED', photoUrls: ['/before.jpg'], resolutionPhotoUrls: ['/after.jpg'] }),
+    );
+
+    const headings = [...fixture.nativeElement.querySelectorAll('h3')].map((h: HTMLElement) => h.textContent?.trim());
+    expect(headings).toContain('Before (1)');
+    expect(headings).toContain('After (1)');
+    expect(fixture.nativeElement.textContent).toContain('/after.jpg');
+  });
+
+  it.each(['OPEN', 'IN_PROGRESS'] as const)('cancels a request that is %s, once there is a reason', async (status) => {
+    await open(maintenanceRequest({ status }));
+    button('Cancel request')!.click();
+    await fixture.whenStable();
+    expect(button('Start')).toBeUndefined();
+    expect(button('Resolve')).toBeUndefined();
+
+    typePanelNote('   ');
+    button('Cancel request')!.click();
+    await fixture.whenStable();
+    expect(api.cancel).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Give a reason for cancelling.');
+
+    api.cancel.mockReturnValue(of(maintenanceRequest({ status: 'CANCELLED' })));
+    typePanelNote(' Duplicate request. ');
+    button('Cancel request')!.click();
+    await fixture.whenStable();
+
+    expect(api.cancel).toHaveBeenCalledWith('req-1', 'Duplicate request.');
+    expect(changed).toBe(1);
+    expect(component.visible()).toBe(false);
+    expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Request cancelled' }));
+  });
+
+  it('goes back from the cancel panel without keeping what was typed', async () => {
+    await open(maintenanceRequest());
+    button('Cancel request')!.click();
+    await fixture.whenStable();
+    typePanelNote('Never mind');
+    button('Back')!.click();
+    await fixture.whenStable();
+
+    expect(button('Start')).toBeTruthy();
+    expect(component.panelForm.controls.note.value).toBe('');
+    expect(component.dirty()).toBe(false);
+  });
+
+  it('reopens a resolved request with a required note and optional photos', async () => {
+    await open(maintenanceRequest({ status: 'RESOLVED' }));
+    button('Reopen')!.click();
+    await fixture.whenStable();
+
+    button('Reopen request')!.click();
+    await fixture.whenStable();
+    expect(api.reopen).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Say what still needs fixing.');
+
+    const drip = new File(['a'], 'drip.jpg', { type: 'image/jpeg' });
+    component.reopenPhotos.set([drip]);
+    api.reopen.mockReturnValue(of(maintenanceRequest({ status: 'OPEN', reopenedAt: '2026-09-16T01:00:00.000Z' })));
+    typePanelNote('Still draining slowly.');
+    button('Reopen request')!.click();
+    await fixture.whenStable();
+
+    expect(api.reopen).toHaveBeenCalledWith('req-1', 'Still draining slowly.', [drip]);
+    expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Request reopened' }));
+  });
+
+  it('closes the panel when a conflict shows the request has moved on', async () => {
+    await open(maintenanceRequest());
+    button('Cancel request')!.click();
+    await fixture.whenStable();
+    typePanelNote('Duplicate');
+    api.cancel.mockReturnValue(throwError(() => conflict('This request is already cancelled.')));
+    api.get.mockReturnValue(of(maintenanceRequest({ status: 'CANCELLED', cancelReason: 'Duplicate' })));
+
+    button('Cancel request')!.click();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('This request is already cancelled.');
+    expect(fixture.nativeElement.querySelector('#request-panel-form')).toBeNull();
+    expect(button('Cancel request')).toBeUndefined();
+  });
+
+  it('shows a cancelled request with its reason and no further step', async () => {
+    await open(
+      maintenanceRequest({
+        status: 'CANCELLED',
+        cancelReason: 'Duplicate request.',
+        timeline: [
+          {
+            type: 'CANCELLED',
+            at: '2026-09-15T08:00:00.000Z',
+            by: { id: 'user-1', name: 'Leaseting Admin' },
+            byResident: false,
+            note: 'Duplicate request.',
+            photoUrls: [],
+          },
+        ],
+      }),
+    );
+
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('Cancelled by Leaseting Admin');
+    expect(text).toContain('Duplicate request.');
+    for (const label of ['Start', 'Resolve', 'Reopen', 'Cancel request']) expect(button(label)).toBeUndefined();
   });
 });

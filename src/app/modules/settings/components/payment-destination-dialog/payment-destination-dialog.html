@@ -247,7 +247,7 @@
       type="submit"
       form="payment-destination-form"
       class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
-      [disabled]="saving()"
+      [disabled]="!canSubmit()"
     >
       {{ saving() ? 'Saving…' : isEdit() ? 'Save changes' : 'Add destination' }}
     </button>

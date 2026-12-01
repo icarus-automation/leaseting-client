@@ -67,7 +67,11 @@ import { ConfirmService } from '../confirm/confirm.service';
         <div class="pb-4">
           <ng-content />
         </div>
-        <div class="-mx-[1.125rem] flex shrink-0 items-center justify-end gap-2 border-t border-border px-[1.125rem] pt-4">
+        <!-- Sticky so a tall form on a phone keeps its actions on screen, above field overlays such as a
+             peso clear button (z-2). Sticky offsets start inside
+             the content padding, hence the negative bottom; the bottom padding and matching negative
+             margin keep the resting position unchanged. -->
+        <div class="sticky -bottom-[1.125rem] z-[3] -mx-[1.125rem] -mb-[1.125rem] flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-background px-[1.125rem] pb-[1.125rem] pt-4">
           <ng-content select="[dialog-footer]" />
         </div>
       </div>
@@ -110,7 +114,8 @@ export class FormDialog {
   focusFirstField(): void {
     setTimeout(() => {
       const field = this.content()?.nativeElement.querySelector<HTMLElement>(
-        'input:not([type="hidden"]):not([disabled]), select, textarea, [autofocus]',
+        // A photo picker's file input is hidden and never takes focus.
+        'input:not([type="hidden"]):not([type="file"]):not([disabled]), select, textarea, [autofocus]',
       );
       (field ?? this.headingElement()?.nativeElement)?.focus();
     });

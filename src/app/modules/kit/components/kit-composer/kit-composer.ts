@@ -5,6 +5,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  afterRenderEffect,
   computed,
   inject,
   input,
@@ -100,6 +101,13 @@ export class KitComposer {
   });
 
   constructor() {
+    afterRenderEffect({
+      write: () => {
+        this.draft();
+        this.fitToText(this.field().nativeElement);
+      },
+    });
+
     this.searches
       .pipe(
         debounceTime(SEARCH_DEBOUNCE_MS),
@@ -189,6 +197,12 @@ export class KitComposer {
   syncHighlight(event: Event): void {
     const overlay = this.highlight()?.nativeElement;
     if (overlay) overlay.scrollTop = (event.target as HTMLTextAreaElement).scrollTop;
+  }
+
+  /** Grows the box with its text, up to its max height, then it scrolls. */
+  private fitToText(field: HTMLTextAreaElement): void {
+    field.style.height = 'auto';
+    if (field.scrollHeight > 0) field.style.height = `${field.scrollHeight}px`;
   }
 
   /** Arrow keys, Enter, Tab and Escape belong to the list while it is open. */

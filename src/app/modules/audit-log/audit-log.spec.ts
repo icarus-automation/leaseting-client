@@ -1,4 +1,5 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NEVER, of, throwError } from 'rxjs';
 
@@ -32,6 +33,8 @@ describe('AuditLog', { timeout: 15_000 }, () => {
     await TestBed.configureTestingModule({
       imports: [AuditLog],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: AuditEventsService, useValue: audit },
         { provide: PropertiesService, useValue: properties },
       ],
@@ -122,6 +125,21 @@ describe('AuditLog', { timeout: 15_000 }, () => {
       }),
     );
     expect(text()).toContain('No changes match');
+  });
+
+  it('takes a described search in place of the filters, and drops one chip at a time', async () => {
+    audit.list.mockReturnValue(page([]));
+    await render();
+
+    fixture.componentInstance.setAction('BILL_DELETED');
+    fixture.componentInstance.onSearched({ actor: 'maria', from: '2026-11-23', to: '2026-11-29' });
+    expect(audit.list).toHaveBeenLastCalledWith({ actor: 'maria', from: '2026-11-23', to: '2026-11-29', page: 1, limit: 20 });
+
+    fixture.componentInstance.onRemoved(['from', 'to']);
+    expect(audit.list).toHaveBeenLastCalledWith({ actor: 'maria', page: 1, limit: 20 });
+
+    fixture.componentInstance.setActor('u-1');
+    expect(audit.list).toHaveBeenLastCalledWith({ actorId: 'u-1', page: 1, limit: 20 });
   });
 
   it('narrows the action list to the selected area', async () => {

@@ -9,10 +9,11 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PageMeta } from '../../../../core/models/api.types';
 import type {
+  PaymentSubmissionFilters,
   PaymentSubmissionResponse,
   PaymentSubmissionStatus,
 } from '../../../../core/models/payment-submission.types';
-import { BILL_TYPE_LABELS } from '../../../../core/models/enums';
+import { BILL_TYPE_LABELS, BILL_TYPE_OPTIONS } from '../../../../core/models/enums';
 import { PendingPaymentSubmissionsService } from '../../../../core/payment-submissions/pending-payment-submissions.service';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
@@ -23,6 +24,15 @@ import {
   SegmentedControl,
   type SegmentedOption,
 } from '../../../../shared/ui/segmented-control/segmented-control';
+import { TableFilters } from '../../../../shared/ui/table-filters/table-filters';
+import {
+  type FilterField,
+  amountRangeFields,
+  dateRangeFields,
+  propertyField,
+} from '../../../../shared/ui/table-filters/table-filters.types';
+import { TableFilterState } from '../../../../shared/utils/table-filter-state';
+import { injectPropertyOptions } from '../../../properties/utils/property-options.util';
 import { SubmissionReviewDialog } from '../../components/submission-review-dialog/submission-review-dialog';
 import { PaymentSubmissionsService } from '../../services/payment-submissions.service';
 import { submissionStatusBadge } from '../../utils/submission-status.util';
@@ -42,6 +52,7 @@ type QueueFilter = PaymentSubmissionStatus | 'ALL';
     Skeleton,
     StatusBadge,
     SubmissionReviewDialog,
+    TableFilters,
   ],
   templateUrl: './payment-submissions.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,7 +76,15 @@ export class PaymentSubmissions {
   ];
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly filter = signal<QueueFilter>('PENDING_REVIEW');
+  readonly filters = new TableFilterState({ initial: { status: 'PENDING_REVIEW' }, viewKeys: ['status'] });
+  readonly filter = computed<QueueFilter>(() => (this.filters.values() as PaymentSubmissionFilters).status ?? 'ALL');
+  private readonly propertyOptions = injectPropertyOptions();
+  readonly filterFields = computed<FilterField[]>(() => [
+    ...propertyField(this.propertyOptions()),
+    { kind: 'select', key: 'billType', label: 'Bill type', options: BILL_TYPE_OPTIONS, placeholder: 'Any type' },
+    ...dateRangeFields('Paid', 'paidFrom', 'paidTo'),
+    ...amountRangeFields('Amount', 'amountMin', 'amountMax'),
+  ]);
   readonly reviewVisible = signal(false);
   readonly reviewId = signal<string | null>(null);
   readonly skeletons = Array.from({ length: 6 });
@@ -81,7 +100,7 @@ export class PaymentSubmissions {
   }
 
   onFilterChange(value: QueueFilter): void {
-    this.filter.set(value);
+    this.filters.patch({ status: value === 'ALL' ? null : value });
     this.load(1);
   }
 
@@ -99,13 +118,8 @@ export class PaymentSubmissions {
     this.listSubscription?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    const filter = this.filter();
     this.listSubscription = this.submissionsApi
-      .list({
-        page,
-        limit: 10,
-        status: filter === 'ALL' ? undefined : filter,
-      })
+      .list({ page, limit: 10, ...(this.filters.values() as PaymentSubmissionFilters) })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (pageResult) => {

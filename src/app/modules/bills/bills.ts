@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import type { Subscription } from 'rxjs';
 import { billName } from '../../shared/utils/bill-name.util';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -14,18 +15,25 @@ import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/models/api.types';
 import type { PageMeta } from '../../core/models/api.types';
 import type { BillListFilters, BillListItem, BillsSummary } from '../../core/models/bill.types';
-import type { GridFilters } from '../../core/models/grid-query.types';
 import { BILL_TYPE_LABELS, BILL_TYPE_OPTIONS, BillType } from '../../core/models/enums';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
-import { NlFilterBar } from '../../shared/ui/nl-filter-bar/nl-filter-bar';
 import { Pagination } from '../../shared/ui/pagination/pagination';
 import { SegmentedControl } from '../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { StatusBadge, BadgeTone } from '../../shared/ui/status-badge/status-badge';
+import { TableFilters } from '../../shared/ui/table-filters/table-filters';
+import {
+  type FilterField,
+  amountRangeFields,
+  dateRangeFields,
+  propertyField,
+} from '../../shared/ui/table-filters/table-filters.types';
 import { watchCreateParam } from '../../shared/utils/create-param.util';
 import { showPopupMenu } from '../../shared/utils/popup-menu.util';
+import { type FilterPatch, TableFilterState } from '../../shared/utils/table-filter-state';
+import { injectPropertyOptions } from '../properties/utils/property-options.util';
 import { billSourceOf } from '../../shared/utils/bill-source.util';
 import { BillFormDialog } from './components/bill-form-dialog/bill-form-dialog';
 import { BillingRunDialog, type BillingRunKind } from './components/billing-run-dialog/billing-run-dialog';
@@ -47,12 +55,13 @@ const QUICK_FILTERS: { label: string; value: QuickFilter }[] = [
   { label: 'Paid', value: 'paid' },
 ];
 
-const QUICK_FILTER_PARAMS: Record<QuickFilter, BillListFilters> = {
-  all: {},
-  dueToday: { dueToday: true },
-  overdue: { overdue: true },
-  unpaid: { status: 'UNPAID' },
-  paid: { status: 'PAID' },
+/** The three parameters the tabs own between them. */
+const QUICK_FILTER_PARAMS: Record<QuickFilter, FilterPatch> = {
+  all: { dueToday: null, overdue: null, status: null },
+  dueToday: { dueToday: true, overdue: null, status: null },
+  overdue: { dueToday: null, overdue: true, status: null },
+  unpaid: { dueToday: null, overdue: null, status: 'UNPAID' },
+  paid: { dueToday: null, overdue: null, status: 'PAID' },
 };
 
 const TYPE_OPTIONS: { label: string; value: BillType | null }[] = [
@@ -71,11 +80,11 @@ const TYPE_OPTIONS: { label: string; value: BillType | null }[] = [
     Select,
     PhpCurrencyPipe,
     EmptyState,
-    NlFilterBar,
     Pagination,
     SegmentedControl,
     Skeleton,
     StatusBadge,
+    TableFilters,
     BillFormDialog,
     BillingRunDialog,
     GenerateMenu,
@@ -109,17 +118,37 @@ export class Bills {
   readonly error = signal<string | null>(null);
   readonly summary = signal<BillsSummary | null>(null);
 
-  readonly quickFilter = signal<QuickFilter>('all');
+  readonly filters = new TableFilterState({ viewKeys: ['status', 'overdue', 'dueToday'] });
+  readonly quickFilter = computed<QuickFilter>(() => {
+    const { overdue, dueToday, status } = this.filters.values() as BillListFilters;
+    if (overdue) return 'overdue';
+    if (dueToday) return 'dueToday';
+    if (status === 'UNPAID') return 'unpaid';
+    return status === 'PAID' ? 'paid' : 'all';
+  });
+  readonly typeFilter = computed(() => (this.filters.values() as BillListFilters).type ?? null);
+  private readonly propertyOptions = injectPropertyOptions();
+  readonly filterFields = computed<FilterField[]>(() => [
+    { kind: 'text', key: 'charge', label: 'Charge', placeholder: 'Such as Late fee' },
+    ...propertyField(this.propertyOptions()),
+    ...dateRangeFields('Due', 'dueFrom', 'dueTo'),
+    ...amountRangeFields('Amount', 'amountMin', 'amountMax'),
+    {
+      kind: 'select',
+      key: 'hasReading',
+      label: 'Meter reading',
+      options: [{ label: 'With a reading', value: true }],
+      placeholder: 'Any bill',
+    },
+  ]);
+
   readonly billIdFilter = signal<string | null>(this.route.snapshot.queryParamMap.get('billId'));
-  typeFilter: BillType | null = null;
   readonly leaseIdFilter = signal<string | null>(
     this.route.snapshot.queryParamMap.get('leaseId'),
   );
   readonly residentIdFilter = signal<string | null>(
     this.route.snapshot.queryParamMap.get('residentId'),
   );
-
-  readonly nlFilters = signal<GridFilters>({});
 
   readonly drawerVisible = signal(false);
   readonly paymentDialogVisible = signal(false);
@@ -132,11 +161,11 @@ export class Bills {
   readonly overflowForId = signal<string | null>(null);
   private readonly overflowMenu = viewChild.required<Menu>('overflowMenu');
   private consumedQueryBillId: string | null = null;
+  private listSubscription?: Subscription;
 
   constructor() {
     const status = this.route.snapshot.queryParamMap.get('status');
-    if (status === 'UNPAID') this.quickFilter.set('unpaid');
-    if (status === 'PAID') this.quickFilter.set('paid');
+    if (status === 'UNPAID' || status === 'PAID') this.filters.patch({ status });
 
     this.load(1);
     this.loadSummary();
@@ -157,7 +186,7 @@ export class Bills {
         const wanted: QuickFilter | null =
           status === 'UNPAID' ? 'unpaid' : status === 'PAID' ? 'paid' : null;
         if (wanted && this.quickFilter() !== wanted) {
-          this.quickFilter.set(wanted);
+          this.filters.patch(QUICK_FILTER_PARAMS[wanted]);
           this.load(1);
         }
         const leaseId = params.get('leaseId');
@@ -174,16 +203,15 @@ export class Bills {
   }
 
   load(page: number): void {
+    this.listSubscription?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    this.bills
+    this.listSubscription = this.bills
       .list({
         page,
         limit: 10,
         billId: this.billIdFilter() ?? undefined,
-        ...QUICK_FILTER_PARAMS[this.quickFilter()],
-        type: this.typeFilter ?? undefined,
-        ...(this.nlFilters() as BillListFilters),
+        ...(this.filters.values() as BillListFilters),
         leaseId: this.leaseIdFilter() ?? undefined,
         residentId: this.residentIdFilter() ?? undefined,
       })
@@ -204,17 +232,12 @@ export class Bills {
 
   setQuickFilter(filter: QuickFilter): void {
     if (this.quickFilter() === filter) return;
-    this.quickFilter.set(filter);
-    this.nlFilters.set({});
+    this.filters.patch(QUICK_FILTER_PARAMS[filter]);
     this.load(1);
   }
 
-  onFiltersChange(filters: GridFilters): void {
-    this.nlFilters.set(filters);
-    if (Object.keys(filters).length > 0) {
-      this.quickFilter.set('all');
-      this.typeFilter = null;
-    }
+  setType(type: BillType | null): void {
+    this.filters.patch({ type });
     this.load(1);
   }
 

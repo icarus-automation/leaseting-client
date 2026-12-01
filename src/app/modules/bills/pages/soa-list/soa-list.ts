@@ -4,16 +4,25 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
+import type { Subscription } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PageMeta } from '../../../../core/models/api.types';
-import type { SoaResponse } from '../../../../core/models/soa.types';
+import type { SoaListFilters, SoaResponse } from '../../../../core/models/soa.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { Pagination } from '../../../../shared/ui/pagination/pagination';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge, BadgeTone } from '../../../../shared/ui/status-badge/status-badge';
+import { TableFilters } from '../../../../shared/ui/table-filters/table-filters';
+import {
+  type FilterField,
+  dateRangeFields,
+  propertyField,
+} from '../../../../shared/ui/table-filters/table-filters.types';
+import { TableFilterState } from '../../../../shared/utils/table-filter-state';
+import { injectPropertyOptions } from '../../../properties/utils/property-options.util';
 import { GenerateSoaDialog } from '../../components/generate-soa-dialog/generate-soa-dialog';
 import { SoaLines } from '../../components/soa-lines/soa-lines';
 import { SoaService } from '../../services/soa.service';
@@ -29,6 +38,7 @@ import { SoaService } from '../../services/soa.service';
     Pagination,
     Skeleton,
     StatusBadge,
+    TableFilters,
     GenerateSoaDialog,
     SoaLines,
   ],
@@ -50,6 +60,25 @@ export class SoaList {
   readonly dialogVisible = signal(false);
   readonly skeletons = Array.from({ length: 6 });
 
+  readonly filters = new TableFilterState();
+  private readonly propertyOptions = injectPropertyOptions();
+  readonly filterFields = computed<FilterField[]>(() => [
+    ...propertyField(this.propertyOptions()),
+    {
+      kind: 'select',
+      key: 'smsStatus',
+      label: 'SMS',
+      options: [
+        { label: 'SMS sent', value: 'SENT' },
+        { label: 'SMS failed', value: 'FAILED' },
+        { label: 'No SMS', value: 'NOT_SENT' },
+      ],
+      placeholder: 'Any',
+    },
+    ...dateRangeFields('Statement', 'statementFrom', 'statementTo'),
+  ]);
+  private listSubscription?: Subscription;
+
   readonly smsAvailable = this.auth.features;
   readonly canManage = computed(() => this.auth.can('soa:manage'));
 
@@ -58,10 +87,11 @@ export class SoaList {
   }
 
   load(page: number): void {
+    this.listSubscription?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    this.soa
-      .list({ page, limit: 10 })
+    this.listSubscription = this.soa
+      .list({ page, limit: 10, ...(this.filters.values() as SoaListFilters) })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {

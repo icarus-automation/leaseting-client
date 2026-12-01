@@ -77,7 +77,9 @@ const INLINE_TEMPLATE_TS = new Set([
   'src/app/modules/reports/components/report-card/report-card.ts',
   'src/app/modules/reports/components/parking-scope-filter/parking-scope-filter.ts',
   'src/app/modules/settings/components/settings-page-shell/settings-page-shell.ts',
+  'src/app/modules/work-orders/components/photo-attachments/photo-attachments.ts',
   'src/app/modules/work-orders/components/request-photos/request-photos.ts',
+  'src/app/modules/work-orders/components/request-timeline/request-timeline.ts',
   'src/app/modules/work-orders/components/resolve-request-dialog/resolve-request-dialog.ts',
 ]);
 

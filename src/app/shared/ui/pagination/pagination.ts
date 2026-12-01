@@ -1,11 +1,12 @@
 import { Component, ChangeDetectionStrategy, computed, input, output } from '@angular/core';
 import { PIcon } from '@primeicons/angular/p-icon';
+import { Paginator, type PaginatorState } from 'primeng/paginator';
 
 import type { PageMeta } from '../../../core/models/api.types';
 
 @Component({
   selector: 'app-pagination',
-  imports: [PIcon],
+  imports: [Paginator, PIcon],
   template: `
     @if (meta(); as m) {
       @if (m.total > 0) {
@@ -13,27 +14,27 @@ import type { PageMeta } from '../../../core/models/api.types';
           <p class="text-[13px] text-muted">
             {{ rangeLabel() }}
           </p>
-          <div class="flex items-center gap-1.5">
-            <button
-              type="button"
-              class="inline-flex h-8 items-center gap-1 rounded-base border border-border bg-background px-2.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
-              [disabled]="m.page <= 1"
-              (click)="pageChange.emit(m.page - 1)"
-            >
+          <p-paginator
+            #paginator
+            class="flex-nowrap"
+            [first]="first()"
+            [rows]="m.limit"
+            [totalRecords]="totalRecords()"
+            [showPageLinks]="false"
+            [showFirstLastIcon]="false"
+            [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'Page ' + m.page + ' of ' + m.lastPage"
+            (onPageChange)="onPageChange($event, paginator)"
+          >
+            <ng-template #previouspagelinkicon>
               <svg pIcon="chevron-left" [size]="12" aria-hidden="true"></svg>
               <span>Prev</span>
-            </button>
-            <span class="px-1.5 text-[13px] text-body tabular-nums">Page {{ m.page }} of {{ m.lastPage }}</span>
-            <button
-              type="button"
-              class="inline-flex h-8 items-center gap-1 rounded-base border border-border bg-background px-2.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
-              [disabled]="m.page >= m.lastPage"
-              (click)="pageChange.emit(m.page + 1)"
-            >
+            </ng-template>
+            <ng-template #nextpagelinkicon>
               <span>Next</span>
               <svg pIcon="chevron-right" [size]="12" aria-hidden="true"></svg>
-            </button>
-          </div>
+            </ng-template>
+          </p-paginator>
         </nav>
       }
     }
@@ -42,7 +43,20 @@ import type { PageMeta } from '../../../core/models/api.types';
 })
 export class Pagination {
   readonly meta = input.required<PageMeta | null>();
+  /** The 1-based page the user asked for. */
   readonly pageChange = output<number>();
+
+  /** Paginator counts from 0: the index of the first row on `meta.page`. */
+  protected readonly first = computed(() => {
+    const m = this.meta();
+    return m ? (m.page - 1) * m.limit : 0;
+  });
+
+  /**
+   * A page can sit past the end, e.g. after its last row was removed. Paginator would then jump
+   * back and emit on its own, so the total is stretched to keep that page in range.
+   */
+  protected readonly totalRecords = computed(() => Math.max(this.meta()?.total ?? 0, this.first() + 1));
 
   readonly rangeLabel = computed(() => {
     const m = this.meta();
@@ -51,4 +65,11 @@ export class Pagination {
     const to = Math.min(m.page * m.limit, m.total);
     return `${from}-${to} of ${m.total}`;
   });
+
+  protected onPageChange(event: PaginatorState, paginator: Paginator): void {
+    // Paginator moves itself on click. Put it back so `meta` stays the only source of truth:
+    // a page that is still loading, or failed, must not shift the next Prev or Next.
+    paginator.first = this.first();
+    this.pageChange.emit((event.page ?? 0) + 1);
+  }
 }

@@ -190,6 +190,28 @@ describe('describeAuditEvent', () => {
     expect(AUDIT_AREA_ACTIONS.settings).toContain('PRIVACY_NOTICE_PUBLISHED');
   });
 
+  it('reads each step of a work order, with the reason or note it came with', () => {
+    const target = { type: 'MAINTENANCE_REQUEST' as const, id: 'req-1', label: 'Leaking faucet' };
+    const step = (action: string, after: Record<string, unknown>) =>
+      describeAuditEvent(event({ action, area: 'maintenance', target, after }));
+
+    expect(step('MAINTENANCE_REQUEST_STARTED', { status: 'In progress' })).toBe('Started the work order Leaking faucet');
+    expect(step('MAINTENANCE_REQUEST_RESOLVED', { status: 'Resolved' })).toBe('Resolved the work order Leaking faucet');
+    expect(step('MAINTENANCE_REQUEST_CANCELLED', { status: 'Cancelled', cancelReason: 'Duplicate.' })).toBe(
+      'Cancelled the work order Leaking faucet. Duplicate.',
+    );
+    expect(step('MAINTENANCE_REQUEST_CANCELLED', { status: 'Cancelled' })).toBe('Cancelled the work order Leaking faucet');
+    expect(step('MAINTENANCE_REQUEST_REOPENED', { status: 'Open', reopenNote: 'Still dripping.' })).toBe(
+      'Reopened the work order Leaking faucet. Still dripping.',
+    );
+    expect(AUDIT_AREA_ACTIONS.maintenance).toHaveLength(4);
+    expect(auditFieldChanges({ status: 'In progress' }, { status: 'Resolved', resolveNote: 'New washer.', photos: 2 })).toEqual([
+      { key: 'status', label: 'Status', kind: 'changed', before: 'In progress', after: 'Resolved' },
+      { key: 'resolveNote', label: 'Note to tenant', kind: 'added', value: 'New washer.' },
+      { key: 'photos', label: 'Photos', kind: 'added', value: '2' },
+    ]);
+  });
+
   it('falls back to a readable label for an action this client does not know', () => {
     expect(describeAuditEvent(event({ action: 'MEMBER_PROPERTIES_LIMITED' }))).toBe(
       'Member properties limited: Ana Cruz',

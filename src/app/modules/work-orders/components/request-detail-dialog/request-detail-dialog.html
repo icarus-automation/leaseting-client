@@ -4,7 +4,7 @@
   (visibleChange)="visible.set($event)"
   [heading]="current()?.title ?? 'Maintenance request'"
   [subheading]="unitLabel()"
-  [dirty]="action() === 'resolve' && resolveFormErrors.dirty()"
+  [dirty]="dirty()"
   width="40rem"
 >
   @if (current(); as request) {
@@ -38,70 +38,115 @@
         <p class="whitespace-pre-line break-words text-[13.5px] leading-relaxed text-body">{{ request.notes }}</p>
       </section>
 
-      @if (request.photoUrls.length > 0) {
-        <section class="flex flex-col gap-1.5">
-          <h3 class="text-[11.5px] font-medium uppercase tracking-wide text-muted">
-            Photos ({{ request.photoUrls.length }})
-          </h3>
-          <app-request-photos [urls]="request.photoUrls" [title]="request.title" />
-        </section>
+      @if (request.photoUrls.length > 0 || request.resolutionPhotoUrls.length > 0) {
+        <div
+          class="grid gap-4"
+          [class.sm:grid-cols-2]="request.photoUrls.length > 0 && request.resolutionPhotoUrls.length > 0"
+        >
+          @if (request.photoUrls.length > 0) {
+            <section class="flex min-w-0 flex-col gap-1.5">
+              <h3 class="text-[11.5px] font-medium uppercase tracking-wide text-muted">
+                Before ({{ request.photoUrls.length }})
+              </h3>
+              <app-request-photos [urls]="request.photoUrls" [title]="request.title + ', before'" />
+            </section>
+          }
+          @if (request.resolutionPhotoUrls.length > 0) {
+            <section class="flex min-w-0 flex-col gap-1.5">
+              <h3 class="text-[11.5px] font-medium uppercase tracking-wide text-muted">
+                {{ afterHeading() }} ({{ request.resolutionPhotoUrls.length }})
+              </h3>
+              <app-request-photos [urls]="request.resolutionPhotoUrls" [title]="request.title + ', after'" />
+            </section>
+          }
+        </div>
       }
 
-      @if (request.startedAt || request.resolvedAt) {
+      @if (hasActivity()) {
         <section class="flex flex-col gap-1.5">
           <h3 class="text-[11.5px] font-medium uppercase tracking-wide text-muted">Activity</h3>
-          <ul class="flex flex-col gap-1 text-[13px] text-body">
-            @if (request.startedAt) {
-              <li>
-                Started by {{ request.startedBy?.name ?? 'staff' }}
-                <span class="tabular-nums text-muted">· {{ request.startedAt | date: 'MMM d, y, h:mm a' }}</span>
-              </li>
-            }
-            @if (request.resolvedAt) {
-              <li>
-                Resolved by {{ request.resolvedBy?.name ?? 'staff' }}
-                <span class="tabular-nums text-muted">· {{ request.resolvedAt | date: 'MMM d, y, h:mm a' }}</span>
-              </li>
-            }
-          </ul>
-          @if (request.resolveNote) {
-            <p class="whitespace-pre-line break-words rounded-base bg-surface px-3 py-2 text-[12.5px] leading-relaxed text-body">
-              <span class="font-medium text-heading">Note to tenant:</span> {{ request.resolveNote }}
-            </p>
-          }
+          <app-request-timeline [request]="request" />
         </section>
       }
 
-      @switch (action()) {
-        @case ('start') {
-          <p class="text-[12.5px] text-muted">Start it once someone is on it. The tenant sees it as In progress.</p>
-        }
-        @case ('resolve') {
-          <form
-            id="resolve-request-form"
-            class="flex flex-col gap-1.5"
-            [formGroup]="resolveForm"
-            (ngSubmit)="resolve()"
-            novalidate
-          >
-            <label class="text-[13px] font-medium text-heading" for="resolve-note">
-              Note for the tenant <span class="font-normal text-muted">(optional)</span>
-            </label>
+      @if (panelCopy(); as copy) {
+        <form
+          id="request-panel-form"
+          class="flex flex-col gap-3 border-t border-border pt-4"
+          [formGroup]="panelForm"
+          (ngSubmit)="submitPanel()"
+          novalidate
+        >
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[13px] font-medium text-heading" for="request-panel-note">{{ copy.label }}</label>
+            @let noteError = panelError();
             <textarea
-              id="resolve-note"
+              id="request-panel-note"
               rows="3"
-              formControlName="resolveNote"
+              formControlName="note"
+              aria-required="true"
               [attr.maxlength]="noteMax"
-              aria-describedby="resolve-note-hint resolve-note-error"
+              [attr.aria-invalid]="!!noteError"
+              aria-describedby="request-panel-hint request-panel-error"
               class="rounded-base border border-border bg-background px-3 py-2 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
             ></textarea>
-            <p id="resolve-note-hint" class="text-[12px] text-muted">
-              The tenant sees this in Residence Care. {{ remainingNoteCharacters() }} characters left.
+            <p id="request-panel-hint" class="text-[12px] text-muted">
+              The tenant sees this in Residence Care. {{ remainingPanelCharacters() }} characters left.
             </p>
-            @if (resolveFormErrors.fieldError('resolveNote', { maxlength: noteTooLong }); as message) {
-              <p id="resolve-note-error" class="text-[12.5px] text-destructive">{{ message }}</p>
+            @if (noteError) {
+              <p id="request-panel-error" class="text-[12.5px] text-destructive">{{ noteError }}</p>
             }
-          </form>
+          </div>
+          @if (panel() === 'reopen') {
+            <app-photo-attachments
+              label="Photos"
+              hint="Show what is still wrong."
+              [disabled]="busy()"
+              [(files)]="reopenPhotos"
+            />
+          }
+        </form>
+      } @else {
+        @switch (action()) {
+          @case ('start') {
+            <p class="text-[12.5px] text-muted">Start it once someone is on it. The tenant sees it as In progress.</p>
+          }
+          @case ('resolve') {
+            <form
+              id="resolve-request-form"
+              class="flex flex-col gap-3"
+              [formGroup]="resolveForm"
+              (ngSubmit)="resolve()"
+              novalidate
+            >
+              <app-photo-attachments
+                label="Completion photos"
+                hint="Recommended: attach a photo of the completed fix."
+                [recommended]="true"
+                [disabled]="busy()"
+                [(files)]="resolvePhotos"
+              />
+              <div class="flex flex-col gap-1.5">
+                <label class="text-[13px] font-medium text-heading" for="resolve-note">
+                  Note for the tenant <span class="font-normal text-muted">(optional)</span>
+                </label>
+                <textarea
+                  id="resolve-note"
+                  rows="3"
+                  formControlName="resolveNote"
+                  [attr.maxlength]="noteMax"
+                  aria-describedby="resolve-note-hint resolve-note-error"
+                  class="rounded-base border border-border bg-background px-3 py-2 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
+                ></textarea>
+                <p id="resolve-note-hint" class="text-[12px] text-muted">
+                  The tenant sees this in Residence Care. {{ remainingNoteCharacters() }} characters left.
+                </p>
+                @if (resolveFormErrors.fieldError('resolveNote', { maxlength: noteTooLong }); as message) {
+                  <p id="resolve-note-error" class="text-[12.5px] text-destructive">{{ message }}</p>
+                }
+              </div>
+            </form>
+          }
         }
       }
 
@@ -112,33 +157,38 @@
   }
 
   <ng-container dialog-footer>
-    <button
-      type="button"
-      class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
-      (click)="dialog.requestClose()"
-    >
-      Close
-    </button>
-    @switch (action()) {
-      @case ('start') {
-        <button
-          type="button"
-          class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
-          [disabled]="busy()"
-          (click)="start()"
-        >
-          {{ busy() ? 'Starting…' : 'Start' }}
+    @if (panel(); as open) {
+      <button type="button" class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" [disabled]="busy()" (click)="closePanel()">Back</button>
+      @if (open === 'cancel') {
+        <button type="submit" form="request-panel-form" class="inline-flex h-9 items-center rounded-base border-none bg-destructive px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" [disabled]="busy()">
+          {{ busy() ? 'Cancelling…' : 'Cancel request' }}
+        </button>
+      } @else {
+        <button type="submit" form="request-panel-form" class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" [disabled]="busy()">
+          {{ busy() ? 'Reopening…' : 'Reopen request' }}
         </button>
       }
-      @case ('resolve') {
-        <button
-          type="submit"
-          form="resolve-request-form"
-          class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
-          [disabled]="busy()"
-        >
-          {{ busy() ? 'Resolving…' : 'Resolve' }}
+    } @else {
+      @if (canCancel()) {
+        <button type="button" class="mr-auto inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-destructive transition-colors duration-150 ease-out hover:bg-muted-destructive disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" [disabled]="busy()" (click)="showPanel('cancel')">
+          Cancel request
         </button>
+      }
+      <button type="button" class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" (click)="dialog.requestClose()">Close</button>
+      @if (canReopen()) {
+        <button type="button" class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" (click)="showPanel('reopen')">Reopen</button>
+      }
+      @switch (action()) {
+        @case ('start') {
+          <button type="button" class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" [disabled]="busy()" (click)="start()">
+            {{ busy() ? 'Starting…' : 'Start' }}
+          </button>
+        }
+        @case ('resolve') {
+          <button type="submit" form="resolve-request-form" class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" [disabled]="busy()">
+            {{ busy() ? 'Resolving…' : 'Resolve' }}
+          </button>
+        }
       }
     }
   </ng-container>

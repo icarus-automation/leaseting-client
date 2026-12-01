@@ -68,6 +68,10 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   PROPERTY_TYPE_ARCHIVED: 'Property type archived',
   PRIVACY_NOTICE_PUBLISHED: 'Privacy notice published',
   PRIVACY_CONSENT_RECORDED: 'Privacy consent recorded',
+  MAINTENANCE_REQUEST_STARTED: 'Work order started',
+  MAINTENANCE_REQUEST_RESOLVED: 'Work order resolved',
+  MAINTENANCE_REQUEST_CANCELLED: 'Work order cancelled',
+  MAINTENANCE_REQUEST_REOPENED: 'Work order reopened',
 };
 
 export const AUDIT_AREAS: readonly AuditArea[] = [
@@ -81,6 +85,7 @@ export const AUDIT_AREAS: readonly AuditArea[] = [
   'payments',
   'properties',
   'units',
+  'maintenance',
   'settings',
 ];
 
@@ -95,6 +100,7 @@ export const AUDIT_AREA_LABELS: Record<AuditArea, string> = {
   payments: 'Payments',
   properties: 'Properties',
   units: 'Units',
+  maintenance: 'Work orders',
   settings: 'Settings',
 };
 
@@ -152,6 +158,12 @@ export const AUDIT_AREA_ACTIONS: Record<AuditArea, readonly AuditAction[]> = {
   ],
   properties: ['PROPERTY_CREATED', 'PROPERTY_EDITED', 'PROPERTY_ARCHIVED'],
   units: ['UNIT_CREATED', 'UNIT_EDITED', 'UNIT_ARCHIVED'],
+  maintenance: [
+    'MAINTENANCE_REQUEST_STARTED',
+    'MAINTENANCE_REQUEST_RESOLVED',
+    'MAINTENANCE_REQUEST_CANCELLED',
+    'MAINTENANCE_REQUEST_REOPENED',
+  ],
   settings: [
     'ORGANIZATION_UPDATED',
     'PAYMENT_DESTINATION_CREATED',
@@ -311,6 +323,18 @@ export function describeAuditEvent(event: AuditEvent): string {
         ? `${target} agreed to ${notice} in Residence Care`
         : `Recorded ${target}'s signed consent to ${notice}`;
     }
+    case 'MAINTENANCE_REQUEST_STARTED':
+      return `Started the work order ${target}`;
+    case 'MAINTENANCE_REQUEST_RESOLVED':
+      return `Resolved the work order ${target}`;
+    case 'MAINTENANCE_REQUEST_CANCELLED': {
+      const reason = text(after, 'cancelReason');
+      return reason ? `Cancelled the work order ${target}. ${reason}` : `Cancelled the work order ${target}`;
+    }
+    case 'MAINTENANCE_REQUEST_REOPENED': {
+      const note = text(after, 'reopenNote');
+      return note ? `Reopened the work order ${target}. ${note}` : `Reopened the work order ${target}`;
+    }
     default:
       return `${auditActionLabel(event.action)}: ${target}`;
   }
@@ -324,6 +348,9 @@ const FIELD_LABELS: Record<string, string> = {
   amount: 'Amount',
   role: 'Role',
   roleName: 'Role name',
+  resolveNote: 'Note to tenant',
+  cancelReason: 'Reason',
+  reopenNote: 'Still not fixed',
 };
 
 const UUID_VALUE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

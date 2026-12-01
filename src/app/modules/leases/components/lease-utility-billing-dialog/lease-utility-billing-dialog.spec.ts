@@ -87,7 +87,10 @@ describe('LeaseUtilityBillingDialog', () => {
     const submitted = vi.fn((event: Event) => event.defaultPrevented);
     document.body.querySelector('#lease-utility-billing-form')!.addEventListener('submit', submitted);
 
+    expect(save.disabled).toBe(true);
     checkbox.click();
+    fixture.detectChanges();
+    expect(save.disabled).toBe(false);
     save.click();
 
     expect(leasesApi.update).toHaveBeenCalledWith('lease-1', { billsElectricity: true, billsWater: true });

@@ -122,14 +122,16 @@ describe('UtilityRun readings table', () => {
     expect(component.rateForm.controls.whtPct.value).toBe(0);
   });
 
-  it('applies taxes to the whole charge unless the landlord picks the admin fee only, and sends the choice', () => {
+  it('applies taxes to the whole charge unless the landlord picks the admin fee only, and sends the choice', async () => {
     component.showTaxes.set(true);
     component.setRateMode('direct');
     component.rateForm.patchValue({ ratePerUnit: 10, adminFeePct: 10, vatPct: 12, whtPct: 2 });
     component.updateRow(2, { present: 2100 });
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
 
-    const basisButtons = Array.from(host().querySelectorAll<HTMLButtonElement>('[aria-label="Apply taxes to"] button'));
+    const basisButtons = Array.from(host().querySelectorAll<HTMLElement>('[aria-label="Apply taxes to"] [role="button"]'));
     expect(basisButtons.map((button) => [button.textContent!.trim(), button.getAttribute('aria-pressed')])).toEqual([
       ['Whole charge', 'true'],
       ['Admin fee only', 'false'],

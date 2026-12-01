@@ -24,7 +24,7 @@ import { isPastDue, ordinal } from '../../../../shared/utils/date.util';
 import { isLeaseActive, leaseStatus } from '../../../../shared/utils/lease-status.util';
 import { ResidentAppAccountNotice } from '../../components/resident-app-account-notice/resident-app-account-notice';
 import { ResidentConsentPanel } from '../../components/resident-consent-panel/resident-consent-panel';
-import { ResidentFormDialog } from '../../components/resident-form-dialog/resident-form-dialog';
+import { ResidentFormDialog, type ResidentKind } from '../../components/resident-form-dialog/resident-form-dialog';
 import { ResidentRiskPanel } from '../../components/resident-risk-panel/resident-risk-panel';
 import { ResidentsService } from '../../services/residents.service';
 import { documentFileError } from '../../utils/document-file-error';
@@ -105,6 +105,9 @@ export class ResidentDetailPage {
     return resident?.ownerships.find((ownership) => ownership.endDate === null) ?? null;
   });
 
+  /** A resident who only owns a unit is an owner; anyone else is a tenant. */
+  readonly kind = computed<ResidentKind>(() => (!this.activeLease() && this.currentOwnership() ? 'owner' : 'tenant'));
+
   readonly billingHistory = computed<BillingHistoryRow[]>(() => {
     const resident = this.resident();
     if (!resident) return [];
@@ -155,7 +158,7 @@ export class ResidentDetailPage {
   }
 
   onSaved(): void {
-    this.toast.add({ severity: 'success', summary: 'Tenant updated' });
+    this.toast.add({ severity: 'success', summary: this.kind() === 'owner' ? 'Owner updated' : 'Tenant updated' });
     this.reload();
   }
 

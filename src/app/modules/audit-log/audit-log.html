@@ -6,6 +6,14 @@
     </p>
   </header>
 
+  <app-nl-filter-bar
+    grid="audit-events"
+    placeholder="Try: what did Maria change last week"
+    [applied]="applied()"
+    (searched)="onSearched($event)"
+    (removed)="onRemoved($event)"
+  />
+
   <div class="grid grid-cols-1 gap-2 min-[720px]:grid-cols-2 min-[1100px]:grid-cols-3">
     <div class="flex w-full flex-col gap-1">
       <label class="text-[12.5px] font-medium text-heading" for="audit-area">Area</label>
@@ -124,7 +132,7 @@
     </div>
   </div>
 
-  @if (isFiltered()) {
+  @if (canClear()) {
     <div class="-mt-1 flex justify-end">
       <button
         type="button"

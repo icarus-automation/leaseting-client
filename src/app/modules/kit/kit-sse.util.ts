@@ -1,4 +1,5 @@
 import type { KitChatMessage, KitDocument } from './kit-chat.types';
+import { readEntities } from './kit-entity.util';
 import { readSources } from './kit-sources.util';
 import type { KitSseFrame, KitStreamEvent } from './kit-stream.types';
 
@@ -132,6 +133,8 @@ function readMessage(value: unknown): KitChatMessage | null {
   if (document) read.document = document;
   const sources = readSources(message['sources']);
   if (sources.length > 0) read.sources = sources;
+  const entities = readEntities(message['entities']);
+  if (entities.length > 0) read.entities = entities;
   return read;
 }
 

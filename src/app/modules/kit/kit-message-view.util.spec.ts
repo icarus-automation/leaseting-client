@@ -23,6 +23,13 @@ describe('toMessageView', () => {
     expect(block.spans.at(-1)?.cite).toEqual([{ kind: 'docs', ...old }]);
   });
 
+  it('draws a reply’s records as chips, and none on a reply saved before they existed', () => {
+    const entity = { type: 'tenant' as const, id: 't-1', label: 'Mark Bello', sublabel: 'Unit 105' };
+    expect(toMessageView({ ...REPLY, entities: [entity] }).chips.map((chip) => chip.label)).toEqual(['Mark Bello']);
+    expect(toMessageView({ ...REPLY, entities: [] }).chips).toEqual([]);
+    expect(toMessageView(REPLY).chips).toEqual([]);
+  });
+
   it('reads a reply from an API with no sources as plain text, never as a bracket', () => {
     const [block] = toMessageView(REPLY).blocks;
     if (block.kind !== 'paragraph') throw new Error('expected paragraph');

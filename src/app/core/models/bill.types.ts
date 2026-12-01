@@ -148,7 +148,10 @@ export interface BillListFilters {
   overdue?: boolean;
   hasReading?: boolean;
   propertyId?: string;
+  /** Words in the tenant's name, the bill's label or its notes. */
   q?: string;
+  /** Words in the bill's label only, e.g. "Late fee". */
+  charge?: string;
   dueFrom?: string;
   dueTo?: string;
   amountMin?: number;

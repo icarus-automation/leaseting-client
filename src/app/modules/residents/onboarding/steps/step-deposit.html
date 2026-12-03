@@ -160,7 +160,7 @@
       class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
       [disabled]="busy()"
     >
-      <span>{{ busy() ? 'Saving…' : 'Next: Contract' }}</span>
+      <span>{{ busy() ? 'Saving…' : 'Next: Late fees' }}</span>
       @if (!busy()) {
         <svg pIcon="arrow-right" [size]="12" aria-hidden="true"></svg>
       }

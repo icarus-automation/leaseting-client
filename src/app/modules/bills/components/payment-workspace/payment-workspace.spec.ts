@@ -4,6 +4,7 @@ import { MessageService } from 'primeng/api';
 import { NEVER, of, throwError } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
+import { KitService } from '../../../../core/kit/kit.service';
 import type { BillListItem, PaymentResponse } from '../../../../core/models/bill.types';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { parseApiDate } from '../../../../shared/utils/date.util';
@@ -52,6 +53,7 @@ function pendingProofRefusal(): HttpErrorResponse {
 describe('PaymentWorkspace', () => {
   const bills = { get: vi.fn(), recordPayment: vi.fn(), voidPayment: vi.fn() };
   const confirm = { danger: vi.fn(), proceed: vi.fn() };
+  const kit = { celebrate: vi.fn(), load: vi.fn() };
   let fixture: ComponentFixture<PaymentWorkspace>;
   let workspace: PaymentWorkspace;
 
@@ -59,6 +61,8 @@ describe('PaymentWorkspace', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     bills.get.mockReturnValue(of({ ...BILL, payments: [] }));
     bills.recordPayment.mockReturnValue(of({ id: 'pay-1' } as PaymentResponse));
+    kit.celebrate.mockClear();
+    kit.load.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [PaymentWorkspace],
@@ -68,6 +72,7 @@ describe('PaymentWorkspace', () => {
         { provide: AuthService, useValue: { can: () => true } },
         { provide: PaymentDestinationsService, useValue: { list: () => of([]) } },
         { provide: BillsService, useValue: bills },
+        { provide: KitService, useValue: kit },
       ],
     }).compileComponents();
 
@@ -231,6 +236,33 @@ describe('PaymentWorkspace', () => {
 
       expect(bills.recordPayment.mock.calls[1][1]).toEqual(bills.recordPayment.mock.calls[0][1]);
       expect(keyOf(1)).not.toBe(keyOf(0));
+    });
+  });
+
+  describe('Kit', () => {
+    it('celebrates a recorded payment, then checks how things stand', () => {
+      submit();
+
+      expect(kit.celebrate).toHaveBeenCalledTimes(1);
+      expect(kit.load).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not celebrate a payment the API refused', () => {
+      bills.recordPayment.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 400 })));
+      submit();
+
+      expect(kit.celebrate).not.toHaveBeenCalled();
+      expect(kit.load).not.toHaveBeenCalled();
+    });
+
+    it('checks again after a void, without celebrating it', () => {
+      bills.voidPayment.mockReturnValue(of(undefined));
+      workspace.voidTarget.set({ id: 'pay-1' } as PaymentResponse);
+      workspace.onVoidConfirmed('Entered twice');
+
+      expect(bills.voidPayment).toHaveBeenCalledWith('pay-1', 'Entered twice');
+      expect(kit.load).toHaveBeenCalledTimes(1);
+      expect(kit.celebrate).not.toHaveBeenCalled();
     });
   });
 });

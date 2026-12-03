@@ -1,0 +1,159 @@
+<div class="flex flex-col gap-5">
+  <app-report-header
+    title="Deposits Held"
+    description="Refundable deposits still held for tenants, per lease. A liability, so it is never counted as revenue."
+    [caption]="caption()"
+  >
+    <button
+      type="button"
+      class="inline-flex h-9 items-center gap-2 rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      [disabled]="loading() || isEmpty()"
+      (click)="exportCsv()"
+    >
+      <svg pIcon="download" [size]="14" aria-hidden="true"></svg>
+      <span>Export CSV</span>
+    </button>
+    <button
+      type="button"
+      class="inline-flex h-9 items-center gap-2 rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      [disabled]="loading() || isEmpty()"
+      (click)="print()"
+    >
+      <svg pIcon="print" [size]="14" aria-hidden="true"></svg>
+      <span>Print</span>
+    </button>
+  </app-report-header>
+
+  <section
+    class="grid gap-4 rounded-base border border-border bg-background p-4 print:hidden min-[1100px]:grid-cols-4"
+    aria-label="Report filters"
+  >
+    <app-as-of-filter idPrefix="deposits-held" [value]="asOf()" (valueChange)="onAsOfChange($event)" />
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-[13px] font-medium text-heading" for="deposits-held-property">Property</label>
+      <p-select
+        inputId="deposits-held-property"
+        [options]="propertyOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="propertyId()"
+        (ngModelChange)="propertyId.set($event); load()"
+        styleClass="w-full"
+        appendTo="body"
+      />
+    </div>
+  </section>
+
+  @if (loading()) {
+    <div class="overflow-hidden rounded-base border border-border">
+      @for (row of skeletons; track $index) {
+        <app-skeleton variant="row" />
+      }
+    </div>
+  } @else if (error(); as message) {
+    <div
+      class="flex items-center gap-2 rounded-base border border-[color-mix(in_oklab,var(--destructive)_28%,transparent)] bg-muted-destructive px-3 py-2.5 text-[13px] text-body"
+      role="alert"
+    >
+      <svg pIcon="exclamation-circle" class="shrink-0 text-destructive" [size]="16" aria-hidden="true"></svg>
+      <span>{{ message }}</span>
+      <button type="button" class="ml-auto text-[13px] font-medium text-primary hover:underline" (click)="load()">
+        Retry
+      </button>
+    </div>
+  } @else if (report(); as data) {
+    @if (isEmpty()) {
+      <div class="flex flex-col items-center gap-3 rounded-base border border-dashed border-border bg-background px-6 py-12 text-center">
+        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-muted">
+          <svg pIcon="lock" [size]="18" aria-hidden="true"></svg>
+        </div>
+        <div class="flex flex-col gap-1">
+          <h2 class="font-heading text-[15px] font-semibold text-heading">No deposits held</h2>
+          <p class="max-w-[46ch] text-[13px] leading-relaxed text-muted">
+            Nothing was held on {{ asOfText() }}. A deposit appears here once its payment is confirmed.
+          </p>
+        </div>
+      </div>
+    } @else {
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="flex flex-col gap-0.5 rounded-base border border-border bg-background px-4 py-3">
+          <span class="text-[12.5px] font-medium text-muted">Held for tenants</span>
+          <span class="font-heading text-xl font-semibold tabular-nums text-heading">{{ data.totals.balance | phpCurrency }}</span>
+          <span class="text-[12px] tabular-nums text-muted">
+            {{ data.totals.leaseCount }} lease{{ data.totals.leaseCount === 1 ? '' : 's' }}
+          </span>
+        </div>
+        <div class="flex flex-col gap-0.5 rounded-base border border-border bg-background px-4 py-3">
+          <span class="text-[12.5px] font-medium text-muted">On leases that ended</span>
+          <span class="font-heading text-xl font-semibold tabular-nums" [class]="endedBalance() > 0 ? 'text-warning' : 'text-heading'">
+            {{ endedBalance() | phpCurrency }}
+          </span>
+          <span class="text-[12px] text-muted">Refund or apply these</span>
+        </div>
+        <div class="flex flex-col gap-0.5 rounded-base border border-border bg-background px-4 py-3">
+          <span class="text-[12.5px] font-medium text-muted">Refunded and applied</span>
+          <span class="font-heading text-xl font-semibold tabular-nums text-heading">
+            {{ +data.totals.refunded + +data.totals.applied | phpCurrency }}
+          </span>
+          <span class="text-[12px] text-muted">On the leases listed</span>
+        </div>
+      </div>
+
+      <div class="relative overflow-x-auto rounded-base border border-border print:overflow-visible print:rounded-none">
+        <table class="w-full min-w-[44rem] border-collapse text-left print:min-w-0">
+          <caption class="sr-only">Deposits held per lease as of {{ data.asOf }}.</caption>
+          <thead>
+            <tr class="border-b border-border bg-surface">
+              <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Tenant</th>
+              <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Lease</th>
+              <th scope="col" class="px-4 py-2.5 text-right text-[12.5px] font-medium text-muted">Received</th>
+              <th scope="col" class="px-4 py-2.5 text-right text-[12.5px] font-medium text-muted">Refunded</th>
+              <th scope="col" class="px-4 py-2.5 text-right text-[12.5px] font-medium text-muted">Applied</th>
+              <th scope="col" class="px-4 py-2.5 text-right text-[12.5px] font-medium text-muted">Held</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of data.rows; track row.leaseId) {
+              <tr class="border-b border-border transition-colors duration-150 ease-out last:border-b-0 hover:bg-surface motion-reduce:transition-none">
+                <th scope="row" class="px-4 py-2.5 text-left font-normal">
+                  <a
+                    [routerLink]="['/residents', row.residentId]"
+                    class="rounded-[2px] text-[13.5px] font-medium text-body transition-colors duration-150 ease-out hover:text-primary hover:underline motion-reduce:transition-none"
+                  >{{ row.residentName }}</a>
+                  <span class="block text-[12px] text-muted">Last activity {{ row.lastActivityOn | date: 'MMM d, y' }}</span>
+                </th>
+                <td class="px-4 py-2.5 text-[13px]">
+                  <a
+                    [routerLink]="['/leases', row.leaseId]"
+                    class="rounded-[2px] text-body hover:text-primary hover:underline"
+                  >{{ row.propertyName }} · Unit {{ row.unitNo }}</a>
+                  <span class="mt-0.5 block">
+                    <app-status-badge [tone]="statusTone(row.leaseStatus)" [label]="statusLabels[row.leaseStatus]" />
+                  </span>
+                </td>
+                <td class="whitespace-nowrap px-4 py-2.5 text-right text-[13px] tabular-nums text-body">{{ row.held | phpCurrency }}</td>
+                <td class="whitespace-nowrap px-4 py-2.5 text-right text-[13px] tabular-nums text-muted">{{ +row.refunded > 0 ? (row.refunded | phpCurrency) : '-' }}</td>
+                <td class="whitespace-nowrap px-4 py-2.5 text-right text-[13px] tabular-nums text-muted">{{ +row.applied > 0 ? (row.applied | phpCurrency) : '-' }}</td>
+                <td class="whitespace-nowrap px-4 py-2.5 text-right text-[13px] font-semibold tabular-nums text-heading">{{ row.balance | phpCurrency }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-border-strong bg-surface">
+              <th scope="row" colspan="2" class="px-4 py-3 text-left text-[13.5px] font-semibold text-heading">All leases</th>
+              <td class="whitespace-nowrap px-4 py-3 text-right text-[13.5px] font-semibold tabular-nums text-heading">{{ data.totals.held | phpCurrency }}</td>
+              <td class="whitespace-nowrap px-4 py-3 text-right text-[13.5px] font-semibold tabular-nums text-heading">{{ data.totals.refunded | phpCurrency }}</td>
+              <td class="whitespace-nowrap px-4 py-3 text-right text-[13.5px] font-semibold tabular-nums text-heading">{{ data.totals.applied | phpCurrency }}</td>
+              <td class="whitespace-nowrap px-4 py-3 text-right text-[13.5px] font-semibold tabular-nums text-heading">{{ data.totals.balance | phpCurrency }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <p class="text-[12.5px] leading-relaxed text-muted print:hidden">
+        Figures are as of {{ asOfText() }}. Received counts confirmed deposit payments; a voided payment comes off. Unpaid deposit bills are in AR Aging until they are paid.
+      </p>
+    }
+  }
+</div>

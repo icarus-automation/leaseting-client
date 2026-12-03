@@ -44,6 +44,9 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   BILL_EDITED: 'Bill edited',
   BILL_DELETED: 'Bill deleted',
   PAYMENT_RECORDED: 'Payment recorded',
+  DEPOSIT_REFUNDED: 'Deposit refunded',
+  DEPOSIT_APPLIED: 'Deposit applied',
+  LEASE_LATE_FEES_CHANGED: 'Late fees changed',
   PAYMENT_VOIDED: 'Payment voided',
   PAYMENT_SUBMISSION_APPROVED: 'Payment submission approved',
   PAYMENT_SUBMISSION_REJECTED: 'Payment submission rejected',
@@ -147,7 +150,7 @@ export const AUDIT_AREA_ACTIONS: Record<AuditArea, readonly AuditAction[]> = {
     'RESIDENT_DOCUMENT_DOWNLOADED',
     'RESIDENT_DOCUMENT_DELETED',
   ],
-  leases: ['LEASE_CREATED', 'LEASE_EDITED', 'LEASE_TERMINATED'],
+  leases: ['LEASE_CREATED', 'LEASE_EDITED', 'LEASE_TERMINATED', 'LEASE_LATE_FEES_CHANGED'],
   onboarding: ['ONBOARDING_COMPLETED', 'ONBOARDING_CANCELLED'],
   bills: ['BILL_CREATED', 'BILL_EDITED', 'BILL_DELETED'],
   payments: [
@@ -155,6 +158,8 @@ export const AUDIT_AREA_ACTIONS: Record<AuditArea, readonly AuditAction[]> = {
     'PAYMENT_VOIDED',
     'PAYMENT_SUBMISSION_APPROVED',
     'PAYMENT_SUBMISSION_REJECTED',
+    'DEPOSIT_REFUNDED',
+    'DEPOSIT_APPLIED',
   ],
   properties: ['PROPERTY_CREATED', 'PROPERTY_EDITED', 'PROPERTY_ARCHIVED'],
   units: ['UNIT_CREATED', 'UNIT_EDITED', 'UNIT_ARCHIVED'],
@@ -308,6 +313,20 @@ export function describeAuditEvent(event: AuditEvent): string {
       const money = amount ? formatPhp(amount) : 'a payment';
       return reason ? `Refunded ${money} on ${target}. ${reason}` : `Refunded ${money} on ${target}`;
     }
+    case 'DEPOSIT_REFUNDED': {
+      const amount = text(after, 'amount');
+      return `Refunded ${amount ? formatPhp(amount) : 'a deposit'} of ${target}'s deposit`;
+    }
+    case 'DEPOSIT_APPLIED': {
+      const amount = text(after, 'amount');
+      const bill = text(after, 'bill');
+      const money = amount ? formatPhp(amount) : 'part';
+      return bill ? `Applied ${money} of ${target}'s deposit to ${bill}` : `Applied ${money} of ${target}'s deposit`;
+    }
+    case 'LEASE_LATE_FEES_CHANGED':
+      return text(after, 'automaticLateFees') === 'On'
+        ? `Turned on automatic late fees for ${target}`
+        : `Turned off automatic late fees for ${target}`;
     case 'RESIDENT_RESTORED':
       return `Restored ${target}`;
     case 'RESIDENT_APP_ACCOUNT_DELETED':
@@ -351,6 +370,12 @@ const FIELD_LABELS: Record<string, string> = {
   resolveNote: 'Note to tenant',
   cancelReason: 'Reason',
   reopenNote: 'Still not fixed',
+  heldBalance: 'Held after',
+  refundedOn: 'Refunded on',
+  appliedOn: 'Applied on',
+  acknowledgementNo: 'Acknowledgement no.',
+  automaticLateFees: 'Automatic late fees',
+  legalConfirmed: 'Legal confirmation',
 };
 
 const UUID_VALUE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -8,19 +8,38 @@ import { PIcon } from '@primeicons/angular/p-icon';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import { BILL_TYPE_LABELS } from '../../../../core/models/enums';
-import type { LeaseBillItem, LeaseDetail, LeaseUtilityBilling } from '../../../../core/models/lease.types';
+import {
+  LATE_FEE_SOURCE_LABELS,
+  type LeaseBillItem,
+  type LeaseDetail,
+  type LeaseLateFees,
+  type LeaseUtilityBilling,
+} from '../../../../core/models/lease.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge, type BadgeTone } from '../../../../shared/ui/status-badge/status-badge';
 import { isPastDue, leaseTermLabel, ordinal } from '../../../../shared/utils/date.util';
 import { formatStoredPerSqmRent } from '../../../../shared/utils/per-sqm-quote';
+import { lateFeePolicyWords } from '../../../../shared/utils/late-fee.util';
 import { leaseStatus } from '../../../../shared/utils/lease-status.util';
+import { LeaseDeposits } from '../../components/lease-deposits/lease-deposits';
+import { LeaseLateFeesDialog } from '../../components/lease-late-fees-dialog/lease-late-fees-dialog';
 import { LeaseUtilityBillingDialog } from '../../components/lease-utility-billing-dialog/lease-utility-billing-dialog';
 import { LeasesService } from '../../services/leases.service';
 
 @Component({
   selector: 'app-lease-detail',
-  imports: [DatePipe, RouterLink, PIcon, PhpCurrencyPipe, Skeleton, StatusBadge, LeaseUtilityBillingDialog],
+  imports: [
+    DatePipe,
+    RouterLink,
+    PIcon,
+    PhpCurrencyPipe,
+    Skeleton,
+    StatusBadge,
+    LeaseUtilityBillingDialog,
+    LeaseLateFeesDialog,
+    LeaseDeposits,
+  ],
   templateUrl: './lease-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -70,6 +89,16 @@ export class LeaseDetailPage {
   readonly canEditUtilities = computed(() => this.auth.can('leases:manage') && this.lease()?.terminatedAt === null);
   readonly editingUtilities = signal(false);
 
+  readonly lateFeeWords = lateFeePolicyWords;
+  readonly lateFeeSourceLabels = LATE_FEE_SOURCE_LABELS;
+  /** Turning late fees on is refused on a terminated lease; turning them off is not. */
+  readonly canEditLateFees = computed(() => {
+    const lease = this.lease();
+    return this.auth.can('leases:manage') && !!lease?.lateFees && (lease.terminatedAt === null || lease.lateFees.enabled);
+  });
+  readonly editingLateFees = signal(false);
+  readonly canViewDeposits = computed(() => this.auth.can('payments:view'));
+
   constructor() {
     effect(() => {
       const id = this.params().get('id');
@@ -98,6 +127,20 @@ export class LeaseDetailPage {
   reload(): void {
     const id = this.params().get('id');
     if (id) this.load(id);
+  }
+
+  /** Refreshes the lease after a deposit moved, without the loading state. */
+  refresh(): void {
+    const id = this.params().get('id');
+    if (!id) return;
+    this.leases
+      .get(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (lease) => this.lease.set(lease) });
+  }
+
+  onLateFeesSaved(lateFees: LeaseLateFees): void {
+    this.lease.update((lease) => (lease ? { ...lease, lateFees, autoLateFeesEnabled: lateFees.enabled } : lease));
   }
 
   onUtilitiesSaved(billing: LeaseUtilityBilling): void {

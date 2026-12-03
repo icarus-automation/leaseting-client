@@ -1,54 +1,72 @@
-<button
-  type="button"
-  class="flex h-control shrink-0 items-center justify-center gap-2 rounded-base border-none bg-primary px-3 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
-  (click)="started.emit()"
->
-  <svg pIcon="plus" [size]="12" aria-hidden="true"></svg>
-  New conversation
-</button>
+<!-- Rows match the app sidebar's nav items. Each icon sits 26px from the
+     panel's left edge, the middle of the collapsed rail, so the icons stay put
+     while the panel opens and closes; their labels are clipped, not wrapped. -->
+<div class="flex shrink-0 flex-col px-2">
+  <button
+    type="button"
+    class="flex h-9 w-full items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-base border-none bg-transparent px-2.5 text-[13.5px] font-medium text-heading transition-colors duration-150 ease-out hover:bg-[color-mix(in_oklab,var(--text-heading)_5%,transparent)] motion-reduce:transition-none lg:h-8"
+    pTooltip="New conversation"
+    tooltipPosition="right"
+    [tooltipDisabled]="!collapsed()"
+    (click)="started.emit()"
+  >
+    <svg pIcon="plus" [size]="16" class="shrink-0 text-primary" aria-hidden="true"></svg>
+    <span class="transition-opacity duration-150 ease-out" [class]="labelFade()">New conversation</span>
+  </button>
+</div>
 
 @if (conversations().length === 0) {
-  <p class="px-1 text-[12.5px] text-muted">Conversations you have with Kit are kept here.</p>
+  <p class="px-4.5 pt-3 text-[12.5px] text-muted transition-[opacity,visibility] duration-150" [class]="bodyFade()">
+    No conversations yet.
+  </p>
 } @else {
-  <div class="field-host flex h-control shrink-0 items-center gap-2 rounded-base border border-border bg-background px-3">
-    <svg pIcon="search" class="shrink-0 text-muted" [size]="12" aria-hidden="true"></svg>
-    <input
-      type="search"
-      class="h-full min-w-0 flex-1 border-none bg-transparent text-base text-body outline-none placeholder:text-muted lg:text-[13px]"
-      placeholder="Search conversations"
-      aria-label="Search conversations"
-      [value]="search()"
-      (input)="onSearch($event)"
-    />
+  <div class="px-2 pt-1 transition-[opacity,visibility] duration-150 ease-out" [class]="bodyFade()">
+    <div
+      class="field-host flex h-9 items-center gap-2.5 rounded-base px-2.5 transition-colors duration-150 ease-out hover:bg-[color-mix(in_oklab,var(--text-heading)_5%,transparent)] focus-within:bg-background motion-reduce:transition-none lg:h-8"
+    >
+      <svg pIcon="search" class="shrink-0 text-muted" [size]="14" aria-hidden="true"></svg>
+      <input
+        type="search"
+        class="h-full min-w-0 flex-1 border-none bg-transparent text-base text-body outline-none placeholder:text-muted lg:text-[13.5px]"
+        placeholder="Search"
+        aria-label="Search conversations"
+        [value]="search()"
+        (input)="onSearch($event)"
+      />
+    </div>
   </div>
 
-  <!-- The scroller clips, so it keeps room for the focus ring of the rows inside it. -->
-  <div class="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-1">
+  <!-- The scroller clips, so it keeps room for the focus ring of the rows
+       inside it. Its rows keep their width while the panel folds. -->
+  <div
+    class="mt-2 flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-2 pt-1 pb-3 transition-[opacity,visibility] duration-150 ease-out"
+    [class]="bodyFade()"
+  >
     @for (group of groups(); track group.label) {
-      <section>
-        <h2 class="mb-1 px-2 text-[12px] font-semibold text-heading">{{ group.label }}</h2>
+      <section class="min-w-52">
+        <h3 class="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase leading-[1.4] tracking-[0.055em] text-muted">
+          {{ group.label }}
+        </h3>
         <ul class="flex flex-col gap-0.5" role="list">
           @for (item of group.items; track item.conversation.id) {
             <li
-              class="group flex items-center rounded-base transition-colors duration-150 ease-out hover:bg-surface data-active:bg-[color-mix(in_oklab,var(--primary)_10%,transparent)] motion-reduce:transition-none"
+              class="group flex items-center rounded-base transition-colors duration-150 ease-out hover:bg-[color-mix(in_oklab,var(--text-heading)_5%,transparent)] data-active:bg-[color-mix(in_oklab,var(--primary)_8%,transparent)] motion-reduce:transition-none"
               [attr.data-active]="item.conversation.id === activeId() ? '' : null"
             >
               <a
                 [routerLink]="['/kit', item.conversation.id]"
                 [attr.aria-current]="item.conversation.id === activeId() ? 'page' : null"
-                class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-base py-1.5 pl-2 lg:min-h-9"
+                class="flex min-h-11 min-w-0 flex-1 items-center rounded-base py-1.5 pl-2.5 lg:min-h-8"
                 (click)="opened.emit()"
               >
-                <svg pIcon="comments" [size]="13" class="shrink-0 text-muted group-data-active:text-primary" aria-hidden="true"></svg>
                 <span
-                  class="min-w-0 flex-1 truncate text-[13px] text-body group-data-active:font-medium group-data-active:text-heading"
+                  class="min-w-0 flex-1 truncate text-[13.5px] text-body group-data-active:font-medium group-data-active:text-primary"
                   >{{ item.conversation.title }}</span
                 >
-                <span class="shrink-0 pl-1 text-[11.5px] text-muted">{{ item.when }}</span>
               </a>
               <button
                 type="button"
-                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-base border-none bg-transparent text-muted transition-[opacity,color] duration-150 ease-out hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 lg:h-7 lg:w-7 lg:opacity-0 motion-reduce:transition-none"
+                class="flex size-9 shrink-0 items-center justify-center rounded-base border-none bg-transparent text-muted transition-[opacity,color] duration-150 ease-out hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 lg:size-7 lg:opacity-0 motion-reduce:transition-none"
                 [attr.aria-label]="'Delete conversation: ' + item.conversation.title"
                 (click)="deleted.emit(item.conversation)"
               >
@@ -59,7 +77,20 @@
         </ul>
       </section>
     } @empty {
-      <p class="px-2 text-[12.5px] text-muted">No conversation has “{{ search().trim() }}” in its title.</p>
+      <p class="px-2.5 text-[12.5px] text-muted">No matches.</p>
     }
   </div>
 }
+
+<div class="mt-auto shrink-0 border-t border-border px-2 py-2">
+  <a
+    routerLink="/kit/usage"
+    class="flex h-9 items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-base px-2.5 text-[13.5px] font-medium text-muted transition-colors duration-150 ease-out hover:bg-[color-mix(in_oklab,var(--text-heading)_5%,transparent)] hover:text-heading motion-reduce:transition-none lg:h-8"
+    pTooltip="Usage"
+    tooltipPosition="right"
+    [tooltipDisabled]="!collapsed()"
+  >
+    <svg pIcon="chart-bar" [size]="16" class="shrink-0" aria-hidden="true"></svg>
+    <span class="transition-opacity duration-150 ease-out" [class]="labelFade()">Usage</span>
+  </a>
+</div>

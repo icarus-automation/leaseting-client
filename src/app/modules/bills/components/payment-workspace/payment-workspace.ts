@@ -20,6 +20,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { API_BASE_URL } from '../../../../core/config/api';
+import { KitService } from '../../../../core/kit/kit.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { BillDetail, BillListItem, PaymentResponse, RecordPaymentPayload } from '../../../../core/models/bill.types';
 import { PAYMENT_SOURCE_LABELS } from '../../../../core/models/enums';
@@ -78,6 +79,7 @@ export class PaymentWorkspace {
   private readonly destinationsApi = inject(PaymentDestinationsService);
   private readonly auth = inject(AuthService);
   private readonly confirm = inject(ConfirmService);
+  private readonly kit = inject(KitService);
   private readonly toast = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -275,6 +277,9 @@ export class PaymentWorkspace {
           this.saving.set(false);
           this.attempt = null;
           this.changed.emit();
+          // Kit dances, then shows how things stand after this payment.
+          this.kit.celebrate();
+          this.kit.load();
           const settled = Number(this.balance()) - payment.amount <= 0;
           if (settled) {
             this.toast.add({ severity: 'success', summary: 'Bill settled' });
@@ -334,6 +339,7 @@ export class PaymentWorkspace {
           this.voidingId.set(null);
           this.toast.add({ severity: 'success', summary: 'Payment voided' });
           this.changed.emit();
+          this.kit.load();
           this.loadDetail(this.target().billId);
         },
         error: (error: unknown) => {

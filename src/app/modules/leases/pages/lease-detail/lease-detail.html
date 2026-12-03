@@ -159,8 +159,50 @@
           </dl>
           <p class="mt-2.5 text-[12px] text-muted">Utility runs list this lease only for what Leaseting bills.</p>
         </section>
+
+        @if (lease.lateFees; as lateFees) {
+          <section class="rounded-base border border-border bg-background p-4" aria-labelledby="lease-late-fees-heading">
+            <div class="flex items-baseline justify-between gap-2">
+              <h2 id="lease-late-fees-heading" class="text-[12px] font-semibold uppercase tracking-wide text-muted">
+                Late fees
+              </h2>
+              @if (canEditLateFees()) {
+                <button
+                  type="button"
+                  class="rounded-[2px] text-[12.5px] font-medium text-primary hover:underline"
+                  aria-label="Edit late fees"
+                  (click)="editingLateFees.set(true)"
+                >
+                  Edit
+                </button>
+              }
+            </div>
+            <div class="mt-2.5 flex items-center justify-between gap-3 text-[13px]">
+              <span class="text-body">Automatic late fees</span>
+              <app-status-badge
+                [tone]="lateFees.enabled ? 'success' : 'neutral'"
+                [label]="lateFees.enabled ? 'On' : 'Off'"
+              />
+            </div>
+            @if (lateFees.enabled && lateFees.policy; as policy) {
+              <p class="mt-2 text-[13px] font-medium text-heading">{{ lateFeeWords(policy) }}</p>
+              <p class="mt-0.5 text-[12px] text-muted">
+                {{ lateFeeSourceLabels[policy.source] }}
+                @if (lateFees.lockedAt) {
+                  · locked {{ lateFees.lockedAt | date: 'MMM d, y' }}
+                }
+              </p>
+            } @else {
+              <p class="mt-2.5 text-[12px] text-muted">Overdue rent on this lease is not charged a late fee.</p>
+            }
+          </section>
+        }
       </div>
     </div>
+
+    @if (canViewDeposits()) {
+      <app-lease-deposits [lease]="lease" (changed)="refresh()" />
+    }
 
     <section class="flex flex-col gap-2" aria-labelledby="lease-bills-heading">
       <div class="flex items-baseline justify-between gap-2">
@@ -191,7 +233,14 @@
               @for (bill of lease.bills; track bill.id) {
                 <tr class="border-b border-border last:border-b-0">
                   <td class="px-4 py-2.5 text-[13px] text-body">{{ bill.dueDate | date: 'MMM d, y' }}</td>
-                  <td class="px-4 py-2.5 text-[13px] text-body">{{ billName(bill) }}</td>
+                  <td class="px-4 py-2.5 text-[13px] text-body">
+                    <span class="inline-flex flex-wrap items-center gap-2">
+                      {{ billName(bill) }}
+                      @if (bill.isDeposit) {
+                        <span class="rounded-full bg-surface px-2 py-px text-[11.5px] font-medium text-muted" title="Held for the tenant once paid, not revenue">Deposit</span>
+                      }
+                    </span>
+                  </td>
                   <td class="px-4 py-2.5 text-[13px] text-body tabular-nums">{{ bill.amount | phpCurrency }}</td>
                   <td class="px-4 py-2.5">
                     <app-status-badge [tone]="billStatus(bill).tone" [label]="billStatus(bill).label" />
@@ -212,5 +261,13 @@
       [lease]="lease"
       (saved)="onUtilitiesSaved($event)"
     />
+    @if (lease.lateFees; as lateFees) {
+      <app-lease-late-fees-dialog
+        [(visible)]="editingLateFees"
+        [lease]="lease"
+        [lateFees]="lateFees"
+        (saved)="onLateFeesSaved($event)"
+      />
+    }
   }
 </div>

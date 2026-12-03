@@ -34,6 +34,7 @@ import { OnboardingsService } from '../services/onboardings.service';
 import { StepConsent } from './steps/step-consent';
 import { StepContract } from './steps/step-contract';
 import { StepDeposit } from './steps/step-deposit';
+import { StepLateFees } from './steps/step-late-fees';
 import { StepLeaseTerms } from './steps/step-lease-terms';
 import { StepMoveInPayment } from './steps/step-move-in-payment';
 import { StepOverview } from './steps/step-overview';
@@ -56,6 +57,7 @@ import { StepTurnover } from './steps/step-turnover';
     StepRequirements,
     StepLeaseTerms,
     StepDeposit,
+    StepLateFees,
     StepContract,
     StepMoveInPayment,
     StepTurnover,
@@ -82,6 +84,7 @@ export class OnboardingWizard {
   readonly stepError = signal<string | null>(null);
 
   readonly stepLabels = ONBOARDING_STEP_LABELS;
+  readonly stepCount = ONBOARDING_STEP_ORDER.length;
 
   readonly stepperSteps = computed<StepperStep[]>(() => {
     const detail = this.detail();

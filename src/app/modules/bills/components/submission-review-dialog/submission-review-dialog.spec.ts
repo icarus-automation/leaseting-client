@@ -4,6 +4,7 @@ import { MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
+import { KitService } from '../../../../core/kit/kit.service';
 import type { PaymentSubmissionResponse } from '../../../../core/models/payment-submission.types';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { PrivateImage } from '../../../../shared/ui/private-image/private-image';
@@ -91,12 +92,15 @@ describe('SubmissionReviewDialog', () => {
     reject: vi.fn(),
     proofUrl: vi.fn((id: string) => `/payment-submissions/${id}/proof`),
   };
+  const kit = { celebrate: vi.fn(), load: vi.fn() };
   let fixture: ComponentFixture<SubmissionReviewDialog>;
   let component: SubmissionReviewDialog;
   let reviewed: number;
 
   beforeEach(async () => {
     api.get.mockReturnValue(of(submission()));
+    kit.celebrate.mockClear();
+    kit.load.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [SubmissionReviewDialog],
@@ -104,6 +108,7 @@ describe('SubmissionReviewDialog', () => {
         MessageService,
         { provide: AuthService, useValue: { can: () => true } },
         { provide: PaymentSubmissionsService, useValue: api },
+        { provide: KitService, useValue: kit },
       ],
     })
       .overrideComponent(SubmissionReviewDialog, {
@@ -156,6 +161,7 @@ describe('SubmissionReviewDialog', () => {
     expect(api.reject).toHaveBeenCalledWith('submission-1', '');
     expect(reviewed).toBe(1);
     expect(component.visible()).toBe(false);
+    expect(kit.celebrate).not.toHaveBeenCalled();
   });
 
   it('approves the exact submitted amount from the review modal', async () => {
@@ -169,5 +175,8 @@ describe('SubmissionReviewDialog', () => {
     expect(api.approve).toHaveBeenCalledWith('submission-1');
     expect(reviewed).toBe(1);
     expect(component.visible()).toBe(false);
+    // Approving records a payment, so Kit celebrates it like one.
+    expect(kit.celebrate).toHaveBeenCalledTimes(1);
+    expect(kit.load).toHaveBeenCalledTimes(1);
   });
 });

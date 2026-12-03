@@ -10,10 +10,11 @@ import { Header } from '../header/header';
 import { NavDrawerService } from '../nav-drawer.service';
 import { CommandPalette } from '../../shared/ui/command-palette/command-palette';
 import { KitBadge } from '../../shared/ui/kit/kit-badge';
+import { KitCelebration } from '../../shared/ui/kit/kit-celebration/kit-celebration';
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, Sidebar, Header, CommandPalette, KitBadge],
+  imports: [RouterOutlet, Sidebar, Header, CommandPalette, KitBadge, KitCelebration],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,9 +37,11 @@ export class MainLayout {
     { initialValue: this.router.url },
   );
 
+  readonly canUseKit = computed(() => this.auth.can('kit:use'));
+
   readonly showKitBadge = computed(() => {
     const url = this.url();
-    return this.auth.can('kit:use') && !url.startsWith('/dashboard') && !url.startsWith('/kit');
+    return this.canUseKit() && !url.startsWith('/dashboard') && !url.startsWith('/kit');
   });
 
   readonly contentWidth = computed(() => {

@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 
 import { AuthService } from '../../../../core/auth/auth.service';
+import { KitService } from '../../../../core/kit/kit.service';
 import type { BillDetail, BillListItem, PaymentResponse } from '../../../../core/models/bill.types';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { PaymentDestinationsService } from '../../../settings/services/payment-destinations.service';
@@ -68,6 +69,7 @@ describe('RecordPaymentDialog', () => {
         { provide: ConfirmService, useValue: { danger: vi.fn() } },
         { provide: AuthService, useValue: { can: () => true } },
         { provide: PaymentDestinationsService, useValue: { list: () => of([]) } },
+        { provide: KitService, useValue: { celebrate: vi.fn(), load: vi.fn() } },
         {
           provide: BillsService,
           useValue: { get: () => of({ ...bill, payments: [ONLINE_PAYMENT], ...detail }) },

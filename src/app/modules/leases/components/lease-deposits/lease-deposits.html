@@ -1,0 +1,173 @@
+<section class="rounded-base border border-border bg-background p-4" aria-labelledby="lease-deposits-heading">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h2 id="lease-deposits-heading" class="font-heading text-base font-semibold text-heading">Deposits held</h2>
+      <p class="mt-0.5 text-[12.5px] text-muted">Refundable money held for the tenant. Not counted as revenue.</p>
+    </div>
+    @if (deposit(); as data) {
+      <div class="flex flex-wrap items-center gap-2">
+        @if (canCharge()) {
+          <button
+            type="button"
+            class="inline-flex h-8 items-center gap-1.5 rounded-base border border-border bg-background px-3 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+            (click)="charging.set(true)"
+          >
+            <svg pIcon="plus" [size]="12" aria-hidden="true"></svg>
+            <span>Post deposit charge</span>
+          </button>
+        }
+        @if (canMoveMoney() && holds()) {
+          <button
+            type="button"
+            class="inline-flex h-8 items-center gap-1.5 rounded-base border border-border bg-background px-3 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+            (click)="applying.set(true)"
+          >
+            <svg pIcon="receipt" [size]="12" aria-hidden="true"></svg>
+            <span>Apply to bill</span>
+          </button>
+          <button
+            type="button"
+            class="inline-flex h-8 items-center gap-1.5 rounded-base border border-border bg-background px-3 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+            (click)="refunding.set(true)"
+          >
+            <svg pIcon="replay" [size]="12" aria-hidden="true"></svg>
+            <span>Refund</span>
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="mt-3 flex flex-col gap-2" aria-label="Loading deposits">
+      <app-skeleton variant="row" />
+      <app-skeleton variant="row" />
+    </div>
+  } @else if (error(); as message) {
+    <div
+      class="mt-3 flex items-center gap-2 rounded-base border border-[color-mix(in_oklab,var(--destructive)_28%,transparent)] bg-muted-destructive px-3 py-2.5 text-[13px] text-body"
+      role="alert"
+    >
+      <svg pIcon="exclamation-circle" class="shrink-0 text-destructive" [size]="16" aria-hidden="true"></svg>
+      <span>{{ message }}</span>
+      <button type="button" class="ml-auto font-medium text-primary hover:underline" (click)="retry()">Retry</button>
+    </div>
+  } @else if (deposit(); as data) {
+    <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="col-span-2 flex flex-col gap-0.5 rounded-base bg-surface px-3 py-2.5 sm:col-span-1">
+        <dt class="text-[12px] font-medium text-muted">Held now</dt>
+        <dd class="m-0 font-heading text-xl font-semibold tabular-nums text-heading">{{ data.heldBalance | phpCurrency }}</dd>
+      </div>
+      <div class="flex flex-col gap-0.5 px-1 py-2.5">
+        <dt class="text-[12px] text-muted">Received</dt>
+        <dd class="m-0 text-[13.5px] font-medium tabular-nums text-body">{{ data.held | phpCurrency }}</dd>
+      </div>
+      <div class="flex flex-col gap-0.5 px-1 py-2.5">
+        <dt class="text-[12px] text-muted">Refunded</dt>
+        <dd class="m-0 text-[13.5px] font-medium tabular-nums text-body">{{ data.refunded | phpCurrency }}</dd>
+      </div>
+      <div class="flex flex-col gap-0.5 px-1 py-2.5">
+        <dt class="text-[12px] text-muted">Applied to bills</dt>
+        <dd class="m-0 text-[13.5px] font-medium tabular-nums text-body">{{ data.applied | phpCurrency }}</dd>
+      </div>
+    </dl>
+
+    @if (data.pendingCharges.length > 0) {
+      <div class="mt-4 flex flex-col gap-1.5">
+        <h3 class="text-[12px] font-semibold uppercase tracking-wide text-muted">Awaiting payment</h3>
+        <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
+          @for (charge of data.pendingCharges; track charge.billId) {
+            <li class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-base border border-border px-3 py-2">
+              <span class="text-[13px] font-medium text-heading">{{ charge.label }}</span>
+              <span class="text-[12.5px] text-muted">Due {{ charge.dueDate | date: 'MMM d, y' }}</span>
+              <span class="text-[12.5px] tabular-nums text-body">
+                {{ charge.balance | phpCurrency }} owed
+                @if (+charge.paid > 0) {
+                  <span class="text-muted">of {{ charge.amount | phpCurrency }}</span>
+                }
+              </span>
+              <span class="flex-1"></span>
+              @if (canMoveMoney()) {
+                <button
+                  type="button"
+                  class="inline-flex h-7 items-center rounded-base border-none bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                  [disabled]="openingBillId() === charge.billId"
+                  (click)="recordPayment(charge.billId)"
+                >
+                  Record payment
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        <p class="text-[12px] text-muted">A deposit is held once its payment is confirmed. Until then it is owed like any bill.</p>
+      </div>
+    }
+
+    <div class="mt-4 flex flex-col gap-1.5">
+      <h3 class="text-[12px] font-semibold uppercase tracking-wide text-muted">History</h3>
+      @if (history().length === 0) {
+        <p class="rounded-base border border-dashed border-border px-4 py-5 text-center text-[13px] text-muted">
+          Nothing held yet.
+          @if (canCharge()) {
+            Post a deposit charge, then record its payment.
+          }
+        </p>
+      } @else {
+        <div class="overflow-x-auto rounded-base border border-border focus-visible:outline-2 focus-visible:outline-ring" tabindex="0" role="region" aria-label="Deposit history">
+          <table class="w-full min-w-[34rem] border-collapse text-left">
+            <thead>
+              <tr class="border-b border-border bg-surface">
+                <th scope="col" class="px-4 py-2 text-[12.5px] font-medium text-muted">Date</th>
+                <th scope="col" class="px-4 py-2 text-[12.5px] font-medium text-muted">Activity</th>
+                <th scope="col" class="px-4 py-2 text-right text-[12.5px] font-medium text-muted">Amount</th>
+                <th scope="col" class="hidden px-4 py-2 text-[12.5px] font-medium text-muted md:table-cell">Reference</th>
+                <th scope="col" class="hidden px-4 py-2 text-[12.5px] font-medium text-muted md:table-cell">By</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of history(); track row.transaction.id) {
+                <tr class="border-b border-border align-top last:border-b-0">
+                  <td class="whitespace-nowrap px-4 py-2.5 text-[13px] text-body">{{ row.transaction.occurredOn | date: 'MMM d, y' }}</td>
+                  <td class="px-4 py-2.5 text-[13px]">
+                    <span class="flex flex-wrap items-center gap-2">
+                      <span class="font-medium text-heading" [class.line-through]="row.transaction.isReversed">{{ row.label }}</span>
+                      @if (row.transaction.isReversed) {
+                        <app-status-badge tone="neutral" label="Voided" />
+                      }
+                    </span>
+                    @if (row.detail; as detail) {
+                      @if (row.transaction.type === 'APPLY_TO_BILL') {
+                        <a
+                          [routerLink]="['/bills']"
+                          [queryParams]="{ leaseId: lease().id }"
+                          class="mt-0.5 block rounded-[2px] text-[12.5px] text-muted hover:text-primary hover:underline"
+                        >{{ detail }}</a>
+                      } @else {
+                        <span class="mt-0.5 block text-[12.5px] text-muted">{{ detail }}</span>
+                      }
+                    }
+                  </td>
+                  <td
+                    class="whitespace-nowrap px-4 py-2.5 text-right text-[13px] font-medium tabular-nums"
+                    [class]="row.signedAmount < 0 ? 'text-body' : 'text-success'"
+                  >
+                    {{ row.signedAmount < 0 ? '−' : '+' }}{{ (row.signedAmount < 0 ? -row.signedAmount : row.signedAmount) | phpCurrency }}
+                  </td>
+                  <td class="hidden px-4 py-2.5 text-[12.5px] text-muted md:table-cell">{{ row.transaction.referenceNo ?? '-' }}</td>
+                  <td class="hidden px-4 py-2.5 text-[12.5px] text-muted md:table-cell">{{ row.transaction.createdByName ?? '-' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <app-deposit-charge-dialog [(visible)]="charging" [lease]="lease()" (posted)="onCharged($event)" />
+    <app-deposit-refund-dialog [(visible)]="refunding" [lease]="lease()" [deposit]="data" (saved)="onMoved($event, 'Refund recorded')" />
+    <app-deposit-apply-dialog [(visible)]="applying" [lease]="lease()" [deposit]="data" (saved)="onMoved($event, 'Deposit applied')" />
+  }
+
+  <app-record-payment-dialog [(visible)]="paying" [bill]="paymentBill()" (changed)="onPaymentChanged()" />
+</section>

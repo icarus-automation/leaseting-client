@@ -212,6 +212,29 @@ describe('describeAuditEvent', () => {
     ]);
   });
 
+  it('reads deposit refunds and applications, and late-fee switches on a lease', () => {
+    const target = { type: 'LEASE' as const, id: 'lease-1', label: 'Ana Cruz · 101' };
+    const read = (action: string, after: Record<string, unknown>) =>
+      describeAuditEvent(event({ action, area: action === 'LEASE_LATE_FEES_CHANGED' ? 'leases' : 'payments', target, after }));
+
+    expect(read('DEPOSIT_REFUNDED', { amount: '2000.00', heldBalance: '3000.00' })).toBe(
+      "Refunded ₱2,000.00 of Ana Cruz · 101's deposit",
+    );
+    expect(read('DEPOSIT_APPLIED', { amount: '3000.00', bill: 'Repairs' })).toBe(
+      "Applied ₱3,000.00 of Ana Cruz · 101's deposit to Repairs",
+    );
+    expect(read('LEASE_LATE_FEES_CHANGED', { automaticLateFees: 'On', legalConfirmed: 'Yes' })).toBe(
+      'Turned on automatic late fees for Ana Cruz · 101',
+    );
+    expect(read('LEASE_LATE_FEES_CHANGED', { automaticLateFees: 'Off' })).toBe('Turned off automatic late fees for Ana Cruz · 101');
+    expect(AUDIT_AREA_ACTIONS.payments).toEqual(expect.arrayContaining(['DEPOSIT_REFUNDED', 'DEPOSIT_APPLIED']));
+    expect(AUDIT_AREA_ACTIONS.leases).toContain('LEASE_LATE_FEES_CHANGED');
+    expect(auditFieldChanges(null, { heldBalance: '3000.00', legalConfirmed: 'Yes' })).toEqual([
+      { key: 'heldBalance', label: 'Held after', kind: 'added', value: '3000.00' },
+      { key: 'legalConfirmed', label: 'Legal confirmation', kind: 'added', value: 'Yes' },
+    ]);
+  });
+
   it('falls back to a readable label for an action this client does not know', () => {
     expect(describeAuditEvent(event({ action: 'MEMBER_PROPERTIES_LIMITED' }))).toBe(
       'Member properties limited: Ana Cruz',

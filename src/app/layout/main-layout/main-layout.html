@@ -30,4 +30,8 @@
   <app-kit-badge />
 }
 
+@if (canUseKit()) {
+  <app-kit-celebration [besideBadge]="showKitBadge()" />
+}
+
 <app-command-palette />

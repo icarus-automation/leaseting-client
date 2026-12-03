@@ -342,6 +342,74 @@
         />
       </div>
     </section>
+
+    @if (selectedMode() === 'RENTAL') {
+      <section class="flex flex-col gap-3 border-t border-border pt-5" aria-labelledby="property-late-fees-heading">
+        <h3 class="text-[12px] font-semibold uppercase tracking-[0.04em] text-muted" id="property-late-fees-heading">Late fees</h3>
+        <label
+          class="flex cursor-pointer items-start gap-2.5 rounded-base border border-border bg-background px-3.5 py-3 transition-colors duration-150 ease-out hover:bg-surface has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring motion-reduce:transition-none"
+          for="property-late-fee-override"
+        >
+          <input
+            id="property-late-fee-override"
+            type="checkbox"
+            class="mt-0.5 accent-primary"
+            formControlName="lateFeeOverride"
+            (change)="lateFeeError.set(null)"
+          />
+          <span class="flex flex-col">
+            <span class="text-[13.5px] font-medium text-heading">Use a late-fee policy for this property</span>
+            <span class="text-[12px] text-muted">
+              Leases here start from it instead of Settings › Late fees. Leases that already locked a policy keep theirs.
+            </span>
+          </span>
+        </label>
+
+        @if (lateFeeOverride()) {
+          <div class="grid items-start gap-4 md:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <label class="text-[13px] font-medium text-heading" for="property-late-fee-grace">Grace period</label>
+              <p-inputnumber
+                inputId="property-late-fee-grace"
+                formControlName="lateFeeGraceDays"
+                [min]="0"
+                [max]="60"
+                suffix=" days"
+                styleClass="w-full min-w-0"
+                inputStyleClass="w-full min-w-0"
+              />
+            </div>
+            <fieldset class="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
+              <legend class="mb-1.5 p-0 text-[13px] font-medium text-heading">Fee</legend>
+              <app-segmented-control
+                [options]="lateFeeBasisOptions"
+                [value]="lateFeeBasis()"
+                ariaLabel="Late fee basis"
+                (valueChange)="setLateFeeBasis($event)"
+              />
+              @if (lateFeeBasis() === 'FIXED') {
+                <app-peso-input formControlName="lateFeeAmount" ariaLabel="Fixed late fee" />
+              } @else {
+                <p-inputnumber
+                  formControlName="lateFeePercent"
+                  [min]="0"
+                  [max]="100"
+                  [minFractionDigits]="2"
+                  [maxFractionDigits]="2"
+                  suffix=" %"
+                  styleClass="w-full min-w-0"
+                  inputStyleClass="w-full min-w-0"
+                  ariaLabel="Late fee percent"
+                />
+              }
+            </fieldset>
+          </div>
+        }
+        @if (lateFeeError(); as message) {
+          <p class="text-[12.5px] text-destructive" role="alert">{{ message }}</p>
+        }
+      </section>
+    }
   </form>
 
   <ng-container dialog-footer>

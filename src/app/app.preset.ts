@@ -1,6 +1,22 @@
 import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
 
+/**
+ * Every toast is the same white card: the icon's colour says how it went, and
+ * the words stay in the body colours, so a long error reads as easily as "Saved".
+ */
+const TOAST_TONE = {
+  background: 'var(--background)',
+  borderColor: 'var(--border)',
+  color: 'var(--text-heading)',
+  detailColor: 'var(--text-muted)',
+  shadow: '0 6px 20px oklch(0.14 0.008 262 / 0.12)',
+  closeButton: {
+    hoverBackground: 'var(--surface)',
+    focusRing: { color: 'var(--primary)', shadow: 'none' },
+  },
+};
+
 export const AppPreset = definePreset(Aura, {
   primitive: {
     red: {
@@ -240,6 +256,94 @@ export const AppPreset = definePreset(Aura, {
 
         .p-paginator-current + .p-paginator-prev {
           order: -1;
+        }
+      `,
+    },
+    // p-toast (app.html): one compact card per message, under the Kit badge's column.
+    toast: {
+      root: {
+        width: 'min(22rem, calc(100vw - 2rem))',
+        borderRadius: 'var(--radius)',
+        borderWidth: '1px',
+        transitionDuration: '150ms',
+      },
+      icon: {
+        size: '1rem',
+      },
+      content: {
+        padding: '0.75rem 0.625rem 0.75rem 0.875rem',
+        gap: '0.625rem',
+      },
+      text: {
+        gap: '0.125rem',
+      },
+      summary: {
+        fontWeight: '500',
+        fontSize: '13.5px',
+      },
+      detail: {
+        fontWeight: '400',
+        fontSize: '12.5px',
+      },
+      closeButton: {
+        width: '1.5rem',
+        height: '1.5rem',
+        borderRadius: 'var(--radius)',
+      },
+      closeIcon: {
+        size: '0.75rem',
+      },
+      colorScheme: {
+        light: {
+          root: { blur: '0px' },
+          info: TOAST_TONE,
+          success: TOAST_TONE,
+          warn: TOAST_TONE,
+          error: TOAST_TONE,
+          secondary: TOAST_TONE,
+        },
+      },
+      // The icon sits on the summary's first line; the close button stays quiet.
+      css: `
+        .p-toast-message {
+          margin-bottom: 0.5rem;
+        }
+
+        .p-toast-message-icon {
+          margin-top: 0.125rem;
+        }
+
+        .p-toast-message-success .p-toast-message-icon {
+          color: var(--success);
+        }
+
+        .p-toast-message-info .p-toast-message-icon {
+          color: var(--primary);
+        }
+
+        .p-toast-message-warn .p-toast-message-icon {
+          color: var(--warning);
+        }
+
+        .p-toast-message-error .p-toast-message-icon {
+          color: var(--destructive);
+        }
+
+        .p-toast-summary {
+          line-height: 1.25rem;
+        }
+
+        .p-toast-detail {
+          line-height: 1.125rem;
+        }
+
+        .p-toast-close-button {
+          margin-top: -0.125rem;
+          color: var(--text-muted);
+        }
+
+        .p-toast-close-button:hover {
+          color: var(--text-body);
         }
       `,
     },

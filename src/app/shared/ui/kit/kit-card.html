@@ -6,13 +6,7 @@
 
   <div class="mt-3 flex items-start gap-2.5 sm:gap-3">
     <div class="kit-stage shrink-0" aria-hidden="true">
-      <div
-        class="kit-face motion-reduce:animate-none"
-        [class.animate-kit-idle]="idling()"
-        [class.animate-kit-hop]="celebrating()"
-        [class.animate-kit-sulk]="sulking()"
-        [style.background-image]="'url(' + art() + ')'"
-      ></div>
+      <app-kit-mascot class="w-full self-stretch" [mood]="mood()" intro="hello" interactive idleDance priority />
     </div>
 
     <div
@@ -42,11 +36,24 @@
         }
       </div>
 
-      @if (loading()) {
+      @if (checking()) {
         <div
           class="mt-2 h-4 w-56 max-w-full animate-pulse rounded-[2px] bg-surface motion-reduce:animate-none"
           aria-hidden="true"
         ></div>
+      } @else if (failed()) {
+        <p class="mt-1.5 flex items-center gap-2 text-[13.5px] text-body">
+          <svg pIcon="exclamation-circle" class="shrink-0 text-muted" [size]="15" aria-hidden="true"></svg>
+          I couldn't check on your properties just now.
+        </p>
+        <button
+          type="button"
+          class="mt-2 inline-flex h-8 items-center gap-1.5 rounded-base border border-border bg-background px-2.5 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+          (click)="retry()"
+        >
+          <svg pIcon="refresh" [size]="12" aria-hidden="true"></svg>
+          Try again
+        </button>
       } @else if (topEvent(); as event) {
         <a
           [routerLink]="link()?.commands"
@@ -97,7 +104,7 @@
         }
       }
 
-      @if (!loading() && setAsideCount() > 0) {
+      @if (!checking() && setAsideCount() > 0) {
         <div class="mt-2.5 border-t border-border pt-2">
           <app-kit-set-aside />
         </div>

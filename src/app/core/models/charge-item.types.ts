@@ -36,6 +36,8 @@ export interface ChargeItemResponse {
   isSystem: boolean;
   /** Which system item it is: LATE_FEE or SECURITY_DEPOSIT. */
   systemKey?: ChargeItemSystemKey | null;
+  /** Paid, it is held for the tenant as a refundable deposit. Missing from an older API. */
+  isDeposit?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -45,6 +47,12 @@ export interface CreateChargeItemPayload {
   billType?: BillType;
   defaultAmount?: number | null;
   frequency?: ChargeFrequency;
+  isDeposit?: boolean;
+}
+
+/** Only a one-time charge in the Other category can be a refundable deposit, as the API requires. */
+export function canBeDeposit(item: { billType: BillType; frequency: ChargeFrequency }): boolean {
+  return item.billType === 'OTHER' && item.frequency === 'ONE_TIME';
 }
 
 export type UpdateChargeItemPayload = Partial<CreateChargeItemPayload>;

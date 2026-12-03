@@ -1,0 +1,71 @@
+<app-form-dialog
+  #dialog
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  heading="Late fees"
+  [subheading]="subheading()"
+  [dirty]="form.dirty"
+  width="32rem"
+>
+  @if (errorMessage(); as message) {
+    <app-error-banner class="mb-4" [message]="message" />
+  }
+  <form id="lease-late-fees-form" class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex min-w-0 flex-col gap-0.5">
+        <span class="text-[13.5px] font-medium text-heading" id="lease-late-fees-switch-label">Automatic late fees</span>
+        <span class="text-[12.5px] leading-relaxed text-muted">
+          The daily late-fee run charges overdue rent on this lease only while this is on.
+        </span>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        class="relative h-6 w-10 shrink-0 rounded-full border-none transition-colors duration-150 ease-out enabled:active:scale-[0.97] motion-reduce:transition-none"
+        [class]="enabled() ? 'bg-primary' : 'bg-border'"
+        [attr.aria-checked]="enabled()"
+        aria-labelledby="lease-late-fees-switch-label"
+        (click)="setEnabled(!enabled())"
+      >
+        <span
+          class="pointer-events-none absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-primary-foreground shadow-sm transition-transform duration-150 ease-out motion-reduce:transition-none"
+          [class.translate-x-4]="enabled()"
+        ></span>
+      </button>
+    </div>
+
+    @if (enabled()) {
+      <app-late-fee-policy-fields
+        [group]="form"
+        idPrefix="lease-late-fees"
+        [defaultPolicy]="defaultPolicy()"
+        lockNote="Saving locks this policy on the lease. Later changes to the property or Settings › Late fees leave it as it is."
+      />
+    } @else if (lateFees().policy; as locked) {
+      <p class="rounded-base bg-surface px-3 py-2 text-[12.5px] text-muted">
+        Off. The locked policy, {{ policyWords(locked) }}, is kept if you turn it back on later.
+      </p>
+    }
+  </form>
+
+  <ng-container dialog-footer>
+    <button
+      type="button"
+      class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+      (click)="dialog.requestClose()"
+    >
+      Cancel
+    </button>
+    <button
+      type="submit"
+      form="lease-late-fees-form"
+      class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      [disabled]="saving() || unchanged()"
+    >
+      @if (saving()) {
+        <p-progress-spinner class="h-3.5 w-3.5 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
+      }
+      <span>Save</span>
+    </button>
+  </ng-container>
+</app-form-dialog>

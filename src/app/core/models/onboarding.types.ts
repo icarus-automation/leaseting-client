@@ -1,4 +1,5 @@
 import type { ChargeLine } from './charge-item.types';
+import type { LateFeePolicy, UpdateLeaseLateFeesPayload } from './lease.types';
 import type { PaymentMethodPayload } from './payment-method.types';
 import type { OnboardingPrivacy } from './privacy.types';
 
@@ -11,6 +12,7 @@ export type OnboardingStepKey =
   | 'requirements'
   | 'lease-terms'
   | 'deposit'
+  | 'late-fees'
   | 'contract'
   | 'move-in-payment'
   | 'turnover';
@@ -22,6 +24,7 @@ export const ONBOARDING_STEP_ORDER: OnboardingStepKey[] = [
   'requirements',
   'lease-terms',
   'deposit',
+  'late-fees',
   'contract',
   'move-in-payment',
   'turnover',
@@ -34,6 +37,7 @@ export const ONBOARDING_STEP_LABELS: Record<OnboardingStepKey, string> = {
   requirements: 'Requirements',
   'lease-terms': 'Lease terms',
   deposit: 'Deposit',
+  'late-fees': 'Late fees',
   contract: 'Contract',
   'move-in-payment': 'Move-in payment',
   turnover: 'Turnover',
@@ -78,6 +82,12 @@ export interface DepositStepData {
   oneTimeCharges?: ChargeLine[];
 }
 
+/** Automatic late fees for the new lease, sent as Lease detail sends them. Off unless turned on. */
+export type LateFeesStepData = UpdateLeaseLateFeesPayload;
+
+/** As saved: the API adds the policy staff confirmed, which the lease locks at completion. */
+export type SavedLateFeesStep = LateFeesStepData & { confirmedPolicy?: LateFeePolicy | null };
+
 export interface ContractStepData {
   documentId?: string;
   deferred?: boolean;
@@ -106,6 +116,7 @@ export type OnboardingStepData =
   | RequirementsStepData
   | LeaseTermsStepData
   | DepositStepData
+  | LateFeesStepData
   | ContractStepData
   | MoveInPaymentStepData
   | TurnoverStepData;
@@ -132,4 +143,6 @@ export interface OnboardingDetail extends OnboardingListItem {
   stepsState: Partial<Record<OnboardingStepKey, OnboardingStepEntry>>;
   /** The notice the consent step links, and the consent recorded here for the current tenant. */
   privacy: OnboardingPrivacy;
+  /** What "Use the default" on the late fees step locks for the chosen unit. Left out by an older API. */
+  lateFeeDefault?: LateFeePolicy | null;
 }

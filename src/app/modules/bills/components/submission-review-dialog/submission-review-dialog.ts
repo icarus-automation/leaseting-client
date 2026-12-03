@@ -17,6 +17,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 
 import { AuthService } from '../../../../core/auth/auth.service';
+import { KitService } from '../../../../core/kit/kit.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PaymentSubmissionResponse } from '../../../../core/models/payment-submission.types';
 import { BILL_TYPE_LABELS } from '../../../../core/models/enums';
@@ -38,6 +39,7 @@ import { submissionStatusBadge } from '../../utils/submission-status.util';
 export class SubmissionReviewDialog {
   private readonly submissions = inject(PaymentSubmissionsService);
   private readonly auth = inject(AuthService);
+  private readonly kit = inject(KitService);
   private readonly toast = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
@@ -110,6 +112,9 @@ export class SubmissionReviewDialog {
           this.busy.set(false);
           this.submission.set(updated);
           this.toast.add({ severity: 'success', summary: 'Submission approved' });
+          // Approving records the payment: Kit dances, then shows how things stand.
+          this.kit.celebrate();
+          this.kit.load();
           this.reviewed.emit();
           this.visible.set(false);
         },

@@ -41,15 +41,19 @@ export const PAYMENT_METHOD_OPTIONS = (
   Object.entries(PAYMENT_METHOD_LABELS) as [PaymentMethod, string][]
 ).map(([value, label]) => ({ value, label }));
 
-/** Methods from before Cash, Check, and Online. An API that is not deployed yet still returns them. */
-const LEGACY_PAYMENT_METHOD_LABELS: Record<string, string> = {
+/**
+ * Methods staff never pick: older ones an API not deployed yet still returns, and DEPOSIT,
+ * the payment Leaseting records when a held deposit pays a bill.
+ */
+const OTHER_PAYMENT_METHOD_LABELS: Record<string, string> = {
   BANK_TRANSFER: 'Bank transfer',
   GCASH: 'GCash',
   OTHER: 'Other',
+  DEPOSIT: 'Deposit applied',
 };
 
 export function paymentMethodLabel(method: string): string {
-  return PAYMENT_METHOD_LABELS[method as PaymentMethod] ?? LEGACY_PAYMENT_METHOD_LABELS[method] ?? method;
+  return PAYMENT_METHOD_LABELS[method as PaymentMethod] ?? OTHER_PAYMENT_METHOD_LABELS[method] ?? method;
 }
 
 /** The kind of online account a payment destination is. */

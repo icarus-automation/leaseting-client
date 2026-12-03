@@ -14,22 +14,36 @@ export interface KitEvent {
   createdAt: string;
 }
 
-export type KitMood = 'neutral' | 'concern' | 'sad' | 'happy' | 'thinking';
+/**
+ * How Kit feels about the top active event. WARNING and URGENT are both
+ * `concern`: how urgent it is shows in the badge colour and the copy.
+ */
+export type KitMood = 'neutral' | 'concern' | 'happy' | 'thinking';
 
+/**
+ * Still Kit, rendered from frames of `public/kit/kit.riv` and framed like the
+ * live canvas (the whole artboard, contained and centred), so one can stand in
+ * for the other: while the animation loads, for reduced motion, or when it
+ * cannot load. Frames: neutral is the idle, concern is `remind` at 3.6 s,
+ * happy is `celebrate` at 2.9 s, thinking is `think` at 2.0 s.
+ */
 export const KIT_ART: Record<KitMood, string> = {
-  neutral: '/kit/kit-neutral.webp',
-  concern: '/kit/kit-concern.webp',
-  sad: '/kit/kit-sad.webp',
-  happy: '/kit/kit-happy.webp',
-  thinking: '/kit/kit-thinking.webp',
+  neutral: '/kit/still/neutral.webp',
+  concern: '/kit/still/concern.webp',
+  happy: '/kit/still/happy.webp',
+  thinking: '/kit/still/thinking.webp',
 };
 
+/**
+ * Kit from the waist up, cropped from the same frames to fill a circle: chat
+ * avatars and the floating badge. Thinking uses `think` at 0.9 s, before the
+ * thought bubble, which a crop this tight would cut apart.
+ */
 export const KIT_HEAD_ART: Record<KitMood, string> = {
-  neutral: '/kit/square/kit-head-neutral.webp',
-  concern: '/kit/square/kit-head-concern.webp',
-  sad: '/kit/square/kit-head-sad.webp',
-  happy: '/kit/square/kit-head-happy.webp',
-  thinking: '/kit/square/kit-head-thinking.webp',
+  neutral: '/kit/head/neutral.webp',
+  concern: '/kit/head/concern.webp',
+  happy: '/kit/head/happy.webp',
+  thinking: '/kit/head/thinking.webp',
 };
 
 export const KIT_SEVERITY_LABELS: Record<KitSeverity, string> = {

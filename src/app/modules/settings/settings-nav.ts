@@ -84,7 +84,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       },
       {
         label: 'Late fees',
-        description: 'Charge a late fee on unpaid rent after a grace period.',
+        description: 'The default late fee leases start from, after a grace period.',
         icon: 'clock',
         route: 'late-fees',
         permission: 'bills:view',

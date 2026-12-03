@@ -8,7 +8,9 @@ import type {
   LeaseDetail,
   LeaseListFilters,
   LeaseListItem,
+  LeaseLateFees,
   LeaseResponse,
+  UpdateLeaseLateFeesPayload,
   UpdateLeasePayload,
 } from '../../../core/models/lease.types';
 import { toHttpParams } from '../../../shared/utils/http-params.util';
@@ -29,6 +31,11 @@ export class LeasesService {
 
   update(id: string, payload: UpdateLeasePayload): Observable<LeaseListItem> {
     return this.http.patch<LeaseListItem>(`${this.base}/${id}`, payload);
+  }
+
+  /** Turns automatic late fees on or off, locking the chosen policy on the lease. */
+  updateLateFees(id: string, payload: UpdateLeaseLateFeesPayload): Observable<LeaseLateFees> {
+    return this.http.put<LeaseLateFees>(`${this.base}/${id}/late-fees`, payload);
   }
 
   terminate(id: string): Observable<LeaseResponse> {

@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DOCUMENT, DatePipe, Location } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
@@ -23,18 +23,29 @@ import type { KitMood } from '../../core/kit/kit.model';
 import { apiErrorMessage } from '../../core/models/api.types';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { KitHead } from '../../shared/ui/kit/kit-head';
+import { KitMascot } from '../../shared/ui/kit/kit-mascot/kit-mascot';
 import { KitDocumentCard } from './components/kit-document-card/kit-document-card';
 import { KitEntityChips } from './components/kit-entity-chips/kit-entity-chips';
 import { KitHistory } from './components/kit-history/kit-history';
 import { KitMarkdown } from './components/kit-markdown/kit-markdown';
 import { KitComposer } from './components/kit-composer/kit-composer';
 import type { KitChatMessage, KitConversationSummary, KitDocumentTurn } from './kit-chat.types';
+import { kitChatHeading } from './kit-heading.util';
 import { type DraftMention, type KitTextSegment, serializeDraft, trimDraft } from './kit-mention.util';
 import { toMessageView } from './kit-message-view.util';
 import type { KitStreamEvent } from './kit-stream.types';
 import { KitChatService } from './services/kit-chat.service';
 
-const PROMPTS = [
+export interface KitPrompt {
+  icon: string;
+  /** A short name for it, unique among the prompts. */
+  title: string;
+  /** What it asks; a command, shown as a chip, goes in front. */
+  text: string;
+  command?: '/document';
+}
+
+const PROMPTS: KitPrompt[] = [
   { icon: 'users', title: 'Unpaid tenants', text: 'Who has an unpaid balance right now?' },
   { icon: 'calendar', title: 'Leases ending soon', text: 'Which leases end in the next 90 days?' },
   {
@@ -45,21 +56,19 @@ const PROMPTS = [
   {
     icon: 'file-export',
     title: 'Build a document',
-    text: '/document a list of unpaid tenants with their contact numbers',
+    command: '/document',
+    text: 'a list of unpaid tenants with their contact numbers',
   },
 ];
 
-const RECENT_COUNT = 3;
+/** Where the folded state of the conversation sidebar is remembered between visits. */
+const SIDEBAR_STORAGE_KEY = 'll.kit-sidebar-collapsed';
 
 /** A visible viewport this much shorter than the window has an on-screen keyboard over it. */
 const KEYBOARD_MIN_PX = 120;
 
-/**
- * Each segment of a sent message inside its primary-coloured bubble. Chips
- * invert the bubble: a tint of the bubble's own colour measured 3.9:1, under
- * WCAG AA, while primary on primary-foreground clears it in both schemes.
- */
-const BUBBLE_CHIP = 'rounded-[3px] bg-primary-foreground px-1 font-semibold text-primary';
+/** Each segment of a sent message in its quiet bubble: chips look as they did in the box. */
+const BUBBLE_CHIP = 'rounded-[3px] bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] px-1 font-semibold text-primary';
 const BUBBLE_CLASS: Record<KitTextSegment['kind'], string> = {
   text: '',
   command: BUBBLE_CHIP,
@@ -74,11 +83,11 @@ const MAX_POLLS = 110;
   selector: 'app-kit-chat',
   imports: [
     DatePipe,
-    RouterLink,
     Drawer,
     PIcon,
     ProgressSpinner,
     KitHead,
+    KitMascot,
     KitComposer,
     KitDocumentCard,
     KitEntityChips,
@@ -101,6 +110,15 @@ export class KitChat {
   private readonly composer = viewChild(KitComposer);
 
   readonly prompts = PROMPTS;
+  /** Asked once, by the hour the page opened. */
+  readonly heading = kitChatHeading(new Date().getHours());
+
+  /**
+   * A message's time shows on hover or focus, where a pointer can hover;
+   * touch screens always show it.
+   */
+  readonly timeClass =
+    'text-[11px] text-muted opacity-0 transition-opacity duration-150 ease-out group-hover/message:opacity-100 group-focus-within/message:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none';
 
   readonly kitAvatarMood: KitMood = 'neutral';
   readonly kitThinkingMood: KitMood = 'thinking';
@@ -114,12 +132,15 @@ export class KitChat {
   readonly pending = signal(false);
   readonly loadingThread = signal(false);
   readonly historyOpen = signal(false);
+  /** The desktop conversation sidebar folded to a rail, as last left. */
+  readonly collapsed = signal(readSidebarCollapsed());
+  /** The conversation has scrolled under the header, which then draws its rule. */
+  readonly scrolled = signal(false);
   /** The height left above an on-screen keyboard, or null when there is none. */
   readonly visibleHeight = signal<string | null>(null);
 
   readonly isBlank = computed(() => this.messages().length === 0 && !this.loadingThread());
   readonly view = computed(() => this.messages().map(toMessageView));
-  readonly recent = computed(() => this.conversations().slice(0, RECENT_COUNT));
   readonly title = computed(() => {
     if (this.isBlank()) return 'Ask Kit';
     const id = this.activeId();
@@ -151,7 +172,10 @@ export class KitChat {
       this.pending();
       const element = this.transcript()?.nativeElement;
       if (!element || typeof element.scrollTo !== 'function') return;
-      queueMicrotask(() => element.scrollTo({ top: blank ? 0 : element.scrollHeight }));
+      queueMicrotask(() => {
+        element.scrollTo({ top: blank ? 0 : element.scrollHeight });
+        this.onTranscriptScroll();
+      });
     });
   }
 
@@ -190,6 +214,17 @@ export class KitChat {
       .subscribe({ next: (items) => this.conversations.set(items), error: () => undefined });
   }
 
+  toggleSidebar(): void {
+    const next = !this.collapsed();
+    this.collapsed.set(next);
+    persistSidebarCollapsed(next);
+  }
+
+  onTranscriptScroll(): void {
+    const element = this.transcript()?.nativeElement;
+    this.scrolled.set(!this.isBlank() && (element?.scrollTop ?? 0) > 0);
+  }
+
   bubbleClass(kind: KitTextSegment['kind']): string {
     return BUBBLE_CLASS[kind];
   }
@@ -205,8 +240,8 @@ export class KitChat {
     void this.router.navigate(['/kit']);
   }
 
-  usePrompt(text: string): void {
-    this.draft.set(text);
+  usePrompt(prompt: KitPrompt): void {
+    this.draft.set(prompt.command ? `${prompt.command} ${prompt.text}` : prompt.text);
     this.mentions.set([]);
     this.composer()?.focusEnd();
   }
@@ -431,5 +466,21 @@ export class KitChat {
       summary: 'Kit could not reply',
       detail: apiErrorMessage(error),
     });
+  }
+}
+
+function readSidebarCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function persistSidebarCollapsed(collapsed: boolean): void {
+  try {
+    localStorage.setItem(SIDEBAR_STORAGE_KEY, String(collapsed));
+  } catch {
+    // Storage unavailable: the sidebar keeps its state for this visit only.
   }
 }

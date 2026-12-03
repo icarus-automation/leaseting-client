@@ -13,6 +13,10 @@ export const REPORTS_ROUTES: Routes = [
       import('./pages/revenue-by-resident/revenue-by-resident').then(m => m.RevenueByResident),
   },
   {
+    path: 'deposits-held',
+    loadComponent: () => import('./pages/deposits-held/deposits-held').then(m => m.DepositsHeld),
+  },
+  {
     path: 'ar-aging-summary',
     loadComponent: () =>
       import('./pages/ar-aging-summary/ar-aging-summary').then(m => m.ArAgingSummaryPage),

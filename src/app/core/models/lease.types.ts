@@ -1,5 +1,6 @@
 import type { BillStatus, BillType, PricingBasis } from './enums';
 import type { ChargeLine } from './charge-item.types';
+import type { LateFeeAmount } from './late-fee-rule.types';
 
 export interface LeaseRentSnapshot {
   rentPricingBasis: PricingBasis;
@@ -24,11 +25,48 @@ export interface LeaseResponse extends LeaseRentSnapshot, LeaseUtilityBilling {
   notes: string | null;
   unitId: string;
   residentId: string;
+  /** Whether the late-fee run charges this lease. Missing from an older API: off. */
+  autoLateFeesEnabled?: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
 export type UpdateLeasePayload = Partial<LeaseUtilityBilling>;
+
+/** Where a lease's late-fee policy came from when it was locked. */
+export type LateFeePolicySource = 'ORG_DEFAULT' | 'PROPERTY_DEFAULT' | 'CUSTOM';
+
+export const LATE_FEE_SOURCE_LABELS: Record<LateFeePolicySource, string> = {
+  ORG_DEFAULT: 'Organization default',
+  PROPERTY_DEFAULT: 'Property default',
+  CUSTOM: 'Custom',
+};
+
+export interface LateFeePolicy {
+  source: LateFeePolicySource;
+  graceDays: number;
+  fee: LateFeeAmount;
+}
+
+export interface LeaseLateFees {
+  enabled: boolean;
+  /** The policy locked on the lease, used while late fees are on. */
+  policy: LateFeePolicy | null;
+  lockedAt: string | null;
+  /** What choosing the default would lock now: the property's, else Settings › Late fees, else none. */
+  defaultPolicy: LateFeePolicy | null;
+}
+
+export type UpdateLeaseLateFeesPayload =
+  | { enabled: false }
+  | { enabled: true; policy: 'DEFAULT'; confirmLegal: true }
+  | {
+      enabled: true;
+      policy: 'CUSTOM';
+      graceDays: number;
+      fee: { kind: 'FIXED'; amount: number } | { kind: 'PERCENT'; percent: number };
+      confirmLegal: true;
+    };
 
 export interface LeaseListItem extends LeaseResponse {
   resident: { id: string; firstName: string; lastName: string };
@@ -48,10 +86,14 @@ export interface LeaseBillItem {
   dueDate: string;
   status: BillStatus;
   paidAt: string | null;
+  /** A refundable deposit: paid, it is held for the tenant, not earned. Missing from an older API. */
+  isDeposit?: boolean;
 }
 
 export interface LeaseDetail extends LeaseListItem {
   bills: LeaseBillItem[];
+  /** Missing from an older API. */
+  lateFees?: LeaseLateFees;
 }
 
 export interface LeaseListFilters {

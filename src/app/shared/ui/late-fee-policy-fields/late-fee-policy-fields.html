@@ -1,0 +1,90 @@
+<div class="flex flex-col gap-4" [formGroup]="group()">
+  <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+    <legend class="mb-2 p-0 text-[13px] font-medium text-heading">Policy</legend>
+
+    <label
+      class="flex cursor-pointer items-start gap-2.5 rounded-base border px-3.5 py-3 transition-colors duration-150 ease-out has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-[0.65] motion-reduce:transition-none"
+      [class]="policy() === 'DEFAULT' ? 'border-primary bg-surface' : 'border-border bg-background hover:bg-surface'"
+    >
+      <input
+        type="radio"
+        class="mt-0.5 accent-primary"
+        formControlName="policy"
+        value="DEFAULT"
+        [attr.disabled]="defaultPolicy() === null ? '' : null"
+      />
+      <span class="flex min-w-0 flex-col">
+        <span class="text-[13.5px] font-medium text-heading">Use the default</span>
+        @if (defaultPolicy(); as fallback) {
+          <span class="text-[12.5px] text-muted">
+            {{ policyWords(fallback) }} · {{ sourceLabels[fallback.source] }}
+          </span>
+        } @else {
+          <span class="text-[12.5px] text-muted">
+            No default yet. Set one on the property or in Settings › Late fees, or use a custom policy.
+          </span>
+        }
+      </span>
+    </label>
+
+    <label
+      class="flex cursor-pointer items-start gap-2.5 rounded-base border px-3.5 py-3 transition-colors duration-150 ease-out has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring motion-reduce:transition-none"
+      [class]="policy() === 'CUSTOM' ? 'border-primary bg-surface' : 'border-border bg-background hover:bg-surface'"
+    >
+      <input type="radio" class="mt-0.5 accent-primary" formControlName="policy" value="CUSTOM" />
+      <span class="flex min-w-0 flex-col">
+        <span class="text-[13.5px] font-medium text-heading">Custom for this lease</span>
+        <span class="text-[12.5px] text-muted">As written in the signed lease.</span>
+      </span>
+    </label>
+  </fieldset>
+
+  @if (policy() === 'CUSTOM') {
+    <div class="grid gap-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <label [for]="idPrefix() + '-grace'" class="flex min-w-0 flex-col gap-1.5">
+        <span class="text-[13px] font-medium text-heading">Grace period</span>
+        <p-inputnumber
+          [inputId]="idPrefix() + '-grace'"
+          formControlName="graceDays"
+          [min]="0"
+          [max]="60"
+          suffix=" days"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+        />
+      </label>
+      <fieldset class="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
+        <legend class="mb-1.5 p-0 text-[13px] font-medium text-heading">Fee</legend>
+        <app-segmented-control [options]="basisOptions" [value]="basis()" ariaLabel="Fee basis" (valueChange)="setBasis($event)" />
+        @if (basis() === 'FIXED') {
+          <app-peso-input formControlName="amount" ariaLabel="Fixed late fee" />
+        } @else {
+          <p-inputnumber
+            formControlName="percent"
+            [min]="0"
+            [max]="100"
+            [minFractionDigits]="2"
+            [maxFractionDigits]="2"
+            suffix=" %"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+            ariaLabel="Late fee percent"
+          />
+        }
+      </fieldset>
+    </div>
+    <p class="-mt-2 text-[12px] text-muted">
+      Grace counts days past the due date. A percentage is charged on what is still unpaid on that rent.
+    </p>
+  }
+
+  <p class="text-[12px] leading-relaxed text-muted">{{ lockNote() }}</p>
+
+  <label
+    class="flex cursor-pointer items-start gap-2.5 rounded-base border border-border bg-background px-3.5 py-3 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring"
+    [for]="idPrefix() + '-legal'"
+  >
+    <input [id]="idPrefix() + '-legal'" type="checkbox" class="mt-0.5 accent-primary" formControlName="confirmLegal" />
+    <span class="text-[12.5px] leading-relaxed text-body">{{ legalCopy }}</span>
+  </label>
+</div>

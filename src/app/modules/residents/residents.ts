@@ -123,7 +123,7 @@ export class Residents {
 
   onboardingStepChip(item: OnboardingListItem): string {
     const index = ONBOARDING_STEP_ORDER.indexOf(item.currentStepKey) + 1;
-    return `Step ${index}/${item.totalSteps} · ${ONBOARDING_STEP_LABELS[item.currentStepKey]}`;
+    return `Step ${index}/${ONBOARDING_STEP_ORDER.length} · ${ONBOARDING_STEP_LABELS[item.currentStepKey]}`;
   }
 
   startOnboarding(): void {

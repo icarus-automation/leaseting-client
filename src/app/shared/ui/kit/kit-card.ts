@@ -5,9 +5,9 @@ import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { KitService } from '../../../core/kit/kit.service';
+import { KitMascot } from './kit-mascot/kit-mascot';
 import { KitSetAside } from './kit-set-aside/kit-set-aside';
 import {
-  KIT_ART,
   KIT_SEVERITY_ICONS,
   KIT_SEVERITY_LABELS,
   KIT_SEVERITY_TONES,
@@ -17,7 +17,7 @@ import {
 
 @Component({
   selector: 'app-kit-card',
-  imports: [DatePipe, RouterLink, PIcon, KitSetAside],
+  imports: [DatePipe, RouterLink, PIcon, KitMascot, KitSetAside],
   templateUrl: './kit-card.html',
   styleUrl: './kit-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,19 +35,16 @@ export class KitCard {
     return KIT_SEVERITY_TONES[severity];
   }
 
-  readonly loading = this.kit.loading;
+  readonly checking = this.kit.checking;
+  readonly failed = this.kit.failed;
   readonly today = this.kit.loadedAt;
   readonly topEvent = this.kit.topEvent;
   readonly remainingCount = this.kit.remainingCount;
-  readonly celebrating = this.kit.celebrating;
 
   readonly allClear = this.kit.allClear;
   readonly setAsideCount = this.kit.setAsideCount;
 
-  readonly art = computed(() => KIT_ART[this.kit.mood()]);
-
-  readonly sulking = computed(() => !this.celebrating() && this.kit.mood() === 'sad');
-  readonly idling = computed(() => !this.celebrating() && !this.sulking());
+  readonly mood = this.kit.mood;
 
   readonly greeting = computed(() => {
     const hour = this.kit.loadedAt().getHours();
@@ -77,6 +74,10 @@ export class KitCard {
   });
 
   constructor() {
+    this.kit.load();
+  }
+
+  retry(): void {
     this.kit.load();
   }
 

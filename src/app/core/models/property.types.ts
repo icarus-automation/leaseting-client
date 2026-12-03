@@ -1,5 +1,6 @@
 import type { ChargeLine } from './charge-item.types';
 import type { BillType, PricingBasis, PropertyMode, UnitStatus } from './enums';
+import type { LateFeeAmount } from './late-fee-rule.types';
 import type { LeaseRentSnapshot } from './lease.types';
 
 export interface UnitSummary {
@@ -31,6 +32,11 @@ export interface PropertyResponse {
   billsElectricityByDefault: boolean;
   /** Whether a new lease here starts with Leaseting billing its water. */
   billsWaterByDefault: boolean;
+  /**
+   * The late-fee policy leases here start from instead of Settings › Late fees, or null.
+   * Missing from an older API.
+   */
+  lateFeePolicy?: { graceDays: number; fee: LateFeeAmount } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -64,9 +70,20 @@ export interface CreatePropertyPayload {
   duesDueDay?: number;
   billsElectricityByDefault?: boolean;
   billsWaterByDefault?: boolean;
+  lateFeeOverride?: boolean;
+  lateFeeGraceDays?: number;
+  lateFeeKind?: 'FIXED' | 'PERCENT';
+  lateFeeAmount?: number;
+  lateFeePercent?: number;
 }
 
 export type UpdatePropertyPayload = Partial<Omit<CreatePropertyPayload, 'mode'>>;
+
+/** A property's own late-fee policy: set it, or remove it with lateFeeOverride false. */
+export type PropertyLateFeePayload =
+  | { lateFeeOverride: false }
+  | { lateFeeOverride: true; lateFeeGraceDays: number; lateFeeKind: 'FIXED'; lateFeeAmount: number }
+  | { lateFeeOverride: true; lateFeeGraceDays: number; lateFeeKind: 'PERCENT'; lateFeePercent: number };
 
 export interface FloorResponse {
   id: string;

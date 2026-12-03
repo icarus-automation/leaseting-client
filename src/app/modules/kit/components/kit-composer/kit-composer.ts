@@ -66,6 +66,8 @@ export class KitComposer {
   readonly draft = model('');
   readonly mentions = model<DraftMention[]>([]);
   readonly pending = input(false);
+  /** The blank page's centred box, rather than the one docked under a conversation. */
+  readonly centered = input(false);
   readonly submitted = output<void>();
 
   readonly listId = LIST_ID;
@@ -104,6 +106,8 @@ export class KitComposer {
     afterRenderEffect({
       write: () => {
         this.draft();
+        // The blank page's box is taller; docking it must shrink it back.
+        this.centered();
         this.fitToText(this.field().nativeElement);
       },
     });

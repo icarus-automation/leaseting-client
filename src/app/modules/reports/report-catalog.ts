@@ -3,6 +3,7 @@ export type ReportGroupKey =
   | 'business-overview'
   | 'revenue'
   | 'receivables'
+  | 'deposits'
   | 'portfolio'
   | 'utilities'
   | 'documents'
@@ -40,6 +41,11 @@ export const REPORT_GROUPS: ReportGroup[] = [
     key: 'receivables',
     label: 'Receivables',
     description: 'Unpaid bills and overdue aging.',
+  },
+  {
+    key: 'deposits',
+    label: 'Deposits',
+    description: 'Refundable money held for tenants. A liability, kept out of revenue.',
   },
   {
     key: 'portfolio',
@@ -143,12 +149,11 @@ export const REPORT_ENTRIES: ReportEntry[] = [
   {
     key: 'deposits-held',
     title: 'Deposits Held',
-    summary: 'Security and advance deposits held, per tenant and lease.',
-    group: 'revenue',
+    summary: 'Refundable deposits still held, per tenant and lease, as of a date.',
+    group: 'deposits',
     icon: 'lock',
-    route: null,
-    blockedBy: 'Deposit tracking',
-    keywords: 'security advance bond liability refundable',
+    route: 'deposits-held',
+    keywords: 'security deposit key bond liability refundable held refund',
   },
 
   {

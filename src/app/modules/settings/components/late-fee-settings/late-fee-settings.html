@@ -20,9 +20,9 @@
     >
       <div class="flex items-start justify-between gap-3">
         <div class="flex min-w-0 flex-col gap-1">
-          <span class="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-muted">Charge late fees</span>
+          <span class="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-muted">Default late fee</span>
           <span class="text-[12.5px] leading-relaxed text-muted">
-            Turning this on bills every unpaid rent that is already past grace, including arrears.
+            The policy leases start from. A lease is charged only after late fees are turned on for it, and it keeps the policy it locked then. Association dues on owned units follow this setting directly.
           </span>
         </div>
         <button
@@ -31,7 +31,7 @@
           class="relative h-6 w-10 shrink-0 rounded-full border-none transition-colors duration-150 ease-out enabled:active:scale-[0.97] motion-reduce:transition-none"
           [class]="enabled() ? 'bg-primary' : 'bg-border'"
           [attr.aria-checked]="enabled()"
-          aria-label="Charge late fees"
+          aria-label="Default late fee"
           [disabled]="!canManage()"
           (click)="setEnabled(!enabled())"
         >

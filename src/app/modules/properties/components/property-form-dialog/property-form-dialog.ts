@@ -32,6 +32,9 @@ import { UtilityBillingFields, utilityBillingGroup } from '../../../../shared/ui
 import { PropertyTypesService } from '../../../settings/services/property-types.service';
 import { PropertiesService } from '../../services/properties.service';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
+import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
+import { LATE_FEE_BASIS_OPTIONS, type LateFeeBasis } from '../../../../core/models/late-fee-rule.types';
+import { propertyLateFeeFormValue, propertyLateFeePayload } from '../../utils/property-late-fee.util';
 
 interface TypeOption {
   id: string;
@@ -59,6 +62,7 @@ function defaultRateOnCreate(rate: number | null): number | undefined {
     Tooltip,
     UtilityBillingFields,
     PesoInput,
+    SegmentedControl,
   ],
   templateUrl: './property-form-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,7 +89,20 @@ export class PropertyFormDialog {
     duesRatePerSqm: [null as number | null, [Validators.min(0)]],
     duesDueDay: [1, [Validators.required, Validators.min(1), Validators.max(31)]],
     utilities: utilityBillingGroup(),
+    lateFeeOverride: [false],
+    lateFeeGraceDays: [5 as number | null, [Validators.min(0), Validators.max(60)]],
+    lateFeeBasis: ['FIXED' as LateFeeBasis],
+    lateFeeAmount: [null as number | null, [Validators.min(0)]],
+    lateFeePercent: [null as number | null, [Validators.min(0), Validators.max(100)]],
   });
+  readonly lateFeeBasisOptions = LATE_FEE_BASIS_OPTIONS;
+  readonly lateFeeOverride = toSignal(this.form.controls.lateFeeOverride.valueChanges, {
+    initialValue: this.form.controls.lateFeeOverride.value,
+  });
+  readonly lateFeeBasis = toSignal(this.form.controls.lateFeeBasis.valueChanges, {
+    initialValue: this.form.controls.lateFeeBasis.value,
+  });
+  readonly lateFeeError = signal<string | null>(null);
   readonly selectedMode = toSignal(this.form.controls.mode.valueChanges, {
     initialValue: this.form.controls.mode.value,
   });
@@ -160,6 +177,7 @@ export class PropertyFormDialog {
             billsElectricity: property.billsElectricityByDefault,
             billsWater: property.billsWaterByDefault,
           },
+          ...propertyLateFeeFormValue(property),
         });
       } else {
         this.form.reset();
@@ -224,6 +242,12 @@ export class PropertyFormDialog {
       });
   }
 
+  setLateFeeBasis(basis: LateFeeBasis): void {
+    this.form.controls.lateFeeBasis.setValue(basis);
+    this.form.controls.lateFeeBasis.markAsDirty();
+    this.lateFeeError.set(null);
+  }
+
   onImageChange(file: File | null): void {
     this.imageFile.set(file);
     // Removing a photo is only a change when there was a saved one.
@@ -255,14 +279,33 @@ export class PropertyFormDialog {
       duesAmount,
       duesRatePerSqm,
       duesDueDay,
+      lateFeeOverride,
+      lateFeeGraceDays,
+      lateFeeBasis,
+      lateFeeAmount,
+      lateFeePercent,
       ...baseFields
     } = raw;
     const target = this.property();
+    // Condo dues follow Settings › Late fees, so only a rental property has its own policy.
+    const lateFees =
+      mode === 'RENTAL'
+        ? propertyLateFeePayload(
+            { lateFeeOverride, lateFeeGraceDays, lateFeeBasis, lateFeeAmount, lateFeePercent },
+            !!target?.lateFeePolicy,
+          )
+        : null;
+    if (lateFees === 'incomplete') {
+      this.lateFeeError.set('Set a grace period and a late fee above zero, or turn the property policy off.');
+      return;
+    }
+    this.lateFeeError.set(null);
     const fields = {
       ...baseFields,
       ...(mode === 'CONDO' ? { duesPricingBasis, duesAmount, duesRatePerSqm, duesDueDay } : {}),
       billsElectricityByDefault: utilities.billsElectricity,
       billsWaterByDefault: utilities.billsWater,
+      ...(lateFees ?? {}),
     };
     const image = this.imageFile();
     const removeImage = !!target?.imageUrl && this.imageTouched() && !image;
@@ -291,6 +334,7 @@ export class PropertyFormDialog {
   private resetState(): void {
     this.errors.reset();
     this.errorMessage.set(null);
+    this.lateFeeError.set(null);
     this.imageFile.set(null);
     this.imageTouched.set(false);
     this.saving.set(false);

@@ -2,8 +2,6 @@
   display: flex;
   width: 7rem;
   min-height: 7rem;
-  align-items: flex-end;
-  justify-content: center;
   overflow: visible;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -14,27 +12,10 @@
   background-size: cover;
 }
 
-.kit-face {
-  --kit-w: 2.5rem;
-  --kit-px: calc(var(--kit-w) / 741);
-
-  width: var(--kit-w);
-  height: calc(1925 * var(--kit-px));
-  margin-bottom: 0.5rem;
-  background-repeat: no-repeat;
-  background-size: calc(1536 * var(--kit-px)) calc(2048 * var(--kit-px));
-  background-position: calc(-404 * var(--kit-px)) calc(-84 * var(--kit-px));
-  transform-origin: bottom center;
-}
-
 @media (min-width: 640px) {
   .kit-stage {
     width: 8rem;
     min-height: 8rem;
-  }
-
-  .kit-face {
-    --kit-w: 2.875rem;
   }
 }
 

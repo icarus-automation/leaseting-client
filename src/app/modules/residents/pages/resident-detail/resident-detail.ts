@@ -24,6 +24,7 @@ import { isPastDue, ordinal } from '../../../../shared/utils/date.util';
 import { isLeaseActive, leaseStatus } from '../../../../shared/utils/lease-status.util';
 import { ResidentAppAccountNotice } from '../../components/resident-app-account-notice/resident-app-account-notice';
 import { ResidentConsentPanel } from '../../components/resident-consent-panel/resident-consent-panel';
+import { ResidentDeposits } from '../../components/resident-deposits/resident-deposits';
 import { ResidentFormDialog, type ResidentKind } from '../../components/resident-form-dialog/resident-form-dialog';
 import { ResidentRiskPanel } from '../../components/resident-risk-panel/resident-risk-panel';
 import { ResidentsService } from '../../services/residents.service';
@@ -50,6 +51,7 @@ const ACCEPTED_DOCUMENT_TYPES = 'application/pdf,image/png,image/jpeg,image/webp
     StatusBadge,
     ResidentFormDialog,
     ResidentRiskPanel,
+    ResidentDeposits,
     ResidentConsentPanel,
     ResidentAppAccountNotice,
   ],
@@ -68,6 +70,7 @@ export class ResidentDetailPage {
   readonly canManage = computed(() => this.auth.can('residents:manage'));
   /** Opening or downloading a file. Upload and delete stay on residents:manage. */
   readonly canViewDocuments = computed(() => this.auth.can('residents:view_documents'));
+  readonly canViewDeposits = computed(() => this.auth.can('payments:view'));
   /** Setting a Residence Care login up, which happens on the Users page. */
   readonly canGiveLogin = computed(() => this.auth.can('residents:manage_access') && this.auth.can('members:view'));
 

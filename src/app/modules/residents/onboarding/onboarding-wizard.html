@@ -111,7 +111,7 @@
         <section class="flex min-w-0 flex-col gap-4 rounded-base border border-border bg-background p-5">
           <div class="flex flex-col gap-0.5">
             <span class="text-[11.5px] font-medium uppercase tracking-wide text-muted">
-              Step {{ stepIndex() }} of {{ onboarding.totalSteps }}
+              Step {{ stepIndex() }} of {{ stepCount }}
             </span>
             <h2 class="font-heading text-[17px] font-semibold text-heading">{{ stepLabels[activeStep()] }}</h2>
           </div>
@@ -161,6 +161,14 @@
                 [detail]="onboarding"
                 [busy]="saving()"
                 (next)="saveStep('deposit', $event)"
+                (back)="goBack()"
+              />
+            }
+            @case ('late-fees') {
+              <app-step-late-fees
+                [detail]="onboarding"
+                [busy]="saving()"
+                (next)="saveStep('late-fees', $event)"
                 (back)="goBack()"
               />
             }

@@ -20,6 +20,7 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import {
   CHARGE_FREQUENCY_LABELS,
   CHARGE_FREQUENCY_OPTIONS,
+  canBeDeposit,
   type ChargeFrequency,
   type ChargeItemResponse,
   systemItemPurpose,
@@ -58,6 +59,7 @@ export class ChargeItemSettings {
   readonly frequencyOptions = CHARGE_FREQUENCY_OPTIONS;
   readonly frequencyLabels = CHARGE_FREQUENCY_LABELS;
   readonly systemPurpose = systemItemPurpose;
+  readonly canBeDeposit = canBeDeposit;
 
   readonly createForm = this.buildForm();
   readonly creating = signal(false);
@@ -98,12 +100,12 @@ export class ChargeItemSettings {
     this.creating.set(true);
     this.createError.set(null);
     this.chargeItems
-      .create(this.payloadOf(this.createForm, 'MONTHLY'))
+      .create(this.payloadOf(this.createForm))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (created) => {
           this.creating.set(false);
-          this.createForm.reset({ name: '', billType: 'OTHER', defaultAmount: null, frequency: 'MONTHLY' });
+          this.createForm.reset({ name: '', billType: 'OTHER', defaultAmount: null, frequency: 'MONTHLY', isDeposit: false });
           this.replaceItem(created);
           this.flashId.set(created.id);
         },
@@ -121,6 +123,7 @@ export class ChargeItemSettings {
       billType: item.billType,
       defaultAmount: item.defaultAmount === null ? null : Number(item.defaultAmount),
       frequency: item.frequency,
+      isDeposit: item.isDeposit ?? false,
     });
     this.editingId.set(item.id);
     this.editError.set(null);
@@ -143,7 +146,7 @@ export class ChargeItemSettings {
     this.saving.set(true);
     this.editError.set(null);
     this.chargeItems
-      .update(id, this.payloadOf(this.editForm, this.items()?.find((item) => item.id === id)?.frequency ?? 'MONTHLY'))
+      .update(id, this.payloadOf(this.editForm, this.items()?.find((item) => item.id === id)))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {
@@ -218,17 +221,26 @@ export class ChargeItemSettings {
       billType: ['OTHER' as BillType, [Validators.required]],
       defaultAmount: [null as number | null, [Validators.min(0)]],
       frequency: ['MONTHLY' as ChargeFrequency, [Validators.required]],
+      isDeposit: [false],
     });
   }
 
   /**
-   * Frequency is sent only when it changes something: a new item is monthly unless set,
-   * and an edit keeps the item's own. An API from before frequencies refuses the field,
-   * so ordinary saves keep working while the client ships ahead of the API.
+   * Frequency and the deposit flag are sent only when they change something: a new item
+   * is monthly and not a deposit unless set, and an edit keeps the item's own. An API from
+   * before either field refuses it, so ordinary saves keep working while the client ships
+   * ahead of the API. A charge that can't be a deposit is never sent as one.
    */
-  private payloadOf(form: ReturnType<ChargeItemSettings['buildForm']>, unchanged: ChargeFrequency) {
-    const { name, billType, defaultAmount, frequency } = form.getRawValue();
-    return { name: name.trim(), billType, defaultAmount, ...(frequency === unchanged ? {} : { frequency }) };
+  private payloadOf(form: ReturnType<ChargeItemSettings['buildForm']>, current?: ChargeItemResponse) {
+    const { name, billType, defaultAmount, frequency, isDeposit } = form.getRawValue();
+    const deposit = isDeposit && canBeDeposit({ billType, frequency });
+    return {
+      name: name.trim(),
+      billType,
+      defaultAmount,
+      ...(frequency === (current?.frequency ?? 'MONTHLY') ? {} : { frequency }),
+      ...(deposit === (current?.isDeposit ?? false) ? {} : { isDeposit: deposit }),
+    };
   }
 
   private replaceItem(item: ChargeItemResponse): void {

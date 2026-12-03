@@ -1,18 +1,18 @@
-<!-- preventDefault first: a plain <form> with no NgForm on it does a
+<!-- Docked under a conversation, or centred under Kit's question on a blank
+     page. preventDefault first: a plain <form> with no NgForm on it does a
      native submit and reloads the app if this ever throws. -->
 <form
-  class="flex flex-col border-t border-border bg-background px-3 pt-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+  class="mx-auto flex w-full flex-col bg-background px-4 lg:px-6"
+  [class]="centered() ? 'max-w-2xl pt-6' : 'max-w-3xl pt-1'"
   (submit)="$event.preventDefault(); canSend() && submitted.emit()"
 >
   @if (isDocumentDraft()) {
-    <p class="mb-1.5 flex items-start gap-1.5 text-[12px] text-primary" aria-live="polite">
+    <p class="mb-1.5 flex items-start gap-1.5 px-1 text-[12px] text-primary" aria-live="polite">
       <svg pIcon="file-export" [size]="11" class="mt-[3px] shrink-0" aria-hidden="true"></svg>
-      <span>
-        Lists come back as a spreadsheet, letters and notices as a PDF. Add “as a PDF” or “as a spreadsheet” to override.
-      </span>
+      <span>Spreadsheet for lists, PDF for letters. Name a format to override.</span>
     </p>
   }
-  <div class="field-host flex items-end gap-1 rounded-base border border-border bg-background p-1">
+  <div class="field-host flex items-end gap-1 rounded-base border border-border bg-background p-1.5">
     <label class="sr-only" for="kit-question">Your question</label>
     <!-- The field and a styled copy of its text share one box: a textarea
          cannot colour a substring, so the copy is painted on top and the
@@ -51,6 +51,7 @@
         [attr.aria-controls]="pickerOpen() && !limitReached() ? listId : null"
         [attr.aria-activedescendant]="activeOptionId()"
         class="block max-h-32 w-full resize-none border-none bg-transparent px-2 py-1.5 text-base leading-normal text-transparent caret-[var(--text-body)] outline-none placeholder:truncate placeholder:text-muted lg:text-sm [scrollbar-gutter:stable]"
+        [class.min-h-16]="centered()"
         [value]="draft()"
         (input)="onInput($event)"
         (keydown)="onKeydown($event)"
@@ -64,15 +65,11 @@
     </div>
     <button
       type="submit"
-      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-base border-none bg-primary text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+      class="flex size-8 shrink-0 items-center justify-center rounded-base border-none bg-primary text-primary-foreground transition-[background-color,color,transform] duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:scale-[0.96] enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-muted motion-reduce:transition-none"
       aria-label="Send"
       [disabled]="!canSend()"
     >
-      <svg pIcon="send" [size]="14" aria-hidden="true"></svg>
+      <svg pIcon="arrow-up" [size]="15" aria-hidden="true"></svg>
     </button>
   </div>
-  <p class="mt-1.5 text-center text-[11.5px] leading-snug text-muted">
-    Kit answers from your records. Check the figures before you act.
-    <span class="hidden lg:inline">Type @ for a tenant, /document for a file.</span>
-  </p>
 </form>

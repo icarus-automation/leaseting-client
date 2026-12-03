@@ -17,7 +17,6 @@ import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
 
 import { AuthService } from '../../../../core/auth/auth.service';
-import { KitService } from '../../../../core/kit/kit.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import { BILL_TYPE_LABELS } from '../../../../core/models/enums';
 import type { BillListItem } from '../../../../core/models/bill.types';
@@ -48,7 +47,6 @@ export class UnitPanel {
   private readonly units = inject(UnitsService);
   private readonly leasesService = inject(LeasesService);
   private readonly ownershipApi = inject(OwnershipsService);
-  private readonly kit = inject(KitService);
   private readonly onboardings = inject(OnboardingsService);
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
@@ -133,8 +131,6 @@ export class UnitPanel {
   }
 
   onPaymentsChanged(): void {
-    this.kit.celebrate();
-    this.kit.load();
     this.refetch();
     this.changed.emit();
   }

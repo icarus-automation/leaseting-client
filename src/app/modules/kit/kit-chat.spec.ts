@@ -198,7 +198,7 @@ describe('KitChat streaming', () => {
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/kit']);
     expect(component.activeId()).toBeNull();
     expect(text()).not.toContain('Mina is late.');
-    expect(text()).toContain('Ask about tenants, leases, and bills');
+    expect(text()).toContain(component.heading);
   });
 
   it('ignores a thread that loads after another was opened', () => {

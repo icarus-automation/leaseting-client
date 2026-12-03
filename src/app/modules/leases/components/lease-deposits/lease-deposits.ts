@@ -1,0 +1,190 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MessageService } from 'primeng/api';
+import { PIcon } from '@primeicons/angular/p-icon';
+
+import { AuthService } from '../../../../core/auth/auth.service';
+import { apiErrorMessage } from '../../../../core/models/api.types';
+import type { BillListItem } from '../../../../core/models/bill.types';
+import {
+  DEPOSIT_TRANSACTION_LABELS,
+  type DepositTransaction,
+  type LeaseDeposit,
+} from '../../../../core/models/deposit.types';
+import type { LeaseDetail } from '../../../../core/models/lease.types';
+import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
+import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
+import { RecordPaymentDialog } from '../../../bills/components/record-payment-dialog/record-payment-dialog';
+import { BillsService } from '../../../bills/services/bills.service';
+import { DepositsService } from '../../services/deposits.service';
+import { DepositApplyDialog } from '../deposit-apply-dialog/deposit-apply-dialog';
+import { DepositChargeDialog } from '../deposit-charge-dialog/deposit-charge-dialog';
+import { DepositRefundDialog } from '../deposit-refund-dialog/deposit-refund-dialog';
+
+export interface DepositHistoryRow {
+  transaction: DepositTransaction;
+  label: string;
+  detail: string | null;
+  /** Positive adds to what is held; negative takes from it. */
+  signedAmount: number;
+}
+
+/** A refund's note; a hold's bill; an application's bill and what it was for. */
+function historyDetail(transaction: DepositTransaction): string | null {
+  if (transaction.type === 'REFUND') return transaction.note;
+  if (transaction.type === 'HOLD') return transaction.bill?.label ?? transaction.note;
+  const parts = [transaction.bill?.label, transaction.note].filter((part): part is string => !!part);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+/** The ledger as rows: what happened, and which way it moved the held balance. */
+export function depositHistoryRows(transactions: readonly DepositTransaction[]): DepositHistoryRow[] {
+  const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
+  return transactions.map((transaction) => {
+    const amount = Number(transaction.amount);
+    if (transaction.type === 'REVERSAL') {
+      const undone = transaction.reversedTransactionId ? byId.get(transaction.reversedTransactionId) : undefined;
+      const undoesHold = undone?.type === 'HOLD';
+      return {
+        transaction,
+        label: undoesHold ? 'Payment voided' : 'Application voided',
+        detail: transaction.note,
+        signedAmount: undoesHold ? -amount : amount,
+      };
+    }
+    const outgoing = transaction.type === 'REFUND' || transaction.type === 'APPLY_TO_BILL';
+    return {
+      transaction,
+      label: DEPOSIT_TRANSACTION_LABELS[transaction.type],
+      detail: historyDetail(transaction),
+      signedAmount: outgoing ? -amount : amount,
+    };
+  });
+}
+
+/**
+ * Lease detail › Deposits held: what the lease holds for the tenant, deposits still owed,
+ * and every movement. Refunds and applications never take more than it holds.
+ */
+@Component({
+  selector: 'app-lease-deposits',
+  imports: [
+    DatePipe,
+    RouterLink,
+    PIcon,
+    PhpCurrencyPipe,
+    Skeleton,
+    StatusBadge,
+    RecordPaymentDialog,
+    DepositChargeDialog,
+    DepositRefundDialog,
+    DepositApplyDialog,
+  ],
+  templateUrl: './lease-deposits.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class LeaseDeposits {
+  private readonly deposits = inject(DepositsService);
+  private readonly bills = inject(BillsService);
+  private readonly auth = inject(AuthService);
+  private readonly toast = inject(MessageService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly lease = input.required<LeaseDetail>();
+  /** Bills on the lease changed: a deposit was charged, paid, or applied. */
+  readonly changed = output<void>();
+
+  readonly deposit = signal<LeaseDeposit | null>(null);
+  readonly error = signal<string | null>(null);
+  readonly loading = computed(() => this.deposit() === null && this.error() === null);
+
+  readonly charging = signal(false);
+  readonly refunding = signal(false);
+  readonly applying = signal(false);
+  readonly paying = signal(false);
+  readonly paymentBill = signal<BillListItem | null>(null);
+  readonly openingBillId = signal<string | null>(null);
+
+  /** The id alone, so refreshing the lease after a payment does not load the ledger twice. */
+  private readonly leaseId = computed(() => this.lease().id);
+  readonly history = computed(() => depositHistoryRows(this.deposit()?.transactions ?? []));
+  readonly holds = computed(() => Number(this.deposit()?.heldBalance ?? 0) > 0);
+
+  /** The API refuses new charges on a terminated lease; refunds at move-out still go through. */
+  readonly canCharge = computed(() => this.auth.can('bills:manage') && this.lease().terminatedAt === null);
+  readonly canMoveMoney = computed(() => this.auth.can('payments:record'));
+
+  constructor() {
+    effect(() => {
+      const id = this.leaseId();
+      untracked(() => {
+        this.deposit.set(null);
+        this.load(id);
+      });
+    });
+  }
+
+  load(leaseId = this.lease().id): void {
+    this.error.set(null);
+    this.deposits
+      .forLease(leaseId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (deposit) => this.deposit.set(deposit),
+        error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load deposits.')),
+      });
+  }
+
+  retry(): void {
+    this.deposit.set(null);
+    this.load();
+  }
+
+  /** A posted charge goes straight to the usual payment dialog; closing it leaves the charge owed. */
+  onCharged(bill: BillListItem): void {
+    this.toast.add({ severity: 'success', summary: 'Deposit charge posted' });
+    this.load();
+    this.changed.emit();
+    this.openPayment(bill);
+  }
+
+  recordPayment(billId: string): void {
+    this.openingBillId.set(billId);
+    this.bills
+      .get(billId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (bill) => {
+          this.openingBillId.set(null);
+          this.openPayment(bill);
+        },
+        error: (error: unknown) => {
+          this.openingBillId.set(null);
+          this.toast.add({
+            severity: 'error',
+            summary: 'Could not open the bill',
+            detail: apiErrorMessage(error, 'Try again in a moment.'),
+          });
+        },
+      });
+  }
+
+  onPaymentChanged(): void {
+    this.load();
+    this.changed.emit();
+  }
+
+  onMoved(deposit: LeaseDeposit, summary: string): void {
+    this.deposit.set(deposit);
+    this.toast.add({ severity: 'success', summary });
+    this.changed.emit();
+  }
+
+  private openPayment(bill: BillListItem): void {
+    this.paymentBill.set(bill);
+    this.paying.set(true);
+  }
+}

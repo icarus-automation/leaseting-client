@@ -52,6 +52,12 @@
                     appendTo="body"
                     ariaLabel="How often it is billed"
                   />
+                  @if (canBeDeposit(editForm.getRawValue())) {
+                    <label class="inline-flex h-10 cursor-pointer items-center gap-2 text-[12.5px] text-body" for="charge-item-edit-deposit">
+                      <input id="charge-item-edit-deposit" type="checkbox" class="accent-primary" formControlName="isDeposit" />
+                      Track as refundable deposit
+                    </label>
+                  }
                   <app-peso-input
                     formControlName="defaultAmount"
                     placeholder="No default"
@@ -106,6 +112,14 @@
                   >
                     {{ frequencyLabels[item.frequency] }}
                   </span>
+                  @if (item.isDeposit) {
+                    <span
+                      class="rounded-full bg-muted-success px-2 py-px text-[11.5px] font-medium text-body"
+                      title="Paid, it is held for the tenant and kept out of revenue"
+                    >
+                      Refundable deposit
+                    </span>
+                  }
                   @if (item.isSystem) {
                     <span class="inline-flex items-center gap-1 text-[12px] text-muted">
                       <svg pIcon="lock" [size]="11" aria-hidden="true"></svg>
@@ -188,6 +202,12 @@
               appendTo="body"
               ariaLabel="How often the new charge item is billed"
             />
+            @if (canBeDeposit(createForm.getRawValue())) {
+              <label class="inline-flex h-10 cursor-pointer items-center gap-2 text-[12.5px] text-body" for="charge-item-new-deposit">
+                <input id="charge-item-new-deposit" type="checkbox" class="accent-primary" formControlName="isDeposit" />
+                Track as refundable deposit
+              </label>
+            }
             <app-peso-input
               formControlName="defaultAmount"
               placeholder="No default"
@@ -210,6 +230,7 @@
           }
           <p class="mt-1 pl-6 text-[12px] text-muted">
             <span class="font-medium text-body">Category</span>: used for reports and utility billing.
+            <span class="font-medium text-body">Refundable deposit</span>: once paid, held for the tenant and kept out of revenue. One-time charges in Other only.
           </p>
         </div>
       }

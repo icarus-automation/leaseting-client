@@ -48,6 +48,8 @@ export interface BillResponse {
   balance: string;
   /** Set on a PARKING_PASS bill: the pass that paying it extends. */
   parkingPassId?: string | null;
+  /** A refundable deposit: paid, it is held for the tenant, not earned. Missing from an older API. */
+  isDeposit?: boolean;
 }
 
 export interface BillSourceSummary {

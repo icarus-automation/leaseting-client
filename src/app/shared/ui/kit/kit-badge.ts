@@ -21,11 +21,12 @@ import {
   kitEventLink,
 } from '../../../core/kit/kit.model';
 import { KitHead } from './kit-head';
+import { KitMascot } from './kit-mascot/kit-mascot';
 import { KitSetAside } from './kit-set-aside/kit-set-aside';
 
 @Component({
   selector: 'app-kit-badge',
-  imports: [RouterLink, PIcon, KitHead, KitSetAside],
+  imports: [RouterLink, PIcon, KitHead, KitMascot, KitSetAside],
   templateUrl: './kit-badge.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -47,9 +48,10 @@ export class KitBadge {
   }
 
   readonly open = signal(false);
-  readonly loading = this.kit.loading;
-  readonly celebrating = this.kit.celebrating;
-  readonly mood = this.kit.mood;
+  readonly checking = this.kit.checking;
+  readonly failed = this.kit.failed;
+  /** Kit's pop-in after a payment shows next to the badge; the face here smiles along. */
+  readonly mood = computed(() => (this.kit.celebrating() ? 'happy' : this.kit.mood()));
 
   readonly count = computed(() => this.kit.events().length);
   readonly setAsideCount = this.kit.setAsideCount;
@@ -64,9 +66,9 @@ export class KitBadge {
   readonly ringClass = computed(() => {
     switch (this.worst()) {
       case 'URGENT':
-        return 'border-[color-mix(in_oklab,var(--destructive)_45%,transparent)]';
+        return 'border-[color-mix(in_oklab,var(--destructive)_55%,transparent)]';
       case 'WARNING':
-        return 'border-[color-mix(in_oklab,var(--warning)_50%,transparent)]';
+        return 'border-[color-mix(in_oklab,var(--warning)_65%,transparent)]';
       default:
         return 'border-border';
     }
@@ -77,12 +79,26 @@ export class KitBadge {
   );
 
   readonly label = computed(() => {
+    if (this.checking()) return 'Kit: checking';
+    if (this.failed()) return "Kit: couldn't check just now";
     const count = this.count();
     if (count === 0) return 'Kit: nothing needs your attention';
     return `Kit: ${count} item${count === 1 ? '' : 's'} needing attention`;
   });
 
+  /** Under the panel's "Kit" title, so it doesn't say Kit again. */
+  readonly status = computed(() => {
+    if (this.checking()) return 'Checking…';
+    if (this.failed()) return "Couldn't check just now";
+    const count = this.count();
+    if (count === 0) return 'Nothing needs you right now';
+    return count === 1 ? '1 item needs your attention' : `${count} items need your attention`;
+  });
+
   constructor() {
+    // The badge can be the first Kit on screen, on a page opened directly.
+    this.kit.ensureLoaded();
+
     effect(() => {
       const open = this.open();
       if (this.wasOpen && !open) this.trigger()?.nativeElement.focus({ preventScroll: true });
@@ -101,6 +117,10 @@ export class KitBadge {
   onDocumentClick(event: MouseEvent): void {
     if (!this.open()) return;
     if (!this.host.nativeElement.contains(event.target as Node)) this.close();
+  }
+
+  retry(): void {
+    this.kit.load();
   }
 
   dismiss(event: KitEvent): void {

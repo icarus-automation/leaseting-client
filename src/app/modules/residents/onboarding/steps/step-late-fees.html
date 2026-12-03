@@ -1,0 +1,75 @@
+<form class="flex flex-col gap-5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  @if (errorMessage(); as message) {
+    <p class="rounded-base border border-destructive/30 bg-muted-destructive px-3 py-2 text-[13px] text-destructive">
+      {{ message }}
+    </p>
+  }
+
+  <p class="text-[13px] text-muted">
+    Off unless you turn it on. A lease is charged a late fee only by the policy it locks here.
+  </p>
+
+  <section class="flex flex-col gap-3">
+    <div>
+      <h3 class="text-[13px] font-medium text-heading">Will you charge automatic late fees?</h3>
+      <p class="mt-0.5 text-[12.5px] leading-relaxed text-muted">
+        The daily late-fee run charges overdue rent on this lease only while this is on.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-2.5" role="radiogroup" aria-label="Charging automatic late fees">
+      <button
+        type="button"
+        role="radio"
+        class="flex h-[5.5rem] w-28 flex-col items-center justify-center gap-1.5 rounded-base border bg-background text-[13px] font-medium transition-[border-color,box-shadow,color] duration-150 ease-out aria-checked:ring-[3px] aria-checked:ring-ring hover:border-border-strong motion-reduce:transition-none"
+        [class]="enabled() ? 'border-primary text-primary' : 'border-border text-body'"
+        [attr.aria-checked]="enabled()"
+        (click)="setEnabled(true)"
+      >
+        <svg pIcon="clock" [size]="19" aria-hidden="true"></svg>
+        <span>Yes</span>
+      </button>
+      <button
+        type="button"
+        role="radio"
+        class="flex h-[5.5rem] w-28 flex-col items-center justify-center gap-1.5 rounded-base border bg-background text-[13px] font-medium transition-[border-color,box-shadow,color] duration-150 ease-out aria-checked:ring-[3px] aria-checked:ring-ring hover:border-border-strong motion-reduce:transition-none"
+        [class]="!enabled() ? 'border-primary text-primary' : 'border-border text-body'"
+        [attr.aria-checked]="!enabled()"
+        (click)="setEnabled(false)"
+      >
+        <svg pIcon="ban" [size]="19" aria-hidden="true"></svg>
+        <span>No</span>
+      </button>
+    </div>
+
+    @if (enabled()) {
+      <app-late-fee-policy-fields
+        [group]="form"
+        idPrefix="ob-late-fees"
+        [defaultPolicy]="defaultPolicy()"
+        lockNote="Locked on the lease when onboarding completes. Later changes to the property or Settings › Late fees leave it as it is."
+      />
+    }
+  </section>
+
+  <div class="flex items-center justify-between border-t border-border pt-4">
+    <button
+      type="button"
+      class="inline-flex h-9 items-center gap-2 rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+      (click)="back.emit()"
+    >
+      <svg pIcon="arrow-left" [size]="12" aria-hidden="true"></svg>
+      <span>Back</span>
+    </button>
+    <button
+      type="submit"
+      class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      [disabled]="busy()"
+    >
+      <span>{{ busy() ? 'Saving…' : 'Next: Contract' }}</span>
+      @if (!busy()) {
+        <svg pIcon="arrow-right" [size]="12" aria-hidden="true"></svg>
+      }
+    </button>
+  </div>
+</form>

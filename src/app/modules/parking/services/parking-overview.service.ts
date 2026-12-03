@@ -10,6 +10,8 @@ import type {
   ParkingOverviewShiftQuery,
   ParkingOverviewScope,
   ParkingOverviewSummary,
+  ParkingRevenueTrends,
+  ParkingRevenueTrendsQuery,
 } from '../../../core/models/parking-overview.types';
 import { toHttpParams } from '../../../shared/utils/http-params.util';
 
@@ -21,6 +23,13 @@ export class ParkingOverviewService {
   summary(scope: ParkingOverviewScope): Observable<ParkingOverviewSummary> {
     return this.http.get<ParkingOverviewSummary>(`${this.base}/summary`, {
       params: toHttpParams({ ...scope }),
+    });
+  }
+
+  /** Session fees and pass payments, bucketed by day, week, or month. */
+  revenueTrends(query: ParkingRevenueTrendsQuery = {}): Observable<ParkingRevenueTrends> {
+    return this.http.get<ParkingRevenueTrends>(`${this.base}/revenue-trends`, {
+      params: toHttpParams({ ...query }),
     });
   }
 

@@ -17,12 +17,13 @@ import { daysUntil, isPastDue } from '../../shared/utils/date.util';
 import { BillsService } from '../bills/services/bills.service';
 import { LeasesService } from '../leases/services/leases.service';
 import { PropertiesService } from '../properties/services/properties.service';
+import { RevenueTrends } from './components/revenue-trends/revenue-trends';
 
 const EXPIRY_WINDOW_DAYS = 60;
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, PIcon, PhpCurrencyPipe, KitCard, Skeleton],
+  imports: [RouterLink, PIcon, PhpCurrencyPipe, KitCard, Skeleton, RevenueTrends],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

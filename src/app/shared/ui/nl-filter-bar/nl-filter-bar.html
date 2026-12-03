@@ -51,11 +51,11 @@
               <span class="font-medium text-heading">{{ chip.value }}</span>
               <button
                 type="button"
-                class="flex h-5 w-5 items-center justify-center rounded-full text-muted transition-colors duration-150 ease-out hover:bg-background hover:text-destructive motion-reduce:transition-none"
+                class="inline-flex size-5 shrink-0 items-center justify-center rounded-full border-none bg-transparent p-0 leading-none text-muted transition-colors duration-150 ease-out hover:bg-background hover:text-destructive motion-reduce:transition-none"
                 [attr.aria-label]="'Remove filter ' + chip.label + ': ' + chip.value"
                 (click)="removeChip(chip)"
               >
-                <svg pIcon="times" [size]="9" aria-hidden="true"></svg>
+                <svg pIcon="times" class="block" [size]="11" aria-hidden="true"></svg>
               </button>
             </span>
           }

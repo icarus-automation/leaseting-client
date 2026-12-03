@@ -11,7 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
-import { forkJoin, interval } from 'rxjs';
+import { catchError, forkJoin, interval, map, of } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/models/api.types';
@@ -290,15 +290,23 @@ export class Parking {
     });
   }
 
+  /** Property names are optional. A 403 on that list must not blank the floor. */
   private loadFilters(): void {
+    const properties = this.auth.can('properties:view')
+      ? this.propertiesApi.list(1, 50).pipe(
+          map((page) => page.data),
+          catchError(() => of<PropertyListItem[]>([])),
+        )
+      : of<PropertyListItem[]>([]);
+
     forkJoin({
-      properties: this.propertiesApi.list(1, 50),
+      properties,
       terminals: this.terminalsApi.list(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ properties, terminals }) => {
-          this.properties.set(properties.data);
+        next: ({ properties: propertyRows, terminals }) => {
+          this.properties.set(propertyRows);
           this.terminals.set(terminals);
           this.load();
         },

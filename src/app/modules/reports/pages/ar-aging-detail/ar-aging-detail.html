@@ -61,15 +61,15 @@
 
   @if (bucket()) {
     <div class="flex flex-wrap items-center gap-2 print:hidden">
-      <span class="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_oklab,var(--primary)_30%,transparent)] bg-surface py-[3px] pl-2.5 pr-1 text-xs font-medium">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_oklab,var(--primary)_30%,transparent)] bg-surface py-[3px] pl-2.5 pr-1 text-xs font-medium leading-none">
         <span class="text-body">Showing {{ bucketLabel() }} only</span>
         <button
           type="button"
-          class="flex h-5 w-5 items-center justify-center rounded-full text-muted transition-colors duration-150 ease-out hover:bg-background hover:text-body motion-reduce:transition-none"
+          class="inline-flex size-5 shrink-0 items-center justify-center rounded-full border-none bg-transparent p-0 leading-none text-muted transition-colors duration-150 ease-out hover:bg-background hover:text-body motion-reduce:transition-none"
           [attr.aria-label]="'Clear the ' + bucketLabel() + ' filter'"
           (click)="clearBucket()"
         >
-          <svg pIcon="times" [size]="10" aria-hidden="true"></svg>
+          <svg pIcon="times" class="block" [size]="11" aria-hidden="true"></svg>
         </button>
       </span>
     </div>

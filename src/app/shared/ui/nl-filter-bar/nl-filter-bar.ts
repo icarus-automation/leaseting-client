@@ -28,6 +28,14 @@ import {
 const TEXT_MAX = 200;
 
 /**
+ * The model says this when a request sets no filter. The bar already tells
+ * the person the list has not changed, so the same sentence is not shown again.
+ */
+function repeatsEmptyResult(note: string): boolean {
+  return /^nothing in [\s\S]+ narrows this table\.?$/i.test(note.trim());
+}
+
+/**
  * Intelligent Search: describe a list in words, get its filters. The page owns
  * the filters. This only proposes them, and shows as chips the ones that are
  * still applied as it set them. Needs `kit:use`, so it draws nothing without it.
@@ -69,7 +77,12 @@ export class NlFilterBar {
     if (!result) return [];
     return result.chips.filter((chip) => chipHolds(chip, result.filters, this.applied()));
   });
-  readonly unresolved = computed(() => this.result()?.unresolved ?? []);
+  readonly unresolved = computed(() => {
+    const result = this.result();
+    const notes = result?.unresolved ?? [];
+    if (result?.source !== 'none') return notes;
+    return notes.filter((note) => !repeatsEmptyResult(note));
+  });
   readonly foundNothing = computed(() => this.result()?.source === 'none' && !this.parsing());
   /** Whether there is anything here for a page's Clear to clear. */
   readonly inUse = computed(

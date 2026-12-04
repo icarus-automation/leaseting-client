@@ -78,3 +78,28 @@ export interface ParkingOverviewShiftQuery extends ParkingOverviewScope {
   status?: ParkingShiftStatus;
   limit?: number;
 }
+
+export type ParkingRevenueGranularity = 'daily' | 'weekly' | 'monthly';
+
+export interface ParkingRevenueTrendPoint {
+  bucket: string;
+  startsOn: string;
+  endsOn: string;
+  sessionRevenue: string;
+  passRevenue: string;
+  revenue: string;
+}
+
+export interface ParkingRevenueTrends {
+  granularity: ParkingRevenueGranularity;
+  from: string;
+  to: string;
+  points: ParkingRevenueTrendPoint[];
+  total: string;
+}
+
+export interface ParkingRevenueTrendsQuery extends ParkingOverviewScope {
+  granularity?: ParkingRevenueGranularity;
+  from?: string;
+  to?: string;
+}

@@ -3,10 +3,12 @@ import type {
   ParkingOverviewShift,
 } from '../../../core/models/parking-overview.types';
 import {
-  canConfirm,
+  canVerify,
   canVoid,
   elapsedLabel,
   elapsedMinutes,
+  paymentLabel,
+  receivedVarianceOf,
   sessionBadge,
   shiftBadge,
   varianceLabel,
@@ -42,6 +44,11 @@ function session(overrides: Partial<ParkingOverviewSession> = {}): ParkingOvervi
     voidedReason: null,
     voidedById: null,
     voidedByName: null,
+    ratePlanOverridden: false,
+    paymentMethod: 'CASH',
+    paymentDestinationName: null,
+    paymentReferenceLast4: null,
+    paymentReference: null,
     ...overrides,
   };
 }
@@ -57,6 +64,11 @@ function shift(overrides: Partial<ParkingOverviewShift> = {}): ParkingOverviewSh
     declaredCash: '480.00',
     variance: '-20.00',
     note: null,
+    receivedCash: null,
+    receivedVariance: null,
+    verifyNote: null,
+    nonCashTotal: '0.00',
+    nonCash: [],
     terminalId: 'term-1',
     terminalName: 'Basement Gate',
     propertyId: 'prop-1',
@@ -115,7 +127,7 @@ describe('badges', () => {
   });
 
   it('flags a declared shift as work waiting on an admin', () => {
-    expect(shiftBadge('DECLARED')).toEqual({ label: 'Awaiting confirm', tone: 'warning' });
+    expect(shiftBadge('DECLARED')).toEqual({ label: 'Awaiting verify', tone: 'warning' });
     expect(shiftBadge('CONFIRMED').tone).toBe('success');
     expect(shiftBadge('OPEN').label).toBe('Open');
   });
@@ -129,10 +141,39 @@ describe('action guards', () => {
     expect(canVoid(session({ status: 'VOID' }), true)).toBe(false);
   });
 
-  it('offers a confirm only on a declared shift', () => {
-    expect(canConfirm(shift(), true)).toBe(true);
-    expect(canConfirm(shift(), false)).toBe(false);
-    expect(canConfirm(shift({ status: 'OPEN' }), true)).toBe(false);
-    expect(canConfirm(shift({ status: 'CONFIRMED' }), true)).toBe(false);
+  it('offers a verify only on a declared shift', () => {
+    expect(canVerify(shift(), true)).toBe(true);
+    expect(canVerify(shift(), false)).toBe(false);
+    expect(canVerify(shift({ status: 'OPEN' }), true)).toBe(false);
+    expect(canVerify(shift({ status: 'CONFIRMED' }), true)).toBe(false);
+  });
+});
+
+describe('receivedVarianceOf', () => {
+  it('reads 800 received on 850 declared as 50 short', () => {
+    expect(receivedVarianceOf(800, '850.00')).toBe('-50.00');
+    expect(varianceLabel(receivedVarianceOf(800, '850.00'))).toBe('Short 50.00');
+  });
+
+  it('works in centavos, so a count that matches is balanced', () => {
+    expect(receivedVarianceOf(0.3, '0.30')).toBe('0.00');
+    expect(receivedVarianceOf(850.1, '850.00')).toBe('0.10');
+  });
+
+  it('has nothing to say before a count is typed', () => {
+    expect(receivedVarianceOf(null, '850.00')).toBeNull();
+    expect(receivedVarianceOf(800, null)).toBeNull();
+  });
+});
+
+describe('paymentLabel', () => {
+  it('names the destination and the last 4 of a non-cash exit', () => {
+    expect(
+      paymentLabel(session({ paymentMethod: 'ONLINE', paymentDestinationName: 'GCash 0917', paymentReferenceLast4: '4821' })),
+    ).toBe('GCash 0917 · ref …4821');
+  });
+
+  it('reads anything else as cash', () => {
+    expect(paymentLabel(session())).toBe('Cash');
   });
 });

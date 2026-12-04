@@ -16,7 +16,7 @@ import type {
 } from './auth.types';
 import { EVERY_PROPERTY, type PropertyAccess } from '../models/property-access.types';
 import { WrongAppError, dedicatedAppRejection } from './audience.util';
-import { holdsAll, type Permission } from './permissions';
+import { holdsAll, holdsAny, withSplitPermissions, type Permission } from './permissions';
 
 interface ActivatedOrganization {
   organization: Organization;
@@ -39,7 +39,7 @@ export class AuthService {
     () => this.user()?.features ?? { sms: false },
   );
   private readonly permissions = computed<ReadonlySet<string>>(
-    () => new Set(this.user()?.permissions ?? []),
+    () => withSplitPermissions(this.user()?.permissions ?? []),
   );
   /** The properties the session works with. The API already filters every list to them. */
   readonly propertyAccess = computed<PropertyAccess>(() => this.user()?.propertyAccess ?? EVERY_PROPERTY);
@@ -59,6 +59,11 @@ export class AuthService {
 
   canAll(codes: readonly Permission[]): boolean {
     return holdsAll(this.permissions(), codes);
+  }
+
+  /** True when `codes` is empty or the session holds at least one of them. */
+  canAny(codes: readonly Permission[]): boolean {
+    return holdsAny(this.permissions(), codes);
   }
 
   updateActiveOrganization(id: string, patch: Pick<Organization, 'name'>): void {

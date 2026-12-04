@@ -21,6 +21,8 @@ export interface RatePlanResponse {
   windowStartMinute: number | null;
   windowEndMinute: number | null;
   isArchived: boolean;
+  /** No stay was priced with it and the gate does not default to it. Absent from an older API. */
+  deletable?: boolean;
   amounts: RatePlanAmountResponse[];
   durationTiers: RatePlanDurationTierResponse[];
   overtimeAmounts: RatePlanAmountResponse[];

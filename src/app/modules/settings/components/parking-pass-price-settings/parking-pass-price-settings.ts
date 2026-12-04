@@ -31,7 +31,7 @@ export class ParkingPassPriceSettings {
   private readonly passes = inject(ParkingPassesService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly canManage = computed(() => this.auth.can('parking_setup:manage'));
+  readonly canManage = computed(() => this.auth.can('parking_rates:manage'));
   readonly properties = signal<PropertyListItem[] | null>(null);
   readonly types = signal<VehicleTypeResponse[]>([]);
   readonly error = signal<string | null>(null);

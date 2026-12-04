@@ -1,4 +1,11 @@
-import type { ParkingReportQuery, ParkingRevenueReport, ShiftVarianceState } from '../../core/models/report.types';
+import type {
+  ParkingReportQuery,
+  ParkingRevenueGrouping,
+  ParkingRevenueGroupRow,
+  ParkingRevenueReport,
+  ShiftCashVarianceReport,
+  ShiftVarianceState,
+} from '../../core/models/report.types';
 import type { BadgeTone } from '../../shared/ui/status-badge/status-badge';
 import { DateRange, DateRangePreset, resolvePreset, toIsoDate } from './date-range.util';
 
@@ -38,6 +45,39 @@ export function withRevenueLines(report: ParkingRevenueReport): ParkingRevenueRe
     ...report,
     lines: [{ key: 'gate-fees', label: 'Paid exits', count: report.totals.exits, amount: report.totals.collected }],
     net: report.totals.collected,
+  };
+}
+
+/** An API from before non-cash exits and rate switching: every exit was cash, at the plan it charged. */
+export function withRateChoiceDefaults(report: ParkingRevenueReport): ParkingRevenueReport {
+  const breakdowns = Object.fromEntries(
+    Object.entries(report.breakdowns).map(([grouping, rows]) => [
+      grouping,
+      rows.map((row: ParkingRevenueGroupRow) => ({ ...row, overridden: row.overridden ?? 0 })),
+    ]),
+  ) as Record<ParkingRevenueGrouping, ParkingRevenueGroupRow[]>;
+  return {
+    ...report,
+    totals: {
+      ...report.totals,
+      nonCashCollected: report.totals.nonCashCollected ?? '0.00',
+      overridden: report.totals.overridden ?? 0,
+    },
+    breakdowns,
+  };
+}
+
+/** An API from before shift verification: nothing was counted, and no exit was non-cash. */
+export function withVerifyDefaults(report: ShiftCashVarianceReport): ShiftCashVarianceReport {
+  return {
+    ...report,
+    rows: report.rows.map((row) => ({
+      ...row,
+      receivedCash: row.receivedCash ?? null,
+      receivedVariance: row.receivedVariance ?? null,
+      verifyNote: row.verifyNote ?? null,
+      nonCashCollected: row.nonCashCollected ?? '0.00',
+    })),
   };
 }
 

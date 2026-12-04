@@ -42,7 +42,7 @@ export class ParkingTerminalSettings {
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly canManage = computed(() => this.auth.can('parking_setup:manage'));
+  readonly canManage = computed(() => this.auth.can('parking_terminals:manage'));
 
   readonly items = signal<ParkingTerminalResponse[] | null>(null);
   readonly properties = signal<PropertyListItem[]>([]);

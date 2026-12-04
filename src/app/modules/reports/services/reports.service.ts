@@ -24,7 +24,7 @@ import type {
   UnpaidPassBillsReport,
 } from '../../../core/models/report.types';
 import { toHttpParams } from '../../../shared/utils/http-params.util';
-import { withRevenueLines } from '../parking-report.util';
+import { withRateChoiceDefaults, withRevenueLines, withVerifyDefaults } from '../parking-report.util';
 
 @Injectable({ providedIn: 'root' })
 export class ReportsService {
@@ -75,13 +75,13 @@ export class ReportsService {
   parkingRevenue(query: ParkingReportQuery): Observable<ParkingRevenueReport> {
     return this.http
       .get<ParkingRevenueReport>(`${this.base}/parking/revenue`, { params: toHttpParams({ ...query }) })
-      .pipe(map(withRevenueLines));
+      .pipe(map(withRevenueLines), map(withRateChoiceDefaults));
   }
 
   parkingShiftCash(query: ParkingReportQuery): Observable<ShiftCashVarianceReport> {
-    return this.http.get<ShiftCashVarianceReport>(`${this.base}/parking/shift-cash`, {
-      params: toHttpParams({ ...query }),
-    });
+    return this.http
+      .get<ShiftCashVarianceReport>(`${this.base}/parking/shift-cash`, { params: toHttpParams({ ...query }) })
+      .pipe(map(withVerifyDefaults));
   }
 
   parkingVoids(query: ParkingReportQuery): Observable<ParkingVoidReport> {

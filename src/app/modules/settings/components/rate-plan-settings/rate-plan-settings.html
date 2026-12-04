@@ -28,12 +28,27 @@
         </a>
       </div>
     } @else {
+      <app-segmented-control
+        class="self-start"
+        [options]="archiveViews"
+        [value]="view()"
+        ariaLabel="Current or archived rate plans"
+        (valueChange)="view.set($event)"
+      />
       <div class="overflow-hidden rounded-base border border-border">
-        @if (list.length === 0) {
-          <p class="px-4 py-6 text-center text-[13px] text-muted">No rate plans yet.{{ canManage() ? ' Add the first one below.' : '' }}</p>
+        @if (visible().length === 0) {
+          <p class="px-4 py-6 text-center text-[13px] text-muted">
+            @if (view() === 'archived') {
+              No archived rate plans. A plan you archive shows here, and you can restore it.
+            } @else if (list.length > 0) {
+              Every rate plan is archived. Restore one from Archived{{ canManage() ? ', or add one below' : '' }}.
+            } @else {
+              No rate plans yet.{{ canManage() ? ' Add the first one below.' : '' }}
+            }
+          </p>
         } @else {
           <ul class="m-0 list-none p-0">
-            @for (item of list; track item.id) {
+            @for (item of visible(); track item.id) {
               <li
                 class="border-b border-border px-4 py-3 last:border-b-0"
                 [class.animate-row-flash]="flashId() === item.id"
@@ -120,7 +135,7 @@
                       <button
                         type="button"
                         class="inline-flex h-8 w-fit items-center rounded-base border border-dashed border-border bg-background px-3 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
-                        (click)="addOpeningBand(editForm, columnTypes(item))"
+                        (click)="addOpeningBand(editForm, activeTypes())"
                       >
                         Add opening band
                       </button>
@@ -133,7 +148,7 @@
                           <button
                             type="button"
                             class="inline-flex h-7 items-center rounded-base border border-border bg-background px-2 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
-                            (click)="addOpeningBand(editForm, columnTypes(item))"
+                            (click)="addOpeningBand(editForm, activeTypes())"
                           >
                             Add band
                           </button>
@@ -277,9 +292,6 @@
                         >
                           {{ item.name }}
                         </span>
-                        @if (item.isArchived) {
-                          <app-status-badge tone="neutral" label="Archived" />
-                        }
                         <span class="rounded-full bg-surface px-2 py-px text-[11.5px] font-medium text-muted">
                           {{ billedHint(item.billingBasis, item.increment) }}
                         </span>
@@ -306,7 +318,7 @@
                               @if (cell.amount !== null) {
                                 <p
                                   class="text-[13.5px] font-medium tabular-nums"
-                                  [class]="item.isArchived || cell.isArchived ? 'text-muted' : 'text-heading'"
+                                  [class]="item.isArchived ? 'text-muted' : 'text-heading'"
                                 >
                                   {{ cell.amount | phpCurrency }}
                                 </p>
@@ -359,6 +371,17 @@
                             Archive
                           </button>
                         }
+                        @if (item.deletable) {
+                          <button
+                            type="button"
+                            class="inline-flex h-7 items-center rounded-base border border-border bg-background px-2 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:border-[color-mix(in_oklab,var(--destructive)_35%,transparent)] hover:bg-muted-destructive hover:text-destructive disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                            [attr.aria-label]="'Delete ' + item.name"
+                            [disabled]="busyId() === item.id"
+                            (click)="confirmDelete(item)"
+                          >
+                            Delete
+                          </button>
+                        }
                       </div>
                     }
                   </div>
@@ -368,7 +391,7 @@
           </ul>
         }
 
-        @if (canManage() && activeTypes().length > 0) {
+        @if (canManage() && view() === 'current' && activeTypes().length > 0) {
           <div class="border-t border-border bg-surface px-4 py-3">
             <form class="flex flex-col gap-3" [formGroup]="createForm" (ngSubmit)="submitCreate()">
               <div class="flex flex-wrap items-center gap-2">
@@ -578,7 +601,7 @@
               <p class="mt-1 text-[12.5px] text-destructive animate-error-in motion-reduce:animate-none">{{ message }}</p>
             }
           </div>
-        } @else if (canManage()) {
+        } @else if (canManage() && view() === 'current') {
           <div class="border-t border-border bg-surface px-4 py-3 text-[13px] text-muted">
             Restore or
             <a routerLink="/settings/vehicle-types" class="font-medium text-primary hover:underline">add a vehicle type</a>

@@ -46,8 +46,8 @@ export class ChargeLines {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  /** A new charge item joins the organization's catalog, which is settings:manage. */
-  readonly canCreateItems = computed(() => this.auth.can('settings:manage'));
+  /** A new charge item joins the organization's catalog, which is billing_setup:manage. */
+  readonly canCreateItems = computed(() => this.auth.can('billing_setup:manage'));
 
   readonly lines = input.required<ChargeLineArray>();
   readonly busy = input(false);

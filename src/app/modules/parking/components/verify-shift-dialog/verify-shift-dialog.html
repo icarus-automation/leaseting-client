@@ -1,0 +1,103 @@
+<app-form-dialog
+  #dialog
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  heading="Verify shift cash"
+  [subheading]="shift().attendantName + ' · ' + shift().terminalName"
+  [dirty]="errors.dirty()"
+  width="30rem"
+>
+  <form id="verify-shift-form" class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <dl class="grid grid-cols-2 gap-3 rounded-base bg-surface px-3 py-2.5">
+      <div>
+        <dt class="text-[12px] font-medium text-muted">Expected in drawer</dt>
+        <dd class="font-heading text-[14px] font-semibold tabular-nums text-heading">
+          {{ shift().expectedCash | phpCurrency }}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-[12px] font-medium text-muted">Declared by attendant</dt>
+        <dd class="font-heading text-[14px] font-semibold tabular-nums text-heading">
+          {{ shift().declaredCash | phpCurrency }}
+        </dd>
+      </div>
+    </dl>
+
+    <div class="flex flex-col gap-1.5">
+      @let receivedError = errors.fieldError('receivedCash', messages.receivedCash) ?? apiError();
+      <label class="text-[13px] font-medium text-heading" for="verify-received">Cash received</label>
+      <app-peso-input
+        inputId="verify-received"
+        formControlName="receivedCash"
+        [invalid]="!!receivedError"
+        [ariaDescribedBy]="receivedError ? 'verify-received-error' : 'verify-variance'"
+      />
+      @if (receivedError) {
+        <p class="text-[12.5px] text-destructive" id="verify-received-error" role="alert">{{ receivedError }}</p>
+      }
+      <p class="text-[12.5px] text-muted" id="verify-variance" aria-live="polite">
+        Variance against declared:
+        <span class="font-semibold tabular-nums" [class]="varianceClass()">{{ varianceText() }}</span>
+      </p>
+    </div>
+
+    @if (shift().nonCash.length > 0) {
+      <div class="flex flex-col gap-1.5">
+        <p class="text-[13px] font-medium text-heading">Non-cash, not in the drawer</p>
+        <ul class="flex flex-col gap-1 text-[12.5px] text-body">
+          @for (line of shift().nonCash; track line.destinationId) {
+            <li class="flex justify-between gap-3 tabular-nums">
+              <span>{{ line.destinationName }} · {{ line.exits }} {{ line.exits === 1 ? 'exit' : 'exits' }}</span>
+              <span>{{ line.amount | phpCurrency }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <div class="flex flex-col gap-1.5">
+      @let noteError = errors.fieldError('note', messages.note);
+      <label class="text-[13px] font-medium text-heading" for="verify-note">
+        Note <span class="font-normal text-muted">(optional)</span>
+      </label>
+      <textarea
+        id="verify-note"
+        rows="2"
+        [attr.maxlength]="noteMaxLength"
+        [attr.aria-invalid]="!!noteError"
+        [attr.aria-describedby]="noteError ? 'verify-note-error' : null"
+        class="rounded-base border border-border bg-background px-3 py-2 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
+        formControlName="note"
+      ></textarea>
+      @if (noteError) {
+        <p class="text-[12.5px] text-destructive" id="verify-note-error">{{ noteError }}</p>
+      }
+    </div>
+
+    <p class="text-[12.5px] leading-relaxed text-muted">
+      Verifying is final. The attendant's declared amount stays as they entered it.
+    </p>
+  </form>
+
+  <ng-container dialog-footer>
+    <button
+      type="button"
+      class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+      (click)="dialog.requestClose()"
+    >
+      Cancel
+    </button>
+    <button
+      type="submit"
+      form="verify-shift-form"
+      class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      [disabled]="saving()"
+      [attr.aria-busy]="saving() ? 'true' : null"
+    >
+      @if (saving()) {
+        <p-progress-spinner class="h-3.5 w-3.5 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
+      }
+      <span>Verify cash</span>
+    </button>
+  </ng-container>
+</app-form-dialog>

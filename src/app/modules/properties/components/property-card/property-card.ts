@@ -1,4 +1,5 @@
 import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PIcon } from '@primeicons/angular/p-icon';
 
@@ -9,15 +10,18 @@ import { MediaThumb } from '../media-thumb/media-thumb';
 
 @Component({
   selector: 'app-property-card',
-  imports: [RouterLink, PIcon, StatusBadge, MediaThumb],
+  imports: [NgTemplateOutlet, RouterLink, PIcon, StatusBadge, MediaThumb],
   templateUrl: './property-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PropertyCard {
   readonly property = input.required<PropertyListItem>();
-  /** Show Edit and Archive: the viewer holds `properties:manage`. */
+  /** Show Edit and Archive, or Restore: the viewer holds `properties:manage`. */
   readonly manageable = input(true);
+  /** An archived property does not open until it is restored. */
+  readonly archived = input(false);
   readonly edit = output<void>();
   readonly archive = output<void>();
+  readonly restore = output<void>();
   readonly floorSummaryBadges = floorSummaryBadges;
 }

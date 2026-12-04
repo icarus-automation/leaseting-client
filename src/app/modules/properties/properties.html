@@ -6,7 +6,7 @@
         Buildings, floors, and unit occupancy.
       </p>
     </div>
-    @if (canCreate()) {
+    @if (canCreate() && view() === 'current') {
       <button
         type="button"
         class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
@@ -17,6 +17,14 @@
       </button>
     }
   </header>
+
+  <app-segmented-control
+    class="self-start"
+    [options]="archiveViews"
+    [value]="view()"
+    ariaLabel="Current or archived properties"
+    (valueChange)="setView($event)"
+  />
 
   @if (loading()) {
     <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
@@ -35,6 +43,12 @@
         Retry
       </button>
     </div>
+  } @else if (items().length === 0 && view() === 'archived') {
+    <app-empty-state
+      icon="inbox"
+      heading="No archived properties"
+      description="Properties you archive show here, and a manager can restore them."
+    />
   } @else if (items().length === 0) {
     <app-empty-state
       icon="building"
@@ -49,8 +63,10 @@
         <app-property-card
           [property]="property"
           [manageable]="canManage()"
+          [archived]="view() === 'archived'"
           (edit)="openEdit(property)"
           (archive)="confirmArchive(property)"
+          (restore)="confirmRestore(property)"
         />
       }
     </div>

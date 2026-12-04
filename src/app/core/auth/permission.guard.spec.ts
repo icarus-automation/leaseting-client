@@ -3,7 +3,7 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRo
 import { Observable, firstValueFrom, of } from 'rxjs';
 
 import { AuthService } from './auth.service';
-import { NO_ACCESS_URL, permissionGuard } from './permission.guard';
+import { NO_ACCESS_URL, anyPermissionGuard, permissionGuard } from './permission.guard';
 import type { Permission } from './permissions';
 
 describe('permissionGuard', () => {
@@ -21,6 +21,7 @@ describe('permissionGuard', () => {
           useValue: {
             ensureSession: () => of(authenticated),
             canAll: (codes: readonly Permission[]) => codes.every((code) => held.includes(code)),
+            canAny: (codes: readonly Permission[]) => codes.some((code) => held.includes(code)),
           },
         },
       ],
@@ -54,5 +55,28 @@ describe('permissionGuard', () => {
     authenticated = false;
 
     expect(urlOf(await run('members:view'))).toBe('/login');
+  });
+
+  describe('anyPermissionGuard', () => {
+    function runAny(...codes: [Permission, ...Permission[]]): Promise<boolean | UrlTree> {
+      const result = TestBed.runInInjectionContext(() =>
+        anyPermissionGuard(...codes)({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+      );
+      return firstValueFrom(result as Observable<boolean | UrlTree>);
+    }
+
+    it('opens with any one of the codes', async () => {
+      held = ['reports:view_parking'];
+
+      expect(await runAny('reports:view_collections', 'reports:view_parking')).toBe(true);
+    });
+
+    it('sends a session holding none of them to the no-access page, and a signed-out visitor to sign in', async () => {
+      held = ['reports:view_parking'];
+      expect(urlOf(await runAny('reports:view_collections', 'reports:view_aging'))).toBe(NO_ACCESS_URL);
+
+      authenticated = false;
+      expect(urlOf(await runAny('reports:view_parking'))).toBe('/login');
+    });
   });
 });

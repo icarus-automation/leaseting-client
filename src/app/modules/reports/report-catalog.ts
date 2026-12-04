@@ -1,4 +1,6 @@
 
+import type { ReportPermission } from '../../core/auth/permissions';
+
 export type ReportGroupKey =
   | 'business-overview'
   | 'revenue'
@@ -22,6 +24,8 @@ export interface ReportEntry {
   group: ReportGroupKey;
   icon: string;
   route: string | null;
+  /** An available report opens with any one of these. A report still to come has none. */
+  permissions?: ReportPermission[];
   blockedBy?: string;
   keywords: string;
 }
@@ -77,6 +81,7 @@ export const REPORT_ENTRIES: ReportEntry[] = [
     group: 'business-overview',
     icon: 'chart-bar',
     route: 'portfolio-overview',
+    permissions: ['reports:view_collections', 'reports:view_aging', 'reports:view_occupancy'],
     keywords: 'dashboard summary kpi collections occupancy aging analytics',
   },
   {
@@ -117,6 +122,7 @@ export const REPORT_ENTRIES: ReportEntry[] = [
     group: 'revenue',
     icon: 'users',
     route: 'revenue-by-resident',
+    permissions: ['reports:view_revenue'],
     keywords: 'revenue by tenant sales by customer details customer transactions billed collected ledger',
   },
   {
@@ -153,6 +159,7 @@ export const REPORT_ENTRIES: ReportEntry[] = [
     group: 'deposits',
     icon: 'lock',
     route: 'deposits-held',
+    permissions: ['reports:view_deposits'],
     keywords: 'security deposit key bond liability refundable held refund',
   },
 
@@ -163,6 +170,7 @@ export const REPORT_ENTRIES: ReportEntry[] = [
     group: 'receivables',
     icon: 'chart-pie',
     route: 'ar-aging-summary',
+    permissions: ['reports:view_aging'],
     keywords: 'ar aging accounts receivable buckets summary by tenant arrears who owes 1-30 31-60 61-90 90+',
   },
   {
@@ -172,6 +180,7 @@ export const REPORT_ENTRIES: ReportEntry[] = [
     group: 'receivables',
     icon: 'exclamation-circle',
     route: 'ar-aging-detail',
+    permissions: ['reports:view_aging'],
     keywords: 'ar aging detail accounts receivable overdue arrears past due buckets worklist chase list',
   },
   {
@@ -181,6 +190,7 @@ export const REPORT_ENTRIES: ReportEntry[] = [
     group: 'receivables',
     icon: 'bell',
     route: 'delinquency',
+    permissions: ['reports:view_delinquency'],
     keywords: 'delinquency late payers sms reminder ladder escalation collections chase repeat offenders',
   },
 
@@ -266,6 +276,7 @@ export const REPORT_ENTRIES: ReportEntry[] = [
     group: 'parking',
     icon: 'chart-line',
     route: 'parking-revenue',
+    permissions: ['reports:view_parking'],
     keywords:
       'gate cash takings collected exits transient hourly terminal attendant shift slot spot bay stall income',
   },
@@ -276,6 +287,7 @@ export const REPORT_ENTRIES: ReportEntry[] = [
     group: 'parking',
     icon: 'wallet',
     route: 'shift-cash-variance',
+    permissions: ['reports:view_parking'],
     keywords:
       'parking gate till shift cash declared expected variance short over reconciliation handover guard attendant confirm sign off',
   },
@@ -286,6 +298,7 @@ export const REPORT_ENTRIES: ReportEntry[] = [
     group: 'parking',
     icon: 'ban',
     route: 'void-audit',
+    permissions: ['reports:view_parking'],
     keywords: 'void voided cancelled struck off correction audit reason actor open stay session trail',
   },
   {
@@ -295,6 +308,7 @@ export const REPORT_ENTRIES: ReportEntry[] = [
     group: 'parking',
     icon: 'ticket',
     route: 'active-passes',
+    permissions: ['reports:view_parking'],
     keywords:
       'monthly parking pass parker active expiring lapsed renewal plate holder vehicle tenant lease ownership paid through customers',
   },
@@ -305,6 +319,7 @@ export const REPORT_ENTRIES: ReportEntry[] = [
     group: 'parking',
     icon: 'receipt',
     route: 'pass-payments',
+    permissions: ['reports:view_parking'],
     keywords:
       'monthly parking pass payment refund collected cash gcash bank method taker attendant office bill period history by tenant',
   },
@@ -315,10 +330,19 @@ export const REPORT_ENTRIES: ReportEntry[] = [
     group: 'parking',
     icon: 'exclamation-circle',
     route: 'unpaid-pass-bills',
+    permissions: ['reports:view_parking'],
     keywords: 'parking pass bill unpaid overdue arrears delinquency auto-renew monthly lease tenant due review',
   },
 ];
 
 export function isAvailable(entry: ReportEntry): boolean {
   return entry.route !== null;
+}
+
+/**
+ * Whether the catalog shows `entry` to a session holding `can`: a report
+ * still to come to everyone, an available one only to whoever may open it.
+ */
+export function isListedFor(entry: ReportEntry, can: (code: ReportPermission) => boolean): boolean {
+  return !isAvailable(entry) || (entry.permissions ?? []).some(can);
 }

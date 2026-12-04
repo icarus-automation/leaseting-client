@@ -229,6 +229,8 @@ export interface ParkingRevenueGroupRow {
   billedMinutes: number;
   averageFee: string;
   share: number;
+  /** Exits in the row charged a plan above the best rate. */
+  overridden: number;
 }
 
 export type ParkingRevenueLineKey = 'gate-fees' | 'pass-payments' | 'pass-refunds';
@@ -248,9 +250,13 @@ export interface ParkingRevenueReport {
   totals: {
     exits: number;
     collected: string;
+    /** The part of `collected` taken through a payment destination rather than in cash. */
+    nonCashCollected: string;
     billedMinutes: number;
     averageFee: string;
     averageStayMinutes: number;
+    /** Exits charged a plan above the best rate. */
+    overridden: number;
   };
   breakdowns: Record<ParkingRevenueGrouping, ParkingRevenueGroupRow[]>;
   /** Paid exits beside monthly pass payments and pass refunds in the same window. */
@@ -400,8 +406,16 @@ export interface ShiftCashRow {
   confirmedByName: string | null;
   expectedCash: string;
   declaredCash: string;
+  /** Declared less expected. */
   variance: string;
   state: ShiftVarianceState;
+  /** What the supervisor counted. Null until verified, and on shifts confirmed before counting was recorded. */
+  receivedCash: string | null;
+  /** Received less declared. */
+  receivedVariance: string | null;
+  verifyNote: string | null;
+  /** Exits paid through a payment destination: never part of expected cash. */
+  nonCashCollected: string;
   paidExits: number;
   note: string | null;
 }

@@ -33,4 +33,9 @@ export class RatePlansService {
   restore(id: string): Observable<RatePlanResponse> {
     return this.http.post<RatePlanResponse>(`${this.base}/${id}/restore`, {});
   }
+
+  /** Deletes a plan no stay used. The API refuses any other with 409. */
+  deletePermanently(id: string): Observable<{ id: string }> {
+    return this.http.delete<{ id: string }>(`${this.base}/${id}/permanent`);
+  }
 }

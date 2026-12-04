@@ -13,12 +13,27 @@
       <button type="button" class="shrink-0 font-medium text-primary hover:underline" (click)="load()">Retry</button>
     </div>
   } @else if (items(); as list) {
+    <app-segmented-control
+      class="self-start"
+      [options]="archiveViews"
+      [value]="view()"
+      ariaLabel="Current or archived charge items"
+      (valueChange)="view.set($event)"
+    />
     <div class="overflow-hidden rounded-base border border-border">
-      @if (list.length === 0) {
-        <p class="px-4 py-6 text-center text-[13px] text-muted">No charge items yet.{{ canManage() ? ' Add the first one below.' : '' }}</p>
+      @if (visible().length === 0) {
+        <p class="px-4 py-6 text-center text-[13px] text-muted">
+          @if (view() === 'archived') {
+            No archived charge items. An item you archive shows here, and you can restore it.
+          } @else if (list.length > 0) {
+            Every charge item is archived. Restore one from Archived{{ canManage() ? ', or add one below' : '' }}.
+          } @else {
+            No charge items yet.{{ canManage() ? ' Add the first one below.' : '' }}
+          }
+        </p>
       } @else {
         <ul class="m-0 list-none p-0">
-          @for (item of list; track item.id) {
+          @for (item of visible(); track item.id) {
             <li
               class="border-b border-border px-4 py-2 last:border-b-0"
               [class.animate-row-flash]="flashId() === item.id"
@@ -96,9 +111,6 @@
                   >
                     {{ item.name }}
                   </span>
-                  @if (item.isArchived) {
-                    <app-status-badge tone="neutral" label="Archived" />
-                  }
                   <span
                     class="rounded-full bg-surface px-2 py-px text-[11.5px] font-medium text-muted"
                     title="Category. Used for reports and utility billing."
@@ -172,7 +184,7 @@
         </ul>
       }
 
-      @if (canManage()) {
+      @if (canManage() && view() === 'current') {
         <div class="border-t border-border bg-surface px-4 py-2.5">
           <form class="flex flex-wrap items-center gap-2" [formGroup]="createForm" (ngSubmit)="submitCreate()">
             <svg pIcon="plus" class="shrink-0 text-muted" [size]="13" aria-hidden="true"></svg>

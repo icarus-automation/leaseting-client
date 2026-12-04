@@ -104,7 +104,7 @@
             <app-status-badge tone="warning" label="Over" [count]="data.totals.overCount" />
           </div>
           <span class="text-[12px] tabular-nums text-muted">
-            {{ data.totals.awaitingConfirm }} still awaiting confirm
+            {{ data.totals.awaitingConfirm }} still awaiting verify
           </span>
         </div>
       </div>
@@ -134,7 +134,7 @@
               <th scope="col" class="px-4 py-2.5 text-right text-[12.5px] font-medium text-muted">Expected</th>
               <th scope="col" class="px-4 py-2.5 text-right text-[12.5px] font-medium text-muted">Declared cash</th>
               <th scope="col" class="px-4 py-2.5 text-right text-[12.5px] font-medium text-muted">Variance</th>
-              <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Sign-off</th>
+              <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Verified</th>
             </tr>
           </thead>
 
@@ -157,6 +157,9 @@
                 </td>
                 <td class="whitespace-nowrap px-4 py-2.5 text-right text-[13px] tabular-nums text-body">
                   {{ row.expectedCash | phpCurrency }}
+                  @if (row.nonCashCollected !== '0.00') {
+                    <span class="block text-[12px] text-muted">+ {{ row.nonCashCollected | phpCurrency }} non-cash</span>
+                  }
                 </td>
                 <td class="whitespace-nowrap px-4 py-2.5 text-right text-[13px] tabular-nums text-body">
                   {{ row.declaredCash | phpCurrency }}
@@ -177,12 +180,18 @@
                   @if (row.confirmedAt; as confirmedAt) {
                     <span class="block tabular-nums">{{ stamp(confirmedAt) }}</span>
                   }
+                  @if (receivedText(row); as received) {
+                    <span class="block tabular-nums text-body">{{ received }}</span>
+                  }
+                  @if (row.verifyNote; as verifyNote) {
+                    <span class="mt-0.5 block max-w-[32ch] whitespace-normal italic">"{{ verifyNote }}"</span>
+                  }
                 </td>
               </tr>
             } @empty {
               <tr>
                 <td colspan="7" class="px-4 py-8 text-center text-[13px] text-muted">
-                  Every shift in this period balanced and has been signed off.
+                  Every shift in this period balanced and has been verified.
                 </td>
               </tr>
             }
@@ -209,8 +218,9 @@
       </div>
 
       <p class="text-[12.5px] leading-relaxed text-muted print:hidden">
-        Expected cash is snapshotted when the attendant declared, so a later rate-plan change
-        cannot move the figure. Shortfalls and overages are listed apart because they cancel in the net.
+        Expected cash is the drawer only, snapshotted when the attendant declared, so a later rate-plan
+        change cannot move the figure. Non-cash exits are listed beside it and never counted. Shortfalls
+        and overages are listed apart because they cancel in the net.
         @if (filtered()) {
           The totals above cover every declared shift, not only the ones listed.
         }

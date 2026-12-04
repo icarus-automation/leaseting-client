@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { PIcon } from '@primeicons/angular/p-icon';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { ReportCard } from './components/report-card/report-card';
 import {
   REPORT_ENTRIES,
@@ -8,6 +9,7 @@ import {
   ReportEntry,
   ReportGroup,
   isAvailable,
+  isListedFor,
 } from './report-catalog';
 import { ReportFavoritesService } from './services/report-favorites.service';
 
@@ -23,14 +25,20 @@ interface RenderedGroup extends ReportGroup {
 })
 export class Reports {
   private readonly favoritesStore = inject(ReportFavoritesService);
+  private readonly auth = inject(AuthService);
+
+  /** Reports still to come, and every available one this session may open. */
+  private readonly listed = computed(() =>
+    REPORT_ENTRIES.filter((entry) => isListedFor(entry, (code) => this.auth.can(code))),
+  );
 
   readonly query = signal('');
   readonly favorites = this.favoritesStore.favorites;
 
   private readonly matches = computed(() => {
     const term = this.query().trim().toLowerCase();
-    if (!term) return REPORT_ENTRIES;
-    return REPORT_ENTRIES.filter((entry) =>
+    if (!term) return this.listed();
+    return this.listed().filter((entry) =>
       `${entry.title} ${entry.summary} ${entry.keywords} ${entry.blockedBy ?? ''}`
         .toLowerCase()
         .includes(term),
@@ -51,8 +59,8 @@ export class Reports {
 
   readonly resultCount = computed(() => this.matches().length);
 
-  readonly availableCount = REPORT_ENTRIES.filter(isAvailable).length;
-  readonly totalCount = REPORT_ENTRIES.length;
+  readonly availableCount = computed(() => this.listed().filter(isAvailable).length);
+  readonly totalCount = computed(() => this.listed().length);
 
   isFavorite(entry: ReportEntry): boolean {
     return this.favorites().has(entry.key);

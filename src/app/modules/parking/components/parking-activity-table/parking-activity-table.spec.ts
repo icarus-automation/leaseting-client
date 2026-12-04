@@ -32,6 +32,11 @@ function session(overrides: Partial<ParkingOverviewSession> = {}): ParkingOvervi
     voidedById: null,
     voidedByName: null,
     passId: 'pass-1',
+    ratePlanOverridden: false,
+    paymentMethod: 'CASH',
+    paymentDestinationName: null,
+    paymentReferenceLast4: null,
+    paymentReference: null,
     ...overrides,
   };
 }
@@ -65,5 +70,38 @@ describe('monthly pass stays in the parking overview', () => {
 
     const marked = rowsOf(fixture.nativeElement as HTMLElement).map((row) => row.includes('Monthly pass'));
     expect(marked).toEqual([true, false]);
+  });
+});
+
+describe('how an exit was paid in the activity list', () => {
+  it('shows the destination and last 4 of a non-cash exit, and marks a switch from the best rate', () => {
+    const fixture = TestBed.createComponent(ParkingActivityTable);
+    fixture.componentRef.setInput('sessions', [
+      session({
+        id: 's-1',
+        passId: null,
+        ratePlanName: 'Hourly',
+        feeAmount: '3500.00',
+        ratePlanOverridden: true,
+      }),
+      session({
+        id: 's-2',
+        passId: null,
+        ratePlanName: 'Daily',
+        feeAmount: '1200.00',
+        paymentMethod: 'ONLINE',
+        paymentDestinationName: 'GCash 0917',
+        paymentReferenceLast4: '4821',
+      }),
+    ]);
+    fixture.detectChanges();
+
+    const [switched, nonCash] = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map(
+      (row) => row.textContent ?? '',
+    );
+    expect(switched).toContain('Cash');
+    expect(switched).toContain('Switched from best rate');
+    expect(nonCash).toContain('GCash 0917 · ref …4821');
+    expect(nonCash).not.toContain('Switched from best rate');
   });
 });

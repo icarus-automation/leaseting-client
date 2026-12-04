@@ -5,7 +5,7 @@ import type { ParkingOverviewSession } from '../../../../core/models/parking-ove
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
-import { sessionBadge } from '../../utils/parking-overview.util';
+import { paymentLabel, sessionBadge } from '../../utils/parking-overview.util';
 
 @Component({
   selector: 'app-parking-activity-table',
@@ -20,4 +20,5 @@ export class ParkingActivityTable {
   readonly limit = input<number | null>(null);
 
   readonly badge = sessionBadge;
+  readonly payment = paymentLabel;
 }

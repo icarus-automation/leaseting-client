@@ -1,0 +1,39 @@
+<section class="flex flex-col gap-2 rounded-base border border-border bg-background p-3.5" aria-label="Archived units">
+  <h2 class="font-heading text-[14px] font-semibold text-heading">Archived units</h2>
+  @if (error(); as message) {
+    <div
+      class="flex items-center gap-2 rounded-base border border-[color-mix(in_oklab,var(--destructive)_28%,transparent)] bg-muted-destructive px-3 py-2 text-[13px] text-body"
+      role="alert"
+    >
+      <svg pIcon="exclamation-circle" class="shrink-0 text-destructive" [size]="16" aria-hidden="true"></svg>
+      <span>{{ message }}</span>
+      <button type="button" class="ml-auto font-medium text-primary hover:underline" (click)="load()">Retry</button>
+    </div>
+  } @else if (items(); as list) {
+    @if (list.length === 0) {
+      <p class="text-[13px] text-muted">No archived units in this property. A unit you archive shows here, and you can restore it.</p>
+    } @else {
+      <ul class="m-0 flex list-none flex-col p-0">
+        @for (unit of list; track unit.id) {
+          <li class="flex min-h-10 items-center gap-3 border-b border-border py-1.5 last:border-b-0">
+            <span class="text-[13.5px] font-medium text-heading">Unit {{ unit.unitNo }}</span>
+            <span class="text-[12.5px] text-muted">Floor {{ unit.floor.level }}</span>
+            <span class="flex-1"></span>
+            <button
+              type="button"
+              class="inline-flex h-7 items-center gap-1.5 rounded-base border border-border bg-background px-2.5 text-[12px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+              [attr.aria-label]="'Restore unit ' + unit.unitNo"
+              [disabled]="busyId() === unit.id"
+              (click)="confirmRestore(unit)"
+            >
+              <svg pIcon="undo" [size]="12" aria-hidden="true"></svg>
+              <span>Restore</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <app-skeleton variant="row" />
+  }
+</section>

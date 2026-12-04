@@ -12,6 +12,8 @@ import type {
   UpdatePropertyPayload,
 } from '../../../core/models/property.types';
 
+export type PropertyListScope = 'active' | 'archived';
+
 /** The API's largest page for `GET /properties`. */
 const MAX_PAGE_SIZE = 50;
 
@@ -20,8 +22,10 @@ export class PropertiesService {
   private readonly http = inject(HttpClient);
   private readonly base = `${API_BASE_URL}/properties`;
 
-  list(page = 1, limit = 12): Observable<Paginated<PropertyListItem>> {
-    const params = new HttpParams().set('page', page).set('limit', limit);
+  /** Current properties by default; `archived` lists the ones a manager can restore. */
+  list(page = 1, limit = 12, scope: PropertyListScope = 'active'): Observable<Paginated<PropertyListItem>> {
+    let params = new HttpParams().set('page', page).set('limit', limit);
+    if (scope === 'archived') params = params.set('scope', scope);
     return this.http.get<Paginated<PropertyListItem>>(this.base, { params });
   }
 
@@ -61,6 +65,10 @@ export class PropertiesService {
 
   archive(id: string): Observable<PropertyResponse> {
     return this.http.delete<PropertyResponse>(`${this.base}/${id}`);
+  }
+
+  restore(id: string): Observable<PropertyResponse> {
+    return this.http.post<PropertyResponse>(`${this.base}/${id}/restore`, {});
   }
 }
 

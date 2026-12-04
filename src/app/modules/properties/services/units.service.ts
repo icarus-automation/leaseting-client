@@ -35,4 +35,13 @@ export class UnitsService {
   archive(id: string): Observable<UnitResponse> {
     return this.http.delete<UnitResponse>(`${API_BASE_URL}/units/${id}`);
   }
+
+  /** The units archived in one property, which a manager can restore. */
+  listArchived(propertyId: string): Observable<UnitPickerItem[]> {
+    return this.http.get<UnitPickerItem[]>(`${API_BASE_URL}/units`, { params: { scope: 'archived', propertyId } });
+  }
+
+  restore(id: string): Observable<UnitResponse> {
+    return this.http.post<UnitResponse>(`${API_BASE_URL}/units/${id}/restore`, {});
+  }
 }

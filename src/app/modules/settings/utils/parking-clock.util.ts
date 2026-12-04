@@ -33,8 +33,12 @@ export function pricedAmounts(
   );
 }
 
+/** One line of a plan's prices. An archived type's stored price is left out until it is restored. */
 export function compactAmountLine(amounts: RatePlanAmountResponse[]): string {
-  return amounts.map((row) => `${row.vehicleTypeName} ₱${Number(row.amount).toFixed(0)}`).join(', ');
+  return amounts
+    .filter((row) => !row.vehicleTypeIsArchived)
+    .map((row) => `${row.vehicleTypeName} ₱${Number(row.amount).toFixed(0)}`)
+    .join(', ');
 }
 
 export function openingBandHint(

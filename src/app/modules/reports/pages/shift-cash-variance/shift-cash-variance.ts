@@ -5,7 +5,7 @@ import { format } from 'date-fns';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { ShiftCashRow, ShiftCashVarianceReport } from '../../../../core/models/report.types';
-import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { PhpCurrencyPipe, formatPhp } from '../../../../shared/pipes/php-currency-pipe';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import type { SegmentedOption } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
@@ -22,6 +22,7 @@ import {
   varianceStateLabel,
   varianceTone,
 } from '../../parking-report.util';
+import { varianceLabel } from '../../../parking/utils/parking-overview.util';
 import { ReportFiltersService } from '../../services/report-filters.service';
 import { ReportsService } from '../../services/reports.service';
 
@@ -30,7 +31,7 @@ type ShiftView = 'all' | 'off' | 'awaiting';
 const VIEWS: SegmentedOption<ShiftView>[] = [
   { value: 'all', label: 'All shifts' },
   { value: 'off', label: 'Did not balance' },
-  { value: 'awaiting', label: 'Awaiting confirm' },
+  { value: 'awaiting', label: 'Awaiting verify' },
 ];
 
 @Component({
@@ -128,8 +129,14 @@ export class ShiftCashVariance {
   }
 
   confirmText(row: ShiftCashRow): string {
-    if (row.status !== 'CONFIRMED') return 'Awaiting confirm';
-    return row.confirmedByName ? `Confirmed by ${row.confirmedByName}` : 'Confirmed';
+    if (row.status !== 'CONFIRMED') return 'Awaiting verify';
+    return row.confirmedByName ? `Verified by ${row.confirmedByName}` : 'Verified';
+  }
+
+  /** "Received ₱800.00 · Short 50.00"; null for a shift nobody has counted. */
+  receivedText(row: ShiftCashRow): string | null {
+    if (row.receivedCash === null) return null;
+    return `Received ${formatPhp(row.receivedCash)} · ${varianceLabel(row.receivedVariance)}`;
   }
 
   stamp(iso: string): string {
@@ -153,12 +160,16 @@ export class ShiftCashVariance {
         'Declared',
         'Paid exits',
         'Expected',
+        'Non-cash',
         'Declared cash',
         'Variance',
         'Result',
         'Status',
-        'Confirmed by',
+        'Verified by',
+        'Received',
+        'Received variance',
         'Note',
+        'Verify note',
       ],
       ...this.rows().map((row) => [
         row.terminalName,
@@ -168,12 +179,16 @@ export class ShiftCashVariance {
         this.stamp(row.declaredAt),
         row.paidExits,
         row.expectedCash,
+        row.nonCashCollected,
         row.declaredCash,
         row.variance,
         this.stateLabel(row),
-        row.status === 'CONFIRMED' ? 'Confirmed' : 'Awaiting confirm',
+        row.status === 'CONFIRMED' ? 'Verified' : 'Awaiting verify',
         row.confirmedByName,
+        row.receivedCash,
+        row.receivedVariance,
         row.note,
+        row.verifyNote,
       ]),
       [
         `Total (${report.totals.shifts} till${report.totals.shifts === 1 ? '' : 's'})`,
@@ -183,8 +198,12 @@ export class ShiftCashVariance {
         '',
         '',
         report.totals.expected,
+        '',
         report.totals.declared,
         report.totals.variance,
+        '',
+        '',
+        '',
         '',
         '',
         '',

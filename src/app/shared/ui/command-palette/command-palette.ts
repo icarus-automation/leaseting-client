@@ -19,7 +19,7 @@ import Fuse from 'fuse.js';
 import hotkeys from 'hotkeys-js';
 
 import { AuthService } from '../../../core/auth/auth.service';
-import type { Permission } from '../../../core/auth/permissions';
+import { REPORT_PERMISSIONS, type Permission } from '../../../core/auth/permissions';
 import { DOCS_URL } from '../../../core/config/docs';
 import { visibleSettingsGroups } from '../../../modules/settings/settings-nav';
 import { ResidentsService } from '../../../modules/residents/services/residents.service';
@@ -34,6 +34,8 @@ interface CommandBase {
   keywords: string;
   /** Every code the destination asks for. Without them the command isn't offered. */
   permissions?: Permission[];
+  /** The destination opens with any one of these, as Reports does with any report. */
+  anyPermissions?: readonly Permission[];
   /** It reaches every property (adding one), so it isn't offered to someone limited to some. */
   needsEveryProperty?: boolean;
 }
@@ -74,12 +76,12 @@ const COMMANDS: Command[] = [
   { id: 'nav-work-orders', label: 'Work Orders', icon: 'wrench', group: 'Go to', keywords: 'maintenance repairs tickets', route: '/work-orders', permissions: ['maintenance_requests:view'] },
   { id: 'nav-parking', label: 'Parking Overview', icon: 'car', group: 'Go to', keywords: 'parking monitoring occupancy spaces vehicles attendants activity void shift cash', route: '/parking', permissions: ['parking:view'] },
   { id: 'nav-parking-passes', label: 'Parking passes', icon: 'ticket', group: 'Go to', keywords: 'monthly pass plate holder renew refund', route: '/parking-passes', permissions: ['parking:view'] },
-  { id: 'nav-reports', label: 'Reports', icon: 'chart-bar', group: 'Go to', keywords: 'analytics occupancy export catalog', route: '/reports', permissions: ['reports:view'] },
-  { id: 'nav-revenue-by-resident', label: 'Revenue by Tenant', hint: 'Report', icon: 'users', group: 'Go to', keywords: 'revenue by tenant sales by customer details billed collected ledger money in', route: '/reports/revenue-by-resident', permissions: ['reports:view'] },
-  { id: 'nav-portfolio-overview', label: 'Portfolio Overview', hint: 'Report', icon: 'chart-bar', group: 'Go to', keywords: 'collections aging occupancy dashboard', route: '/reports/portfolio-overview', permissions: ['reports:view'] },
-  { id: 'nav-ar-aging-summary', label: 'AR Aging', hint: 'Report', icon: 'chart-pie', group: 'Go to', keywords: 'ar aging who owes you receivables arrears overdue buckets by tenant', route: '/reports/ar-aging-summary', permissions: ['reports:view'] },
-  { id: 'nav-ar-aging-detail', label: 'Unpaid Bills', hint: 'Report', icon: 'exclamation-circle', group: 'Go to', keywords: 'ar aging detail who owes you unpaid bills overdue days late worklist', route: '/reports/ar-aging-detail', permissions: ['reports:view'] },
-  { id: 'nav-delinquency', label: 'Delinquency', hint: 'Report', icon: 'bell', group: 'Go to', keywords: 'delinquency late payers chronic sms reminders chase collections', route: '/reports/delinquency', permissions: ['reports:view'] },
+  { id: 'nav-reports', label: 'Reports', icon: 'chart-bar', group: 'Go to', keywords: 'analytics occupancy export catalog', route: '/reports', anyPermissions: REPORT_PERMISSIONS },
+  { id: 'nav-revenue-by-resident', label: 'Revenue by Tenant', hint: 'Report', icon: 'users', group: 'Go to', keywords: 'revenue by tenant sales by customer details billed collected ledger money in', route: '/reports/revenue-by-resident', permissions: ['reports:view_revenue'] },
+  { id: 'nav-portfolio-overview', label: 'Portfolio Overview', hint: 'Report', icon: 'chart-bar', group: 'Go to', keywords: 'collections aging occupancy dashboard', route: '/reports/portfolio-overview', anyPermissions: ['reports:view_collections', 'reports:view_aging', 'reports:view_occupancy'] },
+  { id: 'nav-ar-aging-summary', label: 'AR Aging', hint: 'Report', icon: 'chart-pie', group: 'Go to', keywords: 'ar aging who owes you receivables arrears overdue buckets by tenant', route: '/reports/ar-aging-summary', permissions: ['reports:view_aging'] },
+  { id: 'nav-ar-aging-detail', label: 'Unpaid Bills', hint: 'Report', icon: 'exclamation-circle', group: 'Go to', keywords: 'ar aging detail who owes you unpaid bills overdue days late worklist', route: '/reports/ar-aging-detail', permissions: ['reports:view_aging'] },
+  { id: 'nav-delinquency', label: 'Delinquency', hint: 'Report', icon: 'bell', group: 'Go to', keywords: 'delinquency late payers chronic sms reminders chase collections', route: '/reports/delinquency', permissions: ['reports:view_delinquency'] },
   { id: 'nav-kb', label: 'Knowledge Base', hint: 'New tab', icon: 'book', group: 'Go to', keywords: 'articles help docs guides', href: DOCS_URL },
   { id: 'nav-settings', label: 'Settings', icon: 'cog', group: 'Go to', keywords: 'organization team preferences', route: '/settings' },
   { id: 'nav-account', label: 'Account', hint: 'Settings', icon: 'user', group: 'Go to', keywords: 'my account password sign in google email', route: '/settings/account' },
@@ -111,6 +113,7 @@ export class CommandPalette {
     return COMMANDS.filter(
       (command) =>
         this.auth.canAll(command.permissions ?? []) &&
+        this.auth.canAny(command.anyPermissions ?? []) &&
         (!command.needsEveryProperty || this.auth.hasEveryProperty()) &&
         (command.id !== 'nav-settings' || showSettings),
     );

@@ -29,4 +29,9 @@ export class VehicleTypesService {
   restore(id: string): Observable<VehicleTypeResponse> {
     return this.http.post<VehicleTypeResponse>(`${this.base}/${id}/restore`, {});
   }
+
+  /** Deletes a type nothing has used. The API refuses any other with 409. */
+  deletePermanently(id: string): Observable<{ id: string }> {
+    return this.http.delete<{ id: string }>(`${this.base}/${id}/permanent`);
+  }
 }

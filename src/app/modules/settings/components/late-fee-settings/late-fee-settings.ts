@@ -37,7 +37,7 @@ export class LateFeeSettings {
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly canManage = computed(() => this.auth.can('settings:manage'));
+  readonly canManage = computed(() => this.auth.can('billing_setup:manage'));
 
   readonly basisOptions = LATE_FEE_BASIS_OPTIONS;
 

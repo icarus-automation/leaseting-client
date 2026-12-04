@@ -108,6 +108,18 @@
               <svg pIcon="pencil" [size]="12" aria-hidden="true"></svg>
               <span>{{ mapMode() ? 'Done mapping' : 'Map units' }}</span>
             </button>
+            <button
+              type="button"
+              class="inline-flex h-8 items-center gap-1.5 rounded-base border px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out motion-reduce:transition-none"
+              [class]="showArchivedUnits()
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-background text-body hover:bg-surface'"
+              [attr.aria-pressed]="showArchivedUnits()"
+              (click)="showArchivedUnits.set(!showArchivedUnits())"
+            >
+              <svg pIcon="inbox" [size]="12" aria-hidden="true"></svg>
+              <span>Archived units</span>
+            </button>
           }
           @if (canManageProperty()) {
             <button
@@ -129,6 +141,10 @@
           }
         </div>
       </div>
+
+      @if (canManageUnits() && showArchivedUnits()) {
+        <app-archived-units-panel [propertyId]="p.id" (restored)="refreshFloor()" />
+      }
 
       @if (mapMode()) {
         <div

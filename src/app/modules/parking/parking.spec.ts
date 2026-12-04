@@ -21,8 +21,9 @@ const PARKING_ONLY: Permission[] = [
   'parking:void',
   'parking_passes:sell',
   'parking_passes:administer',
-  'parking:confirm_shift',
-  'parking_setup:manage',
+  'parking_shifts:verify',
+  'parking_rates:manage',
+  'parking_terminals:manage',
   'parking_attendants:manage',
 ];
 

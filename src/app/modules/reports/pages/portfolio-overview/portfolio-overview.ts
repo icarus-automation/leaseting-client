@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin, of } from 'rxjs';
+import { Observable, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { PIcon } from '@primeicons/angular/p-icon';
 
+import { AuthService } from '../../../../core/auth/auth.service';
 import type { AgingBucket, CollectionsMonth, PropertyOccupancy } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
@@ -20,7 +21,21 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 })
 export class PortfolioOverview {
   private readonly reports = inject(ReportsService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+
+  /** Each section shows, and is requested, only with its own report code. */
+  readonly showsCollections = computed(() => this.auth.can('reports:view_collections'));
+  readonly showsAging = computed(() => this.auth.can('reports:view_aging'));
+  readonly showsOccupancy = computed(() => this.auth.can('reports:view_occupancy'));
+
+  readonly totalsColumns = computed(() => {
+    const shown = [this.showsCollections(), this.showsAging(), this.showsOccupancy()].filter(Boolean).length;
+    return shown === 3 ? 'sm:grid-cols-3' : shown === 2 ? 'sm:grid-cols-2' : '';
+  });
+  readonly detailColumns = computed(() =>
+    this.showsAging() && this.showsOccupancy() ? 'min-[1100px]:grid-cols-2' : '',
+  );
 
   readonly loading = signal(true);
   readonly loadFailed = signal(false);
@@ -59,9 +74,9 @@ export class PortfolioOverview {
     this.loading.set(true);
     this.loadFailed.set(false);
     forkJoin({
-      collections: this.reports.collections(12).pipe(catchError(() => of(null))),
-      aging: this.reports.aging().pipe(catchError(() => of(null))),
-      occupancy: this.reports.occupancy().pipe(catchError(() => of(null))),
+      collections: whenShown(this.showsCollections(), () => this.reports.collections(12)),
+      aging: whenShown(this.showsAging(), () => this.reports.aging()),
+      occupancy: whenShown(this.showsOccupancy(), () => this.reports.occupancy()),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(({ collections, aging, occupancy }) => {
@@ -86,4 +101,9 @@ export class PortfolioOverview {
   print(): void {
     window.print();
   }
+}
+
+/** The section's data, or null when it is hidden or fails to load. */
+function whenShown<T>(shown: boolean, request: () => Observable<T>): Observable<T | null> {
+  return shown ? request().pipe(catchError(() => of(null))) : of(null);
 }

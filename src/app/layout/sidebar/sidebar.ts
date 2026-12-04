@@ -9,7 +9,7 @@ import { OpenRequestsService } from '../../core/work-orders/open-requests.servic
 import { visibleSettingsGroups } from '../../modules/settings/settings-nav';
 import { BrandLogo } from '../../shared/ui/brand-logo/brand-logo';
 import { navLinkIsActive } from './nav-active.util';
-import { NAV_SECTIONS, type NavItem, SETTINGS_NAV } from './nav-sections';
+import { NAV_SECTIONS, type NavItem, SETTINGS_NAV, navItemOpensFor } from './nav-sections';
 
 @Component({
   selector: 'app-sidebar',
@@ -28,7 +28,7 @@ export class Sidebar {
   readonly sections = computed(() =>
     NAV_SECTIONS.map((section) => ({
       ...section,
-      items: section.items.filter((item) => this.auth.canAll(item.permissions ?? [])),
+      items: section.items.filter((item) => navItemOpensFor(item, (code) => this.auth.can(code))),
     })).filter((section) => section.items.length > 0),
   );
   readonly settingsNav = SETTINGS_NAV;

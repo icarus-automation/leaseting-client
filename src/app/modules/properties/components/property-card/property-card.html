@@ -2,11 +2,21 @@
   <article
     class="group relative flex flex-col overflow-hidden rounded-base border border-border bg-background transition-colors duration-150 ease-out hover:border-[color-mix(in_oklab,var(--primary)_35%,var(--border))] focus-within:border-primary motion-reduce:transition-none"
   >
-    <a
-      [routerLink]="['/properties', p.id]"
-      class="flex min-w-0 flex-col outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
-      [attr.aria-label]="p.name + ', open floor plans'"
-    >
+    @if (archived()) {
+      <div class="flex min-w-0 flex-col">
+        <ng-container [ngTemplateOutlet]="summary" />
+      </div>
+    } @else {
+      <a
+        [routerLink]="['/properties', p.id]"
+        class="flex min-w-0 flex-col outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+        [attr.aria-label]="p.name + ', open floor plans'"
+      >
+        <ng-container [ngTemplateOutlet]="summary" />
+      </a>
+    }
+
+    <ng-template #summary>
       <div class="flex h-36 items-center justify-center overflow-hidden bg-surface">
         <app-media-thumb class="h-full w-full" [src]="p.imageUrl" [alt]="''">
           <svg pIcon="building" class="text-muted" [size]="32" aria-hidden="true"></svg>
@@ -20,7 +30,7 @@
         </div>
         <p class="truncate text-[13px] text-muted">{{ p.addressLine }}, {{ p.city }}</p>
       </div>
-    </a>
+    </ng-template>
 
     <div class="flex items-center justify-between gap-2 px-3.5 pb-3.5 pt-1">
       <div class="flex flex-wrap items-center gap-1.5" aria-label="Unit summary">
@@ -29,7 +39,17 @@
         }
       </div>
 
-      @if (manageable()) {
+      @if (manageable() && archived()) {
+        <button
+          type="button"
+          class="relative z-10 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-base border border-border bg-background px-2.5 text-[12px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+          [attr.aria-label]="'Restore ' + p.name"
+          (click)="restore.emit()"
+        >
+          <svg pIcon="undo" [size]="12" aria-hidden="true"></svg>
+          <span>Restore</span>
+        </button>
+      } @else if (manageable()) {
         <div class="relative z-10 flex shrink-0 items-center gap-1">
           <button
             type="button"

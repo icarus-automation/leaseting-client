@@ -9,6 +9,8 @@ import { apiErrorMessage } from '../../core/models/api.types';
 import type { PageMeta } from '../../core/models/api.types';
 import type { PropertyListItem, PropertyResponse } from '../../core/models/property.types';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
+import { SegmentedControl } from '../../shared/ui/segmented-control/segmented-control';
+import { ARCHIVE_VIEWS, type ArchiveView } from '../../shared/utils/archive-view.util';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { Pagination } from '../../shared/ui/pagination/pagination';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
@@ -19,7 +21,7 @@ import { PropertiesService } from './services/properties.service';
 
 @Component({
   selector: 'app-properties',
-  imports: [PIcon, EmptyState, Pagination, Skeleton, PropertyCard, PropertyFormDialog],
+  imports: [PIcon, EmptyState, Pagination, SegmentedControl, Skeleton, PropertyCard, PropertyFormDialog],
   templateUrl: './properties.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -35,6 +37,10 @@ export class Properties {
   readonly canManage = computed(() => this.auth.can('properties:manage'));
   /** A new property would sit outside someone's property limits, so adding one takes every property. */
   readonly canCreate = computed(() => this.canManage() && this.auth.hasEveryProperty());
+
+  readonly archiveViews = ARCHIVE_VIEWS;
+  /** Current properties, or the archived ones a manager can restore. */
+  readonly view = signal<ArchiveView>('current');
 
   readonly items = signal<PropertyListItem[]>([]);
   readonly meta = signal<PageMeta | null>(null);
@@ -58,7 +64,7 @@ export class Properties {
     this.loading.set(true);
     this.error.set(null);
     this.properties
-      .list(page)
+      .list(page, undefined, this.view() === 'archived' ? 'archived' : 'active')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
@@ -71,6 +77,12 @@ export class Properties {
           this.error.set(apiErrorMessage(error, 'Could not load properties.'));
         },
       });
+  }
+
+  setView(view: ArchiveView): void {
+    if (view === this.view()) return;
+    this.view.set(view);
+    this.load(1);
   }
 
   openCreate(): void {
@@ -98,6 +110,31 @@ export class Properties {
       message: `Archive ${property.name}? It disappears from lists, but its floors, units, and history are kept.`,
       acceptLabel: 'Archive',
       onAccept: () => this.archive(property),
+    });
+  }
+
+  confirmRestore(property: PropertyListItem): void {
+    this.confirm.proceed({
+      header: 'Restore property',
+      message: `Restore ${property.name}? It comes back to the current list with its floors, units, and history.`,
+      acceptLabel: 'Restore',
+      onAccept: () =>
+        this.properties
+          .restore(property.id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: () => {
+              this.toast.add({ severity: 'success', summary: 'Property restored', detail: property.name });
+              this.load(this.meta()?.page ?? 1);
+            },
+            error: (error: unknown) => {
+              this.toast.add({
+                severity: 'error',
+                summary: 'Cannot restore',
+                detail: apiErrorMessage(error, 'Try again.'),
+              });
+            },
+          }),
     });
   }
 

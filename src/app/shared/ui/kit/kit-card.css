@@ -3,13 +3,8 @@
   width: 7rem;
   min-height: 7rem;
   overflow: visible;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background-color: var(--surface);
-  background-image: url('/kit/kit-dashboard-backdrop.webp');
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: cover;
+  /* Preserve the mascot's inset from the former border. */
+  padding: 1px;
 }
 
 @media (min-width: 640px) {

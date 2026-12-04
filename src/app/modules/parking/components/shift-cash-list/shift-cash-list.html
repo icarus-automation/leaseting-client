@@ -19,23 +19,23 @@
               {{ shift.declaredAt | date: 'MMM d, h:mm a' }}
             </p>
           </div>
-          @if (canConfirm()) {
+          @if (canVerify()) {
             <button
               type="button"
               class="inline-flex h-9 shrink-0 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
               [disabled]="busyId() === shift.id"
-              [attr.aria-label]="'Confirm the cash ' + shift.attendantName + ' declared at ' + shift.terminalName"
-              (click)="confirmRequested.emit(shift)"
+              [attr.aria-label]="'Verify the cash ' + shift.attendantName + ' declared at ' + shift.terminalName"
+              (click)="verifyRequested.emit(shift)"
             >
               <svg pIcon="check" [size]="14" aria-hidden="true"></svg>
-              <span>{{ busyId() === shift.id ? 'Confirming...' : 'Confirm' }}</span>
+              <span>Verify cash</span>
             </button>
           }
         </div>
 
         <dl class="mt-3 grid gap-3 border-t border-border pt-3 sm:grid-cols-3">
           <div>
-            <dt class="text-[12px] font-medium text-muted">Expected</dt>
+            <dt class="text-[12px] font-medium text-muted">Expected in drawer</dt>
             <dd class="font-heading text-[15px] font-semibold tabular-nums text-heading">
               {{ shift.expectedCash | phpCurrency }}
             </dd>
@@ -56,6 +56,22 @@
             </dd>
           </div>
         </dl>
+
+        @if (shift.nonCash.length > 0) {
+          <div class="mt-3 border-t border-border pt-3">
+            <p class="text-[12px] font-medium text-muted">
+              Non-cash, not in the drawer · {{ shift.nonCashTotal | phpCurrency }}
+            </p>
+            <ul class="mt-1 flex flex-col gap-0.5 text-[12.5px] text-body">
+              @for (line of shift.nonCash; track line.destinationId) {
+                <li class="flex justify-between gap-3 tabular-nums">
+                  <span>{{ line.destinationName }} · {{ line.exits }} {{ line.exits === 1 ? 'exit' : 'exits' }}</span>
+                  <span>{{ line.amount | phpCurrency }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
 
         @if (shift.note) {
           <p class="mt-3 rounded-base bg-surface px-3 py-2 text-[12.5px] leading-relaxed text-body">

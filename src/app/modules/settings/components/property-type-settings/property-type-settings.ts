@@ -18,13 +18,14 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PropertyTypeResponse } from '../../../../core/models/property-type.types';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
-import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
+import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
+import { ARCHIVE_VIEWS, type ArchiveView, inArchiveView } from '../../../../shared/utils/archive-view.util';
 import { sortLookupRows } from '../../../../shared/utils/lookup-order.util';
 import { PropertyTypesService } from '../../services/property-types.service';
 
 @Component({
   selector: 'app-property-type-settings',
-  imports: [ProgressSpinner, PIcon, Skeleton, StatusBadge],
+  imports: [ProgressSpinner, PIcon, SegmentedControl, Skeleton],
   templateUrl: './property-type-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -35,11 +36,15 @@ export class PropertyTypeSettings {
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly canManage = computed(() => this.auth.can('settings:manage'));
+  readonly canManage = computed(() => this.auth.can('property_types:manage'));
 
   readonly items = signal<PropertyTypeResponse[] | null>(null);
   readonly error = signal<string | null>(null);
   readonly loading = computed(() => this.items() === null && this.error() === null);
+
+  readonly archiveViews = ARCHIVE_VIEWS;
+  readonly view = signal<ArchiveView>('current');
+  readonly visible = computed(() => inArchiveView(this.items() ?? [], this.view()));
 
   readonly newName = signal('');
   readonly creating = signal(false);

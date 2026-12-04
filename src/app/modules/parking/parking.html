@@ -58,7 +58,7 @@
           <span class="font-heading text-xl font-semibold tabular-nums text-heading">
             {{ stats.collectedToday | phpCurrency }}
           </span>
-          <span class="text-[12px] text-muted">{{ stats.paidExitsToday }} paid exit(s), cash on exit</span>
+          <span class="text-[12px] text-muted">{{ stats.paidExitsToday }} paid exit(s), cash and non-cash</span>
         </div>
         <div class="flex flex-col gap-1 rounded-base border border-border bg-background p-4">
           <span class="text-[12.5px] font-medium text-muted">Voided today</span>
@@ -73,12 +73,12 @@
               : 'border border-border bg-background'
           "
         >
-          <span class="text-[12.5px] font-medium text-muted">Cash awaiting confirm</span>
+          <span class="text-[12.5px] font-medium text-muted">Cash awaiting verify</span>
           <span class="font-heading text-xl font-semibold tabular-nums text-heading">
             {{ stats.shiftsPendingConfirm }}
           </span>
           <span class="text-[12px] text-muted">
-            {{ stats.shiftsPendingConfirm > 0 ? 'Shifts declared and not signed off' : 'All shifts are signed off' }}
+            {{ stats.shiftsPendingConfirm > 0 ? 'Shifts declared and not counted' : 'All shifts are verified' }}
           </span>
         </div>
       </div>
@@ -136,16 +136,16 @@
         <app-shift-cash-list
           [shifts]="shifts()"
           [showProperty]="propertyId() === 'all'"
-          [canConfirm]="canConfirm()"
+          [canVerify]="canVerify()"
           [busyId]="busyId()"
-          (confirmRequested)="askConfirmShift($event)"
+          (verifyRequested)="openVerifyDialog($event)"
         />
       }
     }
 
-    @if (!canVoid() && !canConfirm()) {
+    @if (!canVoid() && !canVerify()) {
       <p class="text-[12.5px] text-muted">
-        Your role can't void a stay or confirm a shift's cash. You have read access to everything on
+        Your role can't void a stay or verify a shift's cash. You have read access to everything on
         this page.
       </p>
     }
@@ -161,3 +161,12 @@
   confirmLabel="Void stay"
   (confirmed)="confirmVoid($event)"
 />
+
+@if (verifyTarget(); as shift) {
+  <app-verify-shift-dialog
+    [visible]="verifyDialogVisible()"
+    (visibleChange)="verifyDialogVisible.set($event)"
+    [shift]="shift"
+    (verified)="onShiftVerified($event)"
+  />
+}

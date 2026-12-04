@@ -37,7 +37,7 @@ export class ParkingRulesSettings {
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly canManage = computed(() => this.auth.can('parking_setup:manage'));
+  readonly canManage = computed(() => this.auth.can('parking_rates:manage'));
 
   readonly roundingOptions = PARKING_ROUNDING_MODE_OPTIONS;
 

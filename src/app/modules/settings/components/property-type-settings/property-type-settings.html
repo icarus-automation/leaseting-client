@@ -13,12 +13,27 @@
       <button type="button" class="shrink-0 font-medium text-primary hover:underline" (click)="load()">Retry</button>
     </div>
   } @else if (items(); as list) {
+    <app-segmented-control
+      class="self-start"
+      [options]="archiveViews"
+      [value]="view()"
+      ariaLabel="Current or archived property types"
+      (valueChange)="view.set($event)"
+    />
     <div class="overflow-hidden rounded-base border border-border">
-      @if (list.length === 0) {
-        <p class="px-4 py-6 text-center text-[13px] text-muted">No property types yet.{{ canManage() ? ' Add the first one below.' : '' }}</p>
+      @if (visible().length === 0) {
+        <p class="px-4 py-6 text-center text-[13px] text-muted">
+          @if (view() === 'archived') {
+            No archived property types. A type you archive shows here, and you can restore it.
+          } @else if (list.length > 0) {
+            Every property type is archived. Restore one from Archived{{ canManage() ? ', or add one below' : '' }}.
+          } @else {
+            No property types yet.{{ canManage() ? ' Add the first one below.' : '' }}
+          }
+        </p>
       } @else {
         <ul class="m-0 list-none p-0">
-          @for (item of list; track item.id) {
+          @for (item of visible(); track item.id) {
             <li
               class="flex min-h-11 items-center gap-3 border-b border-border px-4 py-2 last:border-b-0"
               [class.animate-row-flash]="flashId() === item.id"
@@ -63,9 +78,6 @@
                 >
                   {{ item.name }}
                 </span>
-                @if (item.isArchived) {
-                  <app-status-badge tone="neutral" label="Archived" />
-                }
                 <span class="text-[12.5px] text-muted">{{ usageLabel(item) }}</span>
               }
 
@@ -109,7 +121,7 @@
         </ul>
       }
 
-      @if (canManage()) {
+      @if (canManage() && view() === 'current') {
         <div class="border-t border-border bg-surface px-4 py-2.5">
           <div class="flex items-center gap-2">
             <svg pIcon="plus" class="shrink-0 text-muted" [size]="13" aria-hidden="true"></svg>

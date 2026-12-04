@@ -55,6 +55,10 @@
                 @if (session.ratePlanName) {
                   <p class="text-[12px] text-muted">{{ session.ratePlanName }}</p>
                 }
+                <p class="text-[12px] text-muted">{{ payment(session) }}</p>
+                @if (session.ratePlanOverridden) {
+                  <app-status-badge class="mt-1 inline-block" tone="warning" label="Switched from best rate" />
+                }
               } @else {
                 <span class="text-[13px] text-muted">Nothing collected</span>
               }

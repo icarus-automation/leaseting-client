@@ -16,10 +16,10 @@ import { varianceLabel, varianceState } from '../../utils/parking-overview.util'
 export class ShiftCashList {
   readonly shifts = input.required<ParkingOverviewShift[]>();
   readonly showProperty = input(false);
-  readonly canConfirm = input(false);
+  readonly canVerify = input(false);
   readonly busyId = input<string | null>(null);
 
-  readonly confirmRequested = output<ParkingOverviewShift>();
+  readonly verifyRequested = output<ParkingOverviewShift>();
 
   readonly varianceLabel = varianceLabel;
   readonly varianceState = varianceState;

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { API_BASE_URL, AUTH_ENDPOINTS, ME_ENDPOINT } from '../config/api';
 import { AuthService } from './auth.service';
+import { REPORT_PERMISSIONS } from './permissions';
 
 describe('AuthService.updateActiveOrganization', () => {
   let auth: AuthService;
@@ -92,6 +93,23 @@ describe('AuthService permissions and organizations', () => {
     expect(auth.can('members:invite')).toBe(false);
     expect(auth.canAll(['members:view', 'bills:view'])).toBe(true);
     expect(auth.canAll(['members:view', 'roles:manage'])).toBe(false);
+  });
+
+  it('reads a split code from an API not yet deployed as every one of its parts', () => {
+    restoreWithOneOrganization(me({ permissions: ['reports:view', 'settings:manage', 'parking_setup:manage'] }));
+
+    expect(auth.canAll([...REPORT_PERMISSIONS])).toBe(true);
+    expect(auth.canAll(['billing_setup:manage', 'property_types:manage'])).toBe(true);
+    expect(auth.canAll(['parking_rates:manage', 'parking_terminals:manage'])).toBe(true);
+  });
+
+  it('opens an any-of check with one code, and grants parking reports without the others', () => {
+    restoreWithOneOrganization(me({ permissions: ['reports:view_parking'] }));
+
+    expect(auth.canAny([...REPORT_PERMISSIONS])).toBe(true);
+    expect(auth.canAny(['reports:view_collections', 'reports:view_aging'])).toBe(false);
+    expect(auth.canAny([])).toBe(true);
+    expect(auth.can('reports:view_revenue')).toBe(false);
   });
 
   it('holds nothing before a session, or when the API lists no permissions', () => {

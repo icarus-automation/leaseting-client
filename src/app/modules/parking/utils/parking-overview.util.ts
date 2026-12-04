@@ -37,9 +37,9 @@ export function sessionBadge(status: ParkingSessionStatus): { label: string; ton
 export function shiftBadge(status: ParkingShiftStatus): { label: string; tone: BadgeTone } {
   switch (status) {
     case 'DECLARED':
-      return { label: 'Awaiting confirm', tone: 'warning' };
+      return { label: 'Awaiting verify', tone: 'warning' };
     case 'CONFIRMED':
-      return { label: 'Confirmed', tone: 'success' };
+      return { label: 'Verified', tone: 'success' };
     default:
       return { label: 'Open', tone: 'neutral' };
   }
@@ -68,7 +68,21 @@ export function canVoid(session: ParkingOverviewSession, allowed: boolean): bool
   return session.status === 'OPEN' && allowed;
 }
 
-/** `allowed`: the session holds `parking:confirm_shift`. */
-export function canConfirm(shift: ParkingOverviewShift, allowed: boolean): boolean {
+/** `allowed`: the session holds `parking_shifts:verify`. */
+export function canVerify(shift: ParkingOverviewShift, allowed: boolean): boolean {
   return shift.status === 'DECLARED' && allowed;
+}
+
+/** Received less declared, as the API reports it, from what the supervisor has typed so far. */
+export function receivedVarianceOf(received: number | null, declared: string | null): string | null {
+  if (received === null || declared === null) return null;
+  const centavos = Math.round(received * 100) - Math.round(Number(declared) * 100);
+  return (centavos / 100).toFixed(2);
+}
+
+/** A non-cash exit as "GCash 0917 · ref …4821", or "Cash". */
+export function paymentLabel(session: ParkingOverviewSession): string {
+  if (session.paymentMethod !== 'ONLINE') return 'Cash';
+  const destination = session.paymentDestinationName ?? 'Non-cash';
+  return session.paymentReferenceLast4 ? `${destination} · ref …${session.paymentReferenceLast4}` : destination;
 }

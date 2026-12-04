@@ -1,4 +1,4 @@
-import type { Permission } from '../../core/auth/permissions';
+import { REPORT_PERMISSIONS, type Permission } from '../../core/auth/permissions';
 import { DOCS_URL } from '../../core/config/docs';
 import { visibleSettingsGroups } from '../../modules/settings/settings-nav';
 
@@ -11,6 +11,8 @@ export interface InternalNavItem {
   route: string;
   /** Every code the page's route asks for. Without them the link is hidden. */
   permissions?: Permission[];
+  /** The page opens with any one of these, as Reports does with any report. */
+  anyPermissions?: readonly Permission[];
   comingSoon?: true;
   count?: NavCount;
   external?: never;
@@ -23,6 +25,7 @@ interface ExternalNavItem {
   external: true;
   route?: never;
   permissions?: never;
+  anyPermissions?: never;
   comingSoon?: never;
   count?: never;
 }
@@ -88,7 +91,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Analytics',
     type: 'core',
     items: [
-      { label: 'Reports', route: '/reports', icon: 'chart-bar', permissions: ['reports:view'] },
+      { label: 'Reports', route: '/reports', icon: 'chart-bar', anyPermissions: REPORT_PERMISSIONS },
       { label: 'Audit log', route: '/audit-log', icon: 'history', permissions: ['audit_log:view'] },
       { label: 'Knowledge Base', href: DOCS_URL, icon: 'book', external: true },
     ],
@@ -134,5 +137,10 @@ export function findNavPage(route: string): InternalNavItem | null {
 export function canOpenNavPage(route: string, can: (code: Permission) => boolean): boolean {
   if (route === SETTINGS_NAV.route) return visibleSettingsGroups(can).length > 0;
   const page = findNavPage(route);
-  return page !== null && (page.permissions ?? []).every(can);
+  return page !== null && navItemOpensFor(page, can);
+}
+
+/** Whether a session holding `can` sees the link: every `permissions` code, and one `anyPermissions` code. */
+export function navItemOpensFor(item: NavItem, can: (code: Permission) => boolean): boolean {
+  return (item.permissions ?? []).every(can) && (!item.anyPermissions?.length || item.anyPermissions.some(can));
 }

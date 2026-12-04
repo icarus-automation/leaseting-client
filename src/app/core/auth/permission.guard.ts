@@ -14,6 +14,15 @@ export const NO_ACCESS_URL = '/no-access';
  * whose every request would answer 403. The API still checks each call.
  */
 export function permissionGuard(...codes: [Permission, ...Permission[]]): CanActivateFn {
+  return sessionGuard((auth) => auth.canAll(codes));
+}
+
+/** Like {@link permissionGuard}, for a page that opens with any one of `codes`, such as Reports. */
+export function anyPermissionGuard(...codes: [Permission, ...Permission[]]): CanActivateFn {
+  return sessionGuard((auth) => auth.canAny(codes));
+}
+
+function sessionGuard(allows: (auth: AuthService) => boolean): CanActivateFn {
   return () => {
     const auth = inject(AuthService);
     const router = inject(Router);
@@ -21,7 +30,7 @@ export function permissionGuard(...codes: [Permission, ...Permission[]]): CanAct
     return auth.ensureSession().pipe(
       map((authenticated) => {
         if (!authenticated) return router.parseUrl('/login');
-        return auth.canAll(codes) ? true : router.parseUrl(NO_ACCESS_URL);
+        return allows(auth) ? true : router.parseUrl(NO_ACCESS_URL);
       }),
     );
   };

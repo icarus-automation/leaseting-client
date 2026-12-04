@@ -25,6 +25,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   PARKING_PASS_REFUNDED: 'Pass payment refunded',
   PARKING_PASS_CARD_LINKED: 'Pass card linked',
   PARKING_PASS_CARD_UNLINKED: 'Pass card unlinked',
+  PARKING_RATE_OVERRIDDEN: 'Rate switched at exit',
+  PARKING_SHIFT_VERIFIED: 'Shift cash verified',
   RESIDENT_CREATED: 'Tenant created',
   RESIDENT_EDITED: 'Tenant edited',
   RESIDENT_ARCHIVED: 'Tenant archived',
@@ -53,9 +55,11 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   PROPERTY_CREATED: 'Property created',
   PROPERTY_EDITED: 'Property edited',
   PROPERTY_ARCHIVED: 'Property archived',
+  PROPERTY_RESTORED: 'Property restored',
   UNIT_CREATED: 'Unit created',
   UNIT_EDITED: 'Unit edited',
   UNIT_ARCHIVED: 'Unit archived',
+  UNIT_RESTORED: 'Unit restored',
   ORGANIZATION_UPDATED: 'Organization updated',
   PAYMENT_DESTINATION_CREATED: 'Payment destination created',
   PAYMENT_DESTINATION_EDITED: 'Payment destination edited',
@@ -65,6 +69,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   RATE_PLAN_CREATED: 'Rate plan created',
   RATE_PLAN_EDITED: 'Rate plan edited',
   RATE_PLAN_ARCHIVED: 'Rate plan archived',
+  RATE_PLAN_DELETED: 'Rate plan deleted',
   LATE_FEE_RULE_UPDATED: 'Late fee rule updated',
   PROPERTY_TYPE_CREATED: 'Property type created',
   PROPERTY_TYPE_EDITED: 'Property type edited',
@@ -134,6 +139,8 @@ export const AUDIT_AREA_ACTIONS: Record<AuditArea, readonly AuditAction[]> = {
     'PARKING_PASS_REFUNDED',
     'PARKING_PASS_CARD_LINKED',
     'PARKING_PASS_CARD_UNLINKED',
+    'PARKING_RATE_OVERRIDDEN',
+    'PARKING_SHIFT_VERIFIED',
   ],
   tenants: [
     'RESIDENT_CREATED',
@@ -161,8 +168,8 @@ export const AUDIT_AREA_ACTIONS: Record<AuditArea, readonly AuditAction[]> = {
     'DEPOSIT_REFUNDED',
     'DEPOSIT_APPLIED',
   ],
-  properties: ['PROPERTY_CREATED', 'PROPERTY_EDITED', 'PROPERTY_ARCHIVED'],
-  units: ['UNIT_CREATED', 'UNIT_EDITED', 'UNIT_ARCHIVED'],
+  properties: ['PROPERTY_CREATED', 'PROPERTY_EDITED', 'PROPERTY_ARCHIVED', 'PROPERTY_RESTORED'],
+  units: ['UNIT_CREATED', 'UNIT_EDITED', 'UNIT_ARCHIVED', 'UNIT_RESTORED'],
   maintenance: [
     'MAINTENANCE_REQUEST_STARTED',
     'MAINTENANCE_REQUEST_RESOLVED',
@@ -179,6 +186,7 @@ export const AUDIT_AREA_ACTIONS: Record<AuditArea, readonly AuditAction[]> = {
     'RATE_PLAN_CREATED',
     'RATE_PLAN_EDITED',
     'RATE_PLAN_ARCHIVED',
+    'RATE_PLAN_DELETED',
     'LATE_FEE_RULE_UPDATED',
     'PROPERTY_TYPE_CREATED',
     'PROPERTY_TYPE_EDITED',
@@ -297,6 +305,24 @@ export function describeAuditEvent(event: AuditEvent): string {
     case 'PARKING_PASS_CARD_UNLINKED': {
       const cardUid = text(before, 'cardUid');
       return cardUid ? `Unlinked card ${cardUid} from ${target}` : `Unlinked the card from ${target}`;
+    }
+    case 'PARKING_RATE_OVERRIDDEN': {
+      const best = text(before, 'ratePlan');
+      const bestFee = text(before, 'fee');
+      const charged = text(after, 'ratePlan') ?? 'another plan';
+      const chargedFee = text(after, 'fee');
+      const chargedText = chargedFee ? `${charged} (${formatPhp(chargedFee)})` : charged;
+      const bestText = best && bestFee ? `${best} (${formatPhp(bestFee)})` : (best ?? 'the best rate');
+      return `Charged ${chargedText} on ${target} instead of the best rate, ${bestText}`;
+    }
+    case 'PARKING_SHIFT_VERIFIED': {
+      const received = text(after, 'received');
+      const declared = text(after, 'declared');
+      const variance = text(after, 'variance');
+      const counted = received ? `Counted ${formatPhp(received)}` : 'Verified the cash';
+      const against = declared ? ` against ${formatPhp(declared)} declared` : '';
+      const off = variance && variance !== '0.00' ? ` (${variance.startsWith('-') ? 'short' : 'over'} ${formatPhp(variance.replace('-', ''))})` : '';
+      return `${counted}${against}${off} on ${target}`;
     }
     case 'PARKING_PASS_PLATE_CHANGED': {
       const from = text(before, 'plateDisplay') ?? 'the old plate';

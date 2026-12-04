@@ -4,6 +4,9 @@ export type ParkingShiftStatus = 'OPEN' | 'DECLARED' | 'CONFIRMED';
 
 export type ParkingOverviewView = 'IN_PARK' | 'ACTIVITY';
 
+/** How an exit was paid: cash into the drawer, or through one of the org's payment destinations. */
+export type ParkingPaymentMethod = 'CASH' | 'ONLINE';
+
 export interface ParkingOverviewSession {
   id: string;
   ticketCode: string;
@@ -32,6 +35,20 @@ export interface ParkingOverviewSession {
   voidedByName: string | null;
   /** Set on a monthly pass stay. An older API leaves it out. */
   passId?: string | null;
+  /** The attendant charged a plan that cost more than the best rate. */
+  ratePlanOverridden: boolean;
+  paymentMethod: ParkingPaymentMethod;
+  paymentDestinationName: string | null;
+  paymentReferenceLast4: string | null;
+  paymentReference: string | null;
+}
+
+/** Non-cash exits on one shift through one payment destination. Never part of expected cash. */
+export interface ParkingShiftNonCashLine {
+  destinationId: string;
+  destinationName: string;
+  exits: number;
+  amount: string;
 }
 
 export interface ParkingOverviewShift {
@@ -40,10 +57,19 @@ export interface ParkingOverviewShift {
   openedAt: string;
   declaredAt: string | null;
   confirmedAt: string | null;
+  /** The cash the drawer should hold: cash exits and cash pass payments only. */
   expectedCash: string;
   declaredCash: string | null;
+  /** Declared less expected. */
   variance: string | null;
   note: string | null;
+  /** What the supervisor counted when verifying. Null until verified, and on shifts confirmed before counting was recorded. */
+  receivedCash: string | null;
+  /** Received less declared. */
+  receivedVariance: string | null;
+  verifyNote: string | null;
+  nonCashTotal: string;
+  nonCash: ParkingShiftNonCashLine[];
   terminalId: string;
   terminalName: string;
   propertyId: string;
@@ -77,6 +103,11 @@ export interface ParkingOverviewSessionQuery extends ParkingOverviewScope {
 export interface ParkingOverviewShiftQuery extends ParkingOverviewScope {
   status?: ParkingShiftStatus;
   limit?: number;
+}
+
+export interface VerifyParkingShiftRequest {
+  receivedCash: number;
+  note?: string;
 }
 
 export type ParkingRevenueGranularity = 'daily' | 'weekly' | 'monthly';

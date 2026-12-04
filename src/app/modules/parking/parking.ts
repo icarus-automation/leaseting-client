@@ -22,8 +22,7 @@ import type {
 } from '../../core/models/parking-overview.types';
 import type { ParkingTerminalResponse } from '../../core/models/parking-terminal.types';
 import type { PropertyListItem } from '../../core/models/property.types';
-import { PhpCurrencyPipe, formatPhp } from '../../shared/pipes/php-currency-pipe';
-import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
+import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
 import { ErrorBanner } from '../../shared/ui/error-banner/error-banner';
 import { ReasonDialog } from '../../shared/ui/reason-dialog/reason-dialog';
 import { SegmentedControl } from '../../shared/ui/segmented-control/segmented-control';
@@ -34,6 +33,7 @@ import { PropertiesService } from '../properties/services/properties.service';
 import { ParkedTable } from './components/parked-table/parked-table';
 import { ParkingActivityTable } from './components/parking-activity-table/parking-activity-table';
 import { ShiftCashList } from './components/shift-cash-list/shift-cash-list';
+import { VerifyShiftDialog } from './components/verify-shift-dialog/verify-shift-dialog';
 import { ParkingOverviewService } from './services/parking-overview.service';
 import { varianceLabel } from './utils/parking-overview.util';
 
@@ -62,6 +62,7 @@ const ACTIVITY_LIMIT = 50;
     ParkedTable,
     ParkingActivityTable,
     ShiftCashList,
+    VerifyShiftDialog,
   ],
   templateUrl: './parking.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,13 +71,12 @@ export class Parking {
   private readonly overviewApi = inject(ParkingOverviewService);
   private readonly propertiesApi = inject(PropertiesService);
   private readonly terminalsApi = inject(ParkingTerminalsService);
-  private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(MessageService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly canVoid = computed(() => this.auth.can('parking:void'));
-  readonly canConfirm = computed(() => this.auth.can('parking:confirm_shift'));
+  readonly canVerify = computed(() => this.auth.can('parking_shifts:verify'));
 
   readonly properties = signal<PropertyListItem[]>([]);
   readonly terminals = signal<ParkingTerminalResponse[]>([]);
@@ -100,6 +100,9 @@ export class Parking {
     const plate = this.voidTarget()?.plateNumber;
     return plate ? `Void ${plate}` : 'Void stay';
   });
+
+  readonly verifyTarget = signal<ParkingOverviewShift | null>(null);
+  readonly verifyDialogVisible = signal(false);
 
   readonly now = signal(Date.now());
 
@@ -201,16 +204,21 @@ export class Parking {
       });
   }
 
-  askConfirmShift(shift: ParkingOverviewShift): void {
-    this.confirm.proceed({
-      header: 'Confirm shift cash',
-      message:
-        `${shift.attendantName} at ${shift.terminalName} declared ` +
-        `${peso(shift.declaredCash)} against ${peso(shift.expectedCash)} expected ` +
-        `(${varianceLabel(shift.variance).toLowerCase()}). ` +
-        'Confirming records your sign-off. Neither figure changes.',
-      acceptLabel: 'Confirm',
-      onAccept: () => this.confirmShift(shift),
+  openVerifyDialog(shift: ParkingOverviewShift): void {
+    this.verifyTarget.set(shift);
+    this.verifyDialogVisible.set(true);
+  }
+
+  onShiftVerified(verified: ParkingOverviewShift): void {
+    this.verifyTarget.set(null);
+    this.shifts.update((rows) => rows.filter((row) => row.id !== verified.id));
+    this.bumpSummary({ shiftsPendingConfirm: -1 });
+    this.toast.add({
+      severity: 'success',
+      summary: 'Shift verified',
+      detail:
+        `${verified.attendantName}'s cash at ${verified.terminalName}: ` +
+        `${varianceLabel(verified.receivedVariance).toLowerCase()} against what was declared.`,
     });
   }
 
@@ -238,34 +246,6 @@ export class Parking {
         error: (error: unknown) => {
           this.loading.set(false);
           this.error.set(apiErrorMessage(error, 'Could not load the parking floor.'));
-        },
-      });
-  }
-
-  private confirmShift(shift: ParkingOverviewShift): void {
-    this.busyId.set(shift.id);
-    this.overviewApi
-      .confirmShift(shift.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (confirmed) => {
-          this.busyId.set(null);
-          this.shifts.update((rows) => rows.filter((row) => row.id !== confirmed.id));
-          this.bumpSummary({ shiftsPendingConfirm: -1 });
-          this.toast.add({
-            severity: 'success',
-            summary: 'Shift confirmed',
-            detail: `${confirmed.attendantName}'s cash at ${confirmed.terminalName} is signed off.`,
-          });
-        },
-        error: (error: unknown) => {
-          this.busyId.set(null);
-          this.toast.add({
-            severity: 'error',
-            summary: 'Confirm failed',
-            detail: apiErrorMessage(error, 'Could not confirm this shift.'),
-          });
-          this.load();
         },
       });
   }
@@ -316,8 +296,4 @@ export class Parking {
         },
       });
   }
-}
-
-function peso(amount: string | null): string {
-  return amount === null ? 'nothing' : formatPhp(amount);
 }

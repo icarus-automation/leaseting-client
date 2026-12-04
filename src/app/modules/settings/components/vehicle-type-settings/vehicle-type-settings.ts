@@ -18,13 +18,14 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { VehicleTypeResponse } from '../../../../core/models/vehicle-type.types';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
-import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
+import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
+import { ARCHIVE_VIEWS, type ArchiveView, inArchiveView } from '../../../../shared/utils/archive-view.util';
 import { sortLookupRows } from '../../../../shared/utils/lookup-order.util';
 import { VehicleTypesService } from '../../services/vehicle-types.service';
 
 @Component({
   selector: 'app-vehicle-type-settings',
-  imports: [ProgressSpinner, PIcon, Skeleton, StatusBadge],
+  imports: [ProgressSpinner, PIcon, SegmentedControl, Skeleton],
   templateUrl: './vehicle-type-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -35,11 +36,15 @@ export class VehicleTypeSettings {
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly canManage = computed(() => this.auth.can('parking_setup:manage'));
+  readonly canManage = computed(() => this.auth.can('parking_rates:manage'));
 
   readonly items = signal<VehicleTypeResponse[] | null>(null);
   readonly error = signal<string | null>(null);
   readonly loading = computed(() => this.items() === null && this.error() === null);
+
+  readonly archiveViews = ARCHIVE_VIEWS;
+  readonly view = signal<ArchiveView>('current');
+  readonly visible = computed(() => inArchiveView(this.items() ?? [], this.view()));
 
   readonly newName = signal('');
   readonly creating = signal(false);
@@ -158,7 +163,7 @@ export class VehicleTypeSettings {
     }
     this.confirm.danger({
       header: 'Archive vehicle type',
-      message: `Archive “${item.name}”? Rate plans keep any prices for it. It just leaves the picker for new vehicles.`,
+      message: `Archive “${item.name}”? It leaves the gate, new passes, and rate plans. Its prices are kept, and restoring it brings them back.`,
       acceptLabel: 'Archive',
       onAccept: () => this.archive(item),
     });
@@ -182,6 +187,39 @@ export class VehicleTypeSettings {
             summary: 'Restore failed',
             detail: apiErrorMessage(error, 'Could not restore the type.'),
           });
+        },
+      });
+  }
+
+  /** Offered only for a type nothing has used: the API refuses any other. */
+  confirmDelete(item: VehicleTypeResponse): void {
+    this.confirm.danger({
+      header: 'Delete vehicle type',
+      message: `Delete “${item.name}” for good? No stay, pass, or price has used it.`,
+      acceptLabel: 'Delete',
+      onAccept: () => this.delete(item),
+    });
+  }
+
+  private delete(item: VehicleTypeResponse): void {
+    this.busyId.set(item.id);
+    this.vehicleTypes
+      .deletePermanently(item.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.busyId.set(null);
+          this.items.update((items) => (items ?? []).filter((existing) => existing.id !== item.id));
+          this.toast.add({ severity: 'success', summary: 'Vehicle type deleted', detail: item.name });
+        },
+        error: (error: unknown) => {
+          this.busyId.set(null);
+          this.toast.add({
+            severity: 'error',
+            summary: 'Cannot delete',
+            detail: apiErrorMessage(error, 'Could not delete the type. Archive it instead.'),
+          });
+          this.load();
         },
       });
   }

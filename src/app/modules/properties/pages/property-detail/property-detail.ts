@@ -28,6 +28,7 @@ import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { floorSummaryBadges } from '../../../../shared/utils/unit-tone.util';
+import { ArchivedUnitsPanel } from '../../components/archived-units-panel/archived-units-panel';
 import { FloorFormDialog } from '../../components/floor-form-dialog/floor-form-dialog';
 import { FloorMapEditor } from '../../components/floor-map-editor/floor-map-editor';
 import { FloorTabs } from '../../components/floor-tabs/floor-tabs';
@@ -52,6 +53,7 @@ import { UnitsService } from '../../services/units.service';
     Skeleton,
     StatusBadge,
     PhpCurrencyPipe,
+    ArchivedUnitsPanel,
     FloorFormDialog,
     FloorMapEditor,
     FloorPlanViewer,
@@ -79,6 +81,8 @@ export class PropertyDetailPage {
   /** Floors and their plans ride on the property code; units and their map spots on the unit one. */
   readonly canManageProperty = computed(() => this.auth.can('properties:manage'));
   readonly canManageUnits = computed(() => this.auth.can('units:manage'));
+  /** The archived units of this property, which a manager can restore. */
+  readonly showArchivedUnits = signal(false);
 
   private readonly propertyId = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
@@ -112,6 +116,7 @@ export class PropertyDetailPage {
    * the editor (and Konva) out of its `@defer` chunk.
    */
   readonly mapEditor = viewChild<FloorMapEditor>('mapEditor');
+  private readonly archivedUnitsPanel = viewChild(ArchivedUnitsPanel);
 
   readonly activeFloor = computed(() => {
     const id = this.selectedFloorId();
@@ -381,6 +386,7 @@ export class PropertyDetailPage {
   onUnitArchived(): void {
     this.selectedUnitId.set(null);
     this.refreshFloor();
+    this.archivedUnitsPanel()?.load();
   }
 
   private exitMapMode(): void {

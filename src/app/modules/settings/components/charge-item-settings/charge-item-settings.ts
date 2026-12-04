@@ -29,14 +29,15 @@ import { BILL_TYPE_LABELS, MANUAL_BILL_TYPE_OPTIONS, type BillType } from '../..
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
-import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
+import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
+import { ARCHIVE_VIEWS, type ArchiveView, inArchiveView } from '../../../../shared/utils/archive-view.util';
 import { sortLookupRows } from '../../../../shared/utils/lookup-order.util';
 import { ChargeItemsService } from '../../services/charge-items.service';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
 
 @Component({
   selector: 'app-charge-item-settings',
-  imports: [ProgressSpinner, ReactiveFormsModule, PIcon, Select, PhpCurrencyPipe, Skeleton, StatusBadge, PesoInput],
+  imports: [ProgressSpinner, ReactiveFormsModule, PIcon, Select, PhpCurrencyPipe, SegmentedControl, Skeleton, PesoInput],
   templateUrl: './charge-item-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -48,11 +49,15 @@ export class ChargeItemSettings {
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly canManage = computed(() => this.auth.can('settings:manage'));
+  readonly canManage = computed(() => this.auth.can('billing_setup:manage'));
 
   readonly items = signal<ChargeItemResponse[] | null>(null);
   readonly error = signal<string | null>(null);
   readonly loading = computed(() => this.items() === null && this.error() === null);
+
+  readonly archiveViews = ARCHIVE_VIEWS;
+  readonly view = signal<ArchiveView>('current');
+  readonly visible = computed(() => inArchiveView(this.items() ?? [], this.view()));
 
   readonly billTypeOptions = MANUAL_BILL_TYPE_OPTIONS;
   readonly billTypeLabels = BILL_TYPE_LABELS;

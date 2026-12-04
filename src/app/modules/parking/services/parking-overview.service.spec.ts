@@ -66,3 +66,62 @@ describe('ParkingOverviewService revenue trends', () => {
     req.flush({ ...body, granularity: 'daily' });
   });
 });
+
+describe('ParkingOverviewService against an API from before shift verification', () => {
+  let service: ParkingOverviewService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    service = TestBed.inject(ParkingOverviewService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('reads an old shift as counted by nobody, with no non-cash', async () => {
+    const pending = firstValueFrom(service.shifts({ status: 'DECLARED' }));
+
+    http
+      .expectOne((request) => request.url === `${API_BASE_URL}/parking-overview/shifts`)
+      .flush([{ id: 'shift-1', status: 'DECLARED', expectedCash: '500.00', declaredCash: '480.00' }]);
+
+    expect(await pending).toEqual([
+      expect.objectContaining({
+        id: 'shift-1',
+        receivedCash: null,
+        receivedVariance: null,
+        verifyNote: null,
+        nonCashTotal: '0.00',
+        nonCash: [],
+      }),
+    ]);
+  });
+
+  it('reads an old exit as cash at the plan it charged', async () => {
+    const pending = firstValueFrom(service.sessions({ view: 'ACTIVITY' }));
+
+    http
+      .expectOne((request) => request.url === `${API_BASE_URL}/parking-overview/sessions`)
+      .flush([{ id: 'sess-1', status: 'PAID', ratePlanName: 'Hourly' }]);
+
+    expect(await pending).toEqual([
+      expect.objectContaining({
+        ratePlanOverridden: false,
+        paymentMethod: 'CASH',
+        paymentDestinationName: null,
+        paymentReferenceLast4: null,
+        paymentReference: null,
+      }),
+    ]);
+  });
+
+  it('posts the count and the note to verify', () => {
+    service.verifyShift('shift-1', { receivedCash: 800, note: 'Recounted' }).subscribe();
+
+    const req = http.expectOne(`${API_BASE_URL}/parking-overview/shifts/shift-1/verify`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ receivedCash: 800, note: 'Recounted' });
+    req.flush({ id: 'shift-1', status: 'CONFIRMED', receivedCash: '800.00', receivedVariance: '-50.00' });
+  });
+});

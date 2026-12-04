@@ -30,7 +30,7 @@ import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
-import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
+import { ARCHIVE_VIEWS, type ArchiveView, inArchiveView } from '../../../../shared/utils/archive-view.util';
 import { sortLookupRows } from '../../../../shared/utils/lookup-order.util';
 import { RatePlansService } from '../../services/rate-plans.service';
 import { VehicleTypesService } from '../../services/vehicle-types.service';
@@ -49,7 +49,6 @@ interface PriceCell {
   id: string;
   name: string;
   amount: string | null;
-  isArchived: boolean;
 }
 
 @Component({
@@ -63,7 +62,6 @@ interface PriceCell {
     PhpCurrencyPipe,
     SegmentedControl,
     Skeleton,
-    StatusBadge,
     PesoInput,
   ],
   templateUrl: './rate-plan-settings.html',
@@ -78,12 +76,16 @@ export class RatePlanSettings {
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly canManage = computed(() => this.auth.can('parking_setup:manage'));
+  readonly canManage = computed(() => this.auth.can('parking_rates:manage'));
 
   readonly items = signal<RatePlanResponse[] | null>(null);
   readonly vehicleTypes = signal<VehicleTypeResponse[] | null>(null);
   readonly error = signal<string | null>(null);
   readonly loading = computed(() => this.items() === null && this.error() === null);
+
+  readonly archiveViews = ARCHIVE_VIEWS;
+  readonly view = signal<ArchiveView>('current');
+  readonly visible = computed(() => inArchiveView(this.items() ?? [], this.view()));
 
   readonly basisOptions = PARKING_BILLING_BASIS_OPTIONS;
   readonly billedHint = billedHint;
@@ -92,6 +94,7 @@ export class RatePlanSettings {
   readonly formatParkingWindow = formatParkingWindow;
   readonly compactAmountLine = compactAmountLine;
 
+  /** The only types a plan shows or prices. An archived type's stored prices stay hidden until it is restored. */
   readonly activeTypes = computed(() =>
     sortLookupRows((this.vehicleTypes() ?? []).filter((type) => !type.isArchived)),
   );
@@ -153,11 +156,10 @@ export class RatePlanSettings {
 
   priceCells(plan: RatePlanResponse, amounts: RatePlanAmountResponse[] = plan.amounts): PriceCell[] {
     const byId = new Map(amounts.map((amount) => [amount.vehicleTypeId, amount]));
-    return this.columnTypes(plan).map((type) => ({
+    return this.activeTypes().map((type) => ({
       id: type.id,
       name: type.name,
       amount: byId.get(type.id)?.amount ?? null,
-      isArchived: type.isArchived,
     }));
   }
 
@@ -196,7 +198,7 @@ export class RatePlanSettings {
   }
 
   startEdit(item: RatePlanResponse): void {
-    const types = this.columnTypes(item);
+    const types = this.activeTypes();
     this.editForm.reset({
       name: item.name,
       billingBasis: item.billingBasis,
@@ -290,21 +292,37 @@ export class RatePlanSettings {
       });
   }
 
-  columnTypes(plan: RatePlanResponse): VehicleTypeResponse[] {
-    const extra = plan.amounts
-      .concat(plan.overtimeAmounts, ...plan.durationTiers.map((tier) => tier.amounts))
-      .filter((amount) => amount.vehicleTypeIsArchived)
-      .map((amount) => ({
-        id: amount.vehicleTypeId,
-        name: amount.vehicleTypeName,
-        isArchived: true,
-        ratePlanCount: 0,
-        createdAt: '',
-        updatedAt: '',
-      }));
-    const seen = new Set<string>();
-    const uniqueExtra = extra.filter((type) => (seen.has(type.id) ? false : (seen.add(type.id), true)));
-    return sortLookupRows([...this.activeTypes(), ...uniqueExtra]);
+  /** Offered only for a plan no stay used: the API refuses any other. */
+  confirmDelete(item: RatePlanResponse): void {
+    this.confirm.danger({
+      header: 'Delete rate plan',
+      message: `Delete “${item.name}” for good? No parking stay was priced with it.`,
+      acceptLabel: 'Delete',
+      onAccept: () => this.delete(item),
+    });
+  }
+
+  private delete(item: RatePlanResponse): void {
+    this.busyId.set(item.id);
+    this.ratePlans
+      .deletePermanently(item.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.busyId.set(null);
+          this.items.update((items) => (items ?? []).filter((existing) => existing.id !== item.id));
+          this.toast.add({ severity: 'success', summary: 'Rate plan deleted', detail: item.name });
+        },
+        error: (error: unknown) => {
+          this.busyId.set(null);
+          this.toast.add({
+            severity: 'error',
+            summary: 'Cannot delete',
+            detail: apiErrorMessage(error, 'Could not delete the rate plan. Archive it instead.'),
+          });
+          this.load();
+        },
+      });
   }
 
   private archive(item: RatePlanResponse): void {

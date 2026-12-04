@@ -117,7 +117,13 @@
           <span class="font-heading text-xl font-semibold tabular-nums text-heading">
             {{ data.totals.collected | phpCurrency }}
           </span>
-          <span class="text-[12px] text-muted">Cash, taken on exit</span>
+          <span class="text-[12px] tabular-nums text-muted">
+            @if (data.totals.nonCashCollected !== '0.00') {
+              {{ data.totals.nonCashCollected | phpCurrency }} of it non-cash
+            } @else {
+              Cash, taken on exit
+            }
+          </span>
         </div>
         <div class="flex flex-col gap-0.5 rounded-base border border-border bg-background px-4 py-3">
           <span class="text-[12.5px] font-medium text-muted">Paid exits</span>
@@ -126,6 +132,9 @@
           </span>
           <span class="text-[12px] tabular-nums text-muted">
             {{ data.totals.averageFee | phpCurrency }} average
+            @if (data.totals.overridden > 0) {
+              · {{ data.totals.overridden }} switched from best rate
+            }
           </span>
         </div>
         <div class="flex flex-col gap-0.5 rounded-base border border-border bg-background px-4 py-3">
@@ -174,6 +183,11 @@
                   <span class="block text-[13.5px] font-medium text-body">{{ rowLabel(row) }}</span>
                   @if (row.sublabel; as context) {
                     <span class="block text-[12px] text-muted">{{ context }}</span>
+                  }
+                  @if (row.overridden > 0) {
+                    <span class="block text-[12px] tabular-nums text-muted">
+                      {{ row.overridden }} switched from best rate
+                    </span>
                   }
                 </th>
                 <td class="whitespace-nowrap px-4 py-2.5 text-right text-[13px] tabular-nums text-body">{{ row.exits }}</td>

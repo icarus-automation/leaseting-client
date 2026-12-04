@@ -1,7 +1,8 @@
 import { Routes } from '@angular/router';
 
 import { authGuard, guestGuard } from './core/auth/auth.guard';
-import { permissionGuard } from './core/auth/permission.guard';
+import { anyPermissionGuard, permissionGuard } from './core/auth/permission.guard';
+import { REPORT_PERMISSIONS } from './core/auth/permissions';
 
 export const routes: Routes = [
   {
@@ -96,7 +97,7 @@ export const routes: Routes = [
       },
       {
         path: 'reports',
-        canActivate: [permissionGuard('reports:view')],
+        canActivate: [anyPermissionGuard(...REPORT_PERMISSIONS)],
         loadChildren: () =>
           import('./modules/reports/reports.routes').then(m => m.REPORTS_ROUTES),
       },

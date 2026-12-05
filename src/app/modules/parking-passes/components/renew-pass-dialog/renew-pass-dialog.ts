@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { ParkingPass } from '../../../../core/models/parking-pass.types';
-import type { PaymentDestinationResponse } from '../../../../core/models/payment-destination.types';
+import type { PaymentDestinationChoice } from '../../../../core/models/payment-destination.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
@@ -15,9 +15,8 @@ import {
   paymentMethodPayload,
 } from '../../../../shared/ui/payment-method-fields/payment-method-form';
 import { effectiveDestinationsForProperty } from '../../../../shared/utils/payment-destination.util';
-import { PaymentDestinationsService } from '../../../settings/services/payment-destinations.service';
 import { ParkingPassesService } from '../../services/parking-passes.service';
-import { formatPassDay } from '../../utils/parking-pass.util';
+import { type PassLookupFailure, formatPassDay, passLookupFailure, passLookupFailureText } from '../../utils/parking-pass.util';
 
 @Component({
   selector: 'app-renew-pass-dialog',
@@ -28,14 +27,16 @@ import { formatPassDay } from '../../utils/parking-pass.util';
 export class RenewPassDialog {
   private readonly fb = inject(FormBuilder);
   private readonly passes = inject(ParkingPassesService);
-  private readonly destinationsApi = inject(PaymentDestinationsService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly visible = model.required<boolean>();
   readonly pass = input<ParkingPass | null>(null);
   readonly saved = output<void>();
 
-  readonly destinations = signal<PaymentDestinationResponse[]>([]);
+  readonly destinations = signal<PaymentDestinationChoice[]>([]);
+  private readonly destinationsLoaded = signal(false);
+  readonly destinationsFailure = signal<PassLookupFailure | null>(null);
+  readonly destinationsError = computed(() => passLookupFailureText(this.destinationsFailure()));
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly form = this.fb.nonNullable.group({ payment: createPaymentMethodGroup() });
@@ -56,13 +57,17 @@ export class RenewPassDialog {
         this.form.reset({ payment: emptyPaymentMethodValue() });
         this.error.set(null);
         this.errors.reset();
-        if (this.destinations().length > 0) return;
-        this.destinationsApi
-          .list()
+        if (this.destinationsLoaded()) return;
+        this.destinationsFailure.set(null);
+        this.passes
+          .sellDestinations()
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
-            next: (rows) => this.destinations.set(rows),
-            error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load payment destinations.')),
+            next: (rows) => {
+              this.destinations.set(rows);
+              this.destinationsLoaded.set(true);
+            },
+            error: (error: unknown) => this.destinationsFailure.set(passLookupFailure(error, 'online destinations')),
           });
       });
     });

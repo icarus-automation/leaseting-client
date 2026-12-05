@@ -8,6 +8,7 @@ import { PIcon } from '@primeicons/angular/p-icon';
 import { AuthService } from '../../core/auth/auth.service';
 import type { BillListItem } from '../../core/models/bill.types';
 import type { LeaseListItem } from '../../core/models/lease.types';
+import type { ParkingRevenueGranularity } from '../../core/models/parking-overview.types';
 import type { PropertyListItem } from '../../core/models/property.types';
 import { PrivacyNoticeService } from '../../core/privacy/privacy-notice.service';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
@@ -18,6 +19,7 @@ import { greetingName } from '../../shared/utils/greeting-name.util';
 import { BillsService } from '../bills/services/bills.service';
 import { LeasesService } from '../leases/services/leases.service';
 import { PropertiesService } from '../properties/services/properties.service';
+import { PeakHours } from './components/peak-hours/peak-hours';
 import { RevenueTrends } from './components/revenue-trends/revenue-trends';
 import { MorningBriefCard } from './morning-brief/morning-brief-card/morning-brief-card';
 
@@ -25,7 +27,7 @@ const EXPIRY_WINDOW_DAYS = 60;
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, PIcon, PhpCurrencyPipe, KitCard, Skeleton, MorningBriefCard, RevenueTrends],
+  imports: [RouterLink, PIcon, PhpCurrencyPipe, KitCard, Skeleton, MorningBriefCard, RevenueTrends, PeakHours],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -45,6 +47,8 @@ export class Home {
   readonly canOnboard = computed(() => this.auth.canAll(['leases:manage', 'residents:manage']));
   readonly canCreateBill = computed(() => this.auth.can('bills:manage'));
   readonly canViewParking = computed(() => this.auth.can('parking:view'));
+  /** Revenue trends sets it; Peak hours follows, so both cards cover the same days. */
+  readonly parkingPeriod = signal<ParkingRevenueGranularity>('daily');
   /** The overview reads properties, leases and bills together. */
   readonly canSeeOverview = computed(() => this.auth.canAll(['properties:view', 'leases:view', 'bills:view']));
   /** The page heading when Kit's card, which carries the greeting, is not part of the role. */

@@ -40,133 +40,8 @@
       <p class="font-heading text-xl font-semibold tabular-nums text-heading">{{ data.total | phpCurrency }}</p>
       <p class="text-[12.5px] text-muted">{{ rangeLabel() }}</p>
 
-      @if (chart(); as model) {
-        <div class="mt-3 grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2">
-          <div class="relative h-52">
-            @for (tick of model.ticks; track tick.value) {
-              <span
-                class="absolute right-0 -translate-y-1/2 whitespace-nowrap text-[11px] tabular-nums text-muted"
-                [style.top.%]="tick.y"
-              >
-                {{ tick.label }}
-              </span>
-            }
-          </div>
-
-          <div
-            id="revenue-trends-chart"
-            class="relative h-52 rounded-[2px] outline-none"
-            role="group"
-            tabindex="0"
-            [attr.aria-label]="chartLabel()"
-            aria-describedby="revenue-trends-keys"
-            (mousemove)="onChartMove($event)"
-            (mouseleave)="onChartLeave()"
-            (focus)="onChartFocus()"
-            (blur)="onChartBlur()"
-            (keydown)="onChartKey($event)"
-          >
-            <svg
-              class="pointer-events-none absolute inset-0 h-full w-full"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              @for (tick of model.ticks; track tick.value) {
-                <line
-                  x1="0"
-                  x2="100"
-                  [attr.y1]="tick.y"
-                  [attr.y2]="tick.y"
-                  [attr.stroke]="tick.baseline ? 'var(--border-strong)' : 'var(--border)'"
-                  stroke-width="1"
-                  vector-effect="non-scaling-stroke"
-                />
-              }
-              @if (activePoint(); as current) {
-                <line
-                  [attr.x1]="current.x"
-                  [attr.x2]="current.x"
-                  y1="0"
-                  y2="100"
-                  stroke="var(--border-strong)"
-                  stroke-width="1"
-                  vector-effect="non-scaling-stroke"
-                />
-              }
-              <path
-                [attr.d]="model.area"
-                [attr.fill]="model.negative ? 'color-mix(in oklab, var(--destructive) 16%, transparent)' : 'color-mix(in oklab, var(--primary) 16%, transparent)'"
-              />
-              <path
-                [attr.d]="model.line"
-                fill="none"
-                [attr.stroke]="model.negative ? 'var(--destructive)' : 'var(--primary)'"
-                stroke-width="2"
-                stroke-linejoin="round"
-                stroke-linecap="round"
-                vector-effect="non-scaling-stroke"
-              />
-            </svg>
-
-            @for (point of model.points; track point.bucket) {
-              <span
-                class="pointer-events-none absolute size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-                [class.bg-destructive]="point.negative"
-                [class.bg-primary]="!point.negative && point.revenue !== 0"
-                [class.border]="!point.negative && point.revenue === 0"
-                [class.border-border-strong]="!point.negative && point.revenue === 0"
-                [class.bg-background]="!point.negative && point.revenue === 0"
-                [class.ring-2]="isActive(point.index)"
-                [class.ring-background]="isActive(point.index)"
-                [style.left.%]="point.x"
-                [style.top.%]="point.y"
-                aria-hidden="true"
-              ></span>
-            }
-
-            @if (activePoint(); as point) {
-              <div
-                class="pointer-events-none absolute z-10 w-max max-w-[14rem] animate-fade-in rounded-base border border-border bg-background px-2.5 py-1.5 text-[12px] leading-snug shadow-lifted motion-reduce:animate-none"
-                [style.left.%]="point.x"
-                [style.top.%]="point.y"
-                [style.transform]="tooltipTransform(point)"
-              >
-                <p class="font-medium text-heading">{{ point.label }}</p>
-                <p
-                  class="mt-0.5 font-semibold tabular-nums"
-                  [class.text-destructive]="point.negative"
-                  [class.text-heading]="!point.negative"
-                >
-                  {{ point.revenue | phpCurrency }}
-                </p>
-                <p class="mt-1 text-[11.5px] tabular-nums text-muted">Sessions {{ point.sessionRevenue | phpCurrency }}</p>
-                <p class="text-[11.5px] tabular-nums text-muted">Passes {{ point.passRevenue | phpCurrency }}</p>
-              </div>
-            }
-          </div>
-        </div>
-
-        <div class="mt-1 grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2" aria-hidden="true">
-          <div></div>
-          <div class="relative h-4">
-            @for (point of model.points; track point.bucket) {
-              @if (point.axisLabel) {
-                <span
-                  class="absolute top-0 whitespace-nowrap text-[11px] tabular-nums text-muted"
-                  [class.-translate-x-1/2]="point.anchor === 'middle'"
-                  [class.-translate-x-full]="point.anchor === 'end'"
-                  [style.left.%]="point.x"
-                >
-                  {{ point.axisLabel }}
-                </span>
-              }
-            }
-          </div>
-        </div>
-
-        <p id="revenue-trends-keys" class="sr-only">Left and right arrow keys move through each period.</p>
-        <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+      @if (chartOptions(); as options) {
+        <tanstack-chart class="mt-3 block" [options]="options" />
 
         <table class="sr-only">
           <caption>
@@ -181,39 +56,16 @@
             </tr>
           </thead>
           <tbody>
-            @for (point of data.points; track point.bucket) {
+            @for (row of rows(); track row.bucket) {
               <tr>
-                <th scope="row">{{ labelFor(point) }}</th>
-                <td>{{ point.sessionRevenue | phpCurrency }}</td>
-                <td>{{ point.passRevenue | phpCurrency }}</td>
-                <td>{{ point.revenue | phpCurrency }}</td>
+                <th scope="row">{{ row.label }}</th>
+                <td>{{ row.sessionRevenue | phpCurrency }}</td>
+                <td>{{ row.passRevenue | phpCurrency }}</td>
+                <td>{{ row.revenue | phpCurrency }}</td>
               </tr>
             }
           </tbody>
         </table>
-
-        @if (legend(); as key) {
-          <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-muted">
-            @if (key.income) {
-              <li class="flex items-center gap-1.5">
-                <span class="size-[7px] rounded-full bg-primary" aria-hidden="true"></span>
-                Revenue
-              </li>
-            }
-            @if (key.empty) {
-              <li class="flex items-center gap-1.5">
-                <span class="size-[7px] rounded-full border border-border-strong bg-background" aria-hidden="true"></span>
-                No revenue
-              </li>
-            }
-            @if (key.negative) {
-              <li class="flex items-center gap-1.5">
-                <span class="size-[7px] rounded-full bg-destructive" aria-hidden="true"></span>
-                Below zero
-              </li>
-            }
-          </ul>
-        }
 
         @if (allZero()) {
           <p class="mt-2 text-[12.5px] text-muted">No parking income in this range.</p>

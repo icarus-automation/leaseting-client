@@ -134,3 +134,23 @@ export interface ParkingRevenueTrendsQuery extends ParkingOverviewScope {
   from?: string;
   to?: string;
 }
+
+/** Stays that arrived and left in one Manila clock hour. */
+export interface ParkingPeakHour {
+  /** 0 is midnight to 1 AM. */
+  hour: number;
+  arrivals: number;
+  exits: number;
+}
+
+/**
+ * Arrivals by entry hour and exits by exit hour over a date range. Voided stays are
+ * left out and a stay still parked only arrives. `hours` always has all 24.
+ */
+export interface ParkingPeakHours {
+  from: string;
+  to: string;
+  arrivals: number;
+  exits: number;
+  hours: ParkingPeakHour[];
+}

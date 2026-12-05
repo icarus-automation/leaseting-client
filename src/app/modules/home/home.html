@@ -240,26 +240,13 @@
           Parking overview
         </h2>
         <p class="mt-0.5 max-w-[70ch] text-[12.5px] text-muted">
-          Parking income by day, week, and month. Peak hours will show here when they ship. Live activity is on
-          Parking Overview.
+          Parking income and the busiest hours, by day, week, or month. Live activity is on Parking Overview.
         </p>
       </header>
 
       <div class="grid items-stretch gap-3 lg:grid-cols-2">
-        <app-revenue-trends />
-
-        <article class="flex h-full min-h-40 flex-col rounded-base border border-dashed border-border bg-background p-5">
-          <div class="flex items-center gap-2">
-            <svg pIcon="clock" class="text-muted" [size]="15" aria-hidden="true"></svg>
-            <h3 class="font-heading text-[14px] font-semibold text-heading">Peak hours</h3>
-          </div>
-          <div class="flex flex-1 items-center justify-center py-10 text-center">
-            <div>
-              <p class="text-[13px] font-medium text-body">No chart yet.</p>
-              <p class="mt-1 text-[12.5px] text-muted">Busiest arrival and exit hours.</p>
-            </div>
-          </div>
-        </article>
+        <app-revenue-trends [(granularity)]="parkingPeriod" />
+        <app-peak-hours [granularity]="parkingPeriod()" />
       </div>
     </section>
   }

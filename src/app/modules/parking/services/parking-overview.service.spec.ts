@@ -65,6 +65,20 @@ describe('ParkingOverviewService revenue trends', () => {
     expect(req.request.params.has('to')).toBe(false);
     req.flush({ ...body, granularity: 'daily' });
   });
+
+  it('reads peak hours with the same query revenue trends sends', async () => {
+    const peak = { from: '2026-11-06', to: '2026-12-05', arrivals: 0, exits: 0, hours: [] };
+    const pending = firstValueFrom(service.peakHours({ granularity: 'weekly', propertyId: 'prop-1' }));
+
+    const req = http.expectOne((request) => request.url === `${API_BASE_URL}/parking-overview/peak-hours`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('granularity')).toBe('weekly');
+    expect(req.request.params.get('propertyId')).toBe('prop-1');
+    expect(req.request.params.has('terminalId')).toBe(false);
+    req.flush(peak);
+
+    expect(await pending).toEqual(peak);
+  });
 });
 
 describe('ParkingOverviewService against an API from before shift verification', () => {

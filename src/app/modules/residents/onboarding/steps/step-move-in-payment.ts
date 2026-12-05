@@ -34,7 +34,7 @@ import {
   createPaymentMethodGroup,
   paymentMethodPayload,
 } from '../../../../shared/ui/payment-method-fields/payment-method-form';
-import { effectiveDestinationsForProperty } from '../../../../shared/utils/payment-destination.util';
+import { effectiveDestinationsForProperty, toDestinationChoice } from '../../../../shared/utils/payment-destination.util';
 import { PaymentDestinationsService } from '../../../settings/services/payment-destinations.service';
 import { ResidentsService } from '../../services/residents.service';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
@@ -69,7 +69,7 @@ export class StepMoveInPayment {
   readonly destinationsError = signal<string | null>(null);
   /** The enabled destinations the onboarding unit's property offers. */
   readonly propertyDestinations = computed(() =>
-    effectiveDestinationsForProperty(this.destinations(), this.detail().unit?.property.id ?? null),
+    effectiveDestinationsForProperty(this.destinations(), this.detail().unit?.property.id ?? null).map(toDestinationChoice),
   );
 
   readonly terms = computed(() => {

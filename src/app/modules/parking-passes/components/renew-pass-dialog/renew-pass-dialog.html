@@ -16,6 +16,7 @@
     <app-payment-method-fields
       [group]="form.controls.payment"
       [destinations]="propertyDestinations()"
+      [destinationsError]="destinationsError()"
       [errors]="errors"
       groupPath="payment"
       idPrefix="renew-payment"

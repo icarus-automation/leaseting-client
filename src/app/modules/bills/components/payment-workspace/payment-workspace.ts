@@ -39,7 +39,7 @@ import {
   emptyPaymentMethodValue,
   paymentMethodPayload,
 } from '../../../../shared/ui/payment-method-fields/payment-method-form';
-import { effectiveDestinationsForProperty } from '../../../../shared/utils/payment-destination.util';
+import { effectiveDestinationsForProperty, toDestinationChoice } from '../../../../shared/utils/payment-destination.util';
 import { PaymentDestinationsService } from '../../../settings/services/payment-destinations.service';
 import { BillsService } from '../../services/bills.service';
 import { collectionMemoError } from '../../utils/collection-memo.util';
@@ -139,7 +139,10 @@ export class PaymentWorkspace {
   /** The enabled destinations the bill's property offers, which an online payment picks from. */
   readonly propertyDestinations = computed(() => {
     const snapshot = this.snapshot();
-    return effectiveDestinationsForProperty(this.destinations(), snapshot ? billSourceOf(snapshot).unit.property.id : null);
+    return effectiveDestinationsForProperty(
+      this.destinations(),
+      snapshot ? billSourceOf(snapshot).unit.property.id : null,
+    ).map(toDestinationChoice);
   });
   /** Known once the seed or the bill detail has given the balance, so nothing flashes before. */
   private readonly balanceKnown = signal(false);

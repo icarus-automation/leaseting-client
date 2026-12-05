@@ -2,6 +2,8 @@ import {
   BILL_PAID_REFUND_MESSAGE,
   canBillByHand,
   formatPassDay,
+  passLookupFailure,
+  passLookupFailureText,
   passStatus,
   paymentRemainingCents,
   paymentsWithRemainder,
@@ -142,5 +144,29 @@ describe('refunding a bill-paid month', () => {
     } as unknown as Pick<ParkingPass, 'payments'>;
     expect(paymentsWithRemainder(pass).map((payment) => payment.id)).toEqual(['cash', 'through-bill']);
     expect(refundablePayments(pass).map((payment) => payment.id)).toEqual(['cash']);
+  });
+});
+
+describe('pass lookup failures', () => {
+  it('names the list and the one next step', () => {
+    expect(passLookupFailure({ status: 500 }, 'pass prices')).toEqual({ message: "Couldn't load pass prices.", retryable: true });
+    expect(passLookupFailure({ status: 0 }, 'leases')).toEqual({ message: "Can't reach the server to load leases.", retryable: true });
+  });
+
+  it('sends a refused role to an admin, with nothing to retry', () => {
+    expect(passLookupFailure({ status: 403 }, 'properties')).toEqual({
+      message: "Your role can't load properties. Ask an admin to check its permissions.",
+      retryable: false,
+    });
+  });
+
+  it('asks a field with no retry button to reopen the dialog', () => {
+    expect(passLookupFailureText(passLookupFailure({ status: 500 }, 'online destinations'))).toBe(
+      "Couldn't load online destinations. Reopen this dialog to try again.",
+    );
+    expect(passLookupFailureText(passLookupFailure({ status: 403 }, 'online destinations'))).toBe(
+      "Your role can't load online destinations. Ask an admin to check its permissions.",
+    );
+    expect(passLookupFailureText(null)).toBeNull();
   });
 });

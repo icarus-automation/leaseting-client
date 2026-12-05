@@ -3,14 +3,12 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
-import { forkJoin, of } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { LeaseListItem } from '../../../../core/models/lease.types';
-import type { ParkingPassPrice } from '../../../../core/models/parking-pass.types';
-import type { PaymentDestinationResponse } from '../../../../core/models/payment-destination.types';
-import type { PropertyListItem } from '../../../../core/models/property.types';
+import type { ParkingPassPrice, SellPassProperty } from '../../../../core/models/parking-pass.types';
+import type { PaymentDestinationChoice } from '../../../../core/models/payment-destination.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { formatPhp } from '../../../../shared/pipes/php-currency-pipe';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
@@ -24,13 +22,21 @@ import {
 import { effectiveDestinationsForProperty } from '../../../../shared/utils/payment-destination.util';
 import { tidyNameField } from '../../../../shared/utils/person-name.util';
 import { LeasesService } from '../../../leases/services/leases.service';
-import { PropertiesService } from '../../../properties/services/properties.service';
-import { PaymentDestinationsService } from '../../../settings/services/payment-destinations.service';
 import { ParkingPassesService } from '../../services/parking-passes.service';
+import { type PassLookupFailure, passLookupFailure, passLookupFailureText } from '../../utils/parking-pass.util';
+import { PassLookupError } from '../pass-lookup-error/pass-lookup-error';
 
+const LEASE_PAGE_SIZE = 50;
+
+/**
+ * Sells a pass. Its lists load on their own: properties and destinations when it
+ * opens, prices and leases for the picked property. One that fails says so under
+ * its field and the rest keep working. Selling needs only Sell parking passes;
+ * linking a lease also needs View leases.
+ */
 @Component({
   selector: 'app-sell-pass-dialog',
-  imports: [ReactiveFormsModule, RouterLink, Select, ErrorBanner, FormDialog, PaymentMethodFields],
+  imports: [ReactiveFormsModule, RouterLink, Select, ErrorBanner, FormDialog, PassLookupError, PaymentMethodFields],
   templateUrl: './sell-pass-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -38,8 +44,6 @@ export class SellPassDialog {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly passes = inject(ParkingPassesService);
-  private readonly propertiesApi = inject(PropertiesService);
-  private readonly destinationsApi = inject(PaymentDestinationsService);
   private readonly leasesApi = inject(LeasesService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -47,13 +51,21 @@ export class SellPassDialog {
   readonly saved = output<void>();
 
   readonly canLinkLease = computed(() => this.auth.can('leases:view'));
-  readonly properties = signal<PropertyListItem[]>([]);
-  readonly destinations = signal<PaymentDestinationResponse[]>([]);
+  readonly properties = signal<SellPassProperty[]>([]);
+  readonly destinations = signal<PaymentDestinationChoice[]>([]);
   readonly prices = signal<ParkingPassPrice[]>([]);
   readonly leases = signal<LeaseListItem[]>([]);
-  readonly loadingCatalog = signal(false);
-  readonly loadingProperty = signal(false);
+  readonly propertiesLoaded = signal(false);
+  private readonly destinationsLoaded = signal(false);
+  readonly loadingProperties = signal(false);
+  readonly loadingPrices = signal(false);
+  readonly loadingLeases = signal(false);
+  readonly propertiesFailure = signal<PassLookupFailure | null>(null);
+  readonly destinationsFailure = signal<PassLookupFailure | null>(null);
+  readonly pricesFailure = signal<PassLookupFailure | null>(null);
+  readonly leasesFailure = signal<PassLookupFailure | null>(null);
   readonly saving = signal(false);
+  /** A refused sale. A list that failed to load shows under its own field instead. */
   readonly error = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
@@ -91,13 +103,18 @@ export class SellPassDialog {
     })),
   );
   readonly propertyDestinations = computed(() => effectiveDestinationsForProperty(this.destinations(), this.propertyId()));
+  readonly destinationsError = computed(() => passLookupFailureText(this.destinationsFailure()));
+  readonly needsPrices = computed(
+    () => !!this.propertyId() && !this.loadingPrices() && !this.pricesFailure() && this.typeOptions().length === 0,
+  );
 
   constructor() {
     this.form.controls.propertyId.valueChanges.pipe(takeUntilDestroyed()).subscribe((propertyId) => {
       this.form.controls.vehicleTypeId.setValue('');
       this.form.controls.leaseId.setValue('');
       this.form.controls.payment.reset(emptyPaymentMethodValue());
-      this.loadProperty(propertyId);
+      this.loadPrices(propertyId);
+      this.loadLeases(propertyId);
     });
     this.form.controls.leaseId.valueChanges.pipe(takeUntilDestroyed()).subscribe((leaseId) => {
       const lease = this.leases().find((item) => item.id === leaseId);
@@ -149,6 +166,33 @@ export class SellPassDialog {
       });
   }
 
+  loadProperties(): void {
+    this.loadingProperties.set(true);
+    this.propertiesFailure.set(null);
+    this.passes
+      .sellProperties()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (properties) => {
+          this.properties.set(properties);
+          this.propertiesLoaded.set(true);
+          this.loadingProperties.set(false);
+        },
+        error: (error: unknown) => {
+          this.loadingProperties.set(false);
+          this.propertiesFailure.set(passLookupFailure(error, 'properties'));
+        },
+      });
+  }
+
+  reloadPrices(): void {
+    this.loadPrices(this.form.controls.propertyId.value);
+  }
+
+  reloadLeases(): void {
+    this.loadLeases(this.form.controls.propertyId.value);
+  }
+
   private prepare(): void {
     this.form.reset({
       propertyId: '',
@@ -159,55 +203,67 @@ export class SellPassDialog {
       leaseId: '',
       payment: emptyPaymentMethodValue(),
     });
-    this.prices.set([]);
-    this.leases.set([]);
     this.error.set(null);
     this.errors.reset();
-    if (this.properties().length > 0) return;
-    this.loadingCatalog.set(true);
-    forkJoin({
-      properties: this.propertiesApi.listAll(),
-      destinations: this.destinationsApi.list(),
-    })
+    if (!this.propertiesLoaded() && !this.loadingProperties()) this.loadProperties();
+    if (!this.destinationsLoaded()) this.loadDestinations();
+  }
+
+  private loadDestinations(): void {
+    this.destinationsFailure.set(null);
+    this.passes
+      .sellDestinations()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ properties, destinations }) => {
-          this.properties.set(properties);
+        next: (destinations) => {
           this.destinations.set(destinations);
-          this.loadingCatalog.set(false);
+          this.destinationsLoaded.set(true);
+        },
+        error: (error: unknown) => this.destinationsFailure.set(passLookupFailure(error, 'online destinations')),
+      });
+  }
+
+  private loadPrices(propertyId: string): void {
+    this.prices.set([]);
+    this.pricesFailure.set(null);
+    this.loadingPrices.set(!!propertyId);
+    if (!propertyId) return;
+    this.passes
+      .prices(propertyId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ prices }) => {
+          if (this.form.controls.propertyId.value !== propertyId) return;
+          this.prices.set(prices);
+          this.loadingPrices.set(false);
         },
         error: (error: unknown) => {
-          this.loadingCatalog.set(false);
-          this.error.set(apiErrorMessage(error, 'Could not load properties.'));
+          if (this.form.controls.propertyId.value !== propertyId) return;
+          this.loadingPrices.set(false);
+          this.pricesFailure.set(passLookupFailure(error, 'pass prices'));
         },
       });
   }
 
-  private loadProperty(propertyId: string): void {
-    if (!propertyId) {
-      this.prices.set([]);
-      this.leases.set([]);
-      return;
-    }
-    this.loadingProperty.set(true);
-    forkJoin({
-      prices: this.passes.prices(propertyId),
-      leases: this.canLinkLease()
-        ? this.leasesApi.list({ propertyId, active: true, limit: 50 })
-        : of(null),
-    })
+  private loadLeases(propertyId: string): void {
+    this.leases.set([]);
+    this.leasesFailure.set(null);
+    const load = !!propertyId && this.canLinkLease();
+    this.loadingLeases.set(load);
+    if (!load) return;
+    this.leasesApi
+      .list({ propertyId, active: true, limit: LEASE_PAGE_SIZE })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ prices, leases }) => {
+        next: ({ data }) => {
           if (this.form.controls.propertyId.value !== propertyId) return;
-          this.prices.set(prices.prices);
-          this.leases.set(leases?.data ?? []);
-          this.loadingProperty.set(false);
+          this.leases.set(data);
+          this.loadingLeases.set(false);
         },
         error: (error: unknown) => {
           if (this.form.controls.propertyId.value !== propertyId) return;
-          this.loadingProperty.set(false);
-          this.error.set(apiErrorMessage(error, 'Could not load pass prices for this property.'));
+          this.loadingLeases.set(false);
+          this.leasesFailure.set(passLookupFailure(error, 'leases'));
         },
       });
   }

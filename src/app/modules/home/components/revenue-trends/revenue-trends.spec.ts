@@ -1,12 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Chart } from '@tanstack/charts/angular';
 import { of, throwError } from 'rxjs';
 
 import type { ParkingRevenueTrends } from '../../../../core/models/parking-overview.types';
 import { formatPhp } from '../../../../shared/pipes/php-currency-pipe';
 import { ParkingOverviewService } from '../../../parking/services/parking-overview.service';
 import { RevenueTrends } from './revenue-trends';
+import { ChartStub } from '../chart.stub';
 
 function sample(overrides: Partial<ParkingRevenueTrends> = {}): ParkingRevenueTrends {
   return {
@@ -46,11 +48,20 @@ function sample(overrides: Partial<ParkingRevenueTrends> = {}): ParkingRevenueTr
 
 @Component({
   imports: [RevenueTrends],
-  template: `<app-revenue-trends [propertyId]="propertyId()" [terminalId]="terminalId()" />`,
+  template: `<app-revenue-trends
+    [propertyId]="propertyId()"
+    [terminalId]="terminalId()"
+    [(granularity)]="period"
+  />`,
 })
 class ScopeHost {
   readonly propertyId = signal<string | null>(null);
   readonly terminalId = signal<string | null>(null);
+  readonly period = signal<'daily' | 'weekly' | 'monthly'>('daily');
+}
+
+function withChartStub(): void {
+  TestBed.overrideComponent(RevenueTrends, { remove: { imports: [Chart] }, add: { imports: [ChartStub] } });
 }
 
 describe('Revenue trends', () => {
@@ -68,10 +79,12 @@ describe('Revenue trends', () => {
   });
 
   async function render(): Promise<void> {
-    await TestBed.configureTestingModule({
+    TestBed.configureTestingModule({
       imports: [RevenueTrends],
       providers: [{ provide: ParkingOverviewService, useValue: overview }],
-    }).compileComponents();
+    });
+    withChartStub();
+    await TestBed.compileComponents();
     fixture = TestBed.createComponent(RevenueTrends);
     await settle();
   }
@@ -84,6 +97,11 @@ describe('Revenue trends', () => {
 
   function text(): string {
     return (fixture!.nativeElement as HTMLElement).textContent ?? '';
+  }
+
+  function chart(): ChartStub | null {
+    const element = fixture!.debugElement.query((node) => node.componentInstance instanceof ChartStub);
+    return (element?.componentInstance as ChartStub | undefined) ?? null;
   }
 
   function period(label: string): HTMLElement {
@@ -102,12 +120,11 @@ describe('Revenue trends', () => {
     expect(text()).toContain(formatPhp('1500.50'));
     expect(text()).toContain(formatPhp('0.00'));
     expect(text()).toContain(formatPhp('-120.00'));
-    expect(text()).toContain('No revenue');
-    expect(text()).toContain('Below zero');
-    expect(text()).not.toContain('Soon');
-    expect(text()).not.toContain('No chart yet');
     expect((fixture!.nativeElement as HTMLElement).querySelectorAll('tbody tr')).toHaveLength(3);
-    expect((fixture!.nativeElement as HTMLElement).querySelector('svg')).not.toBeNull();
+    expect(chart()?.options().ariaLabel).toBe(
+      `Parking revenue by day, 1 Dec 2026 to 3 Dec 2026. Total ${formatPhp('1500.50')}.`,
+    );
+    expect(chart()?.options().definition).toMatchObject({ focus: 'nearest-x' });
   });
 
   it('loads the selected period', async () => {
@@ -121,10 +138,12 @@ describe('Revenue trends', () => {
   });
 
   it('passes a property and terminal when those filters apply', async () => {
-    await TestBed.configureTestingModule({
+    TestBed.configureTestingModule({
       imports: [ScopeHost],
       providers: [{ provide: ParkingOverviewService, useValue: overview }],
-    }).compileComponents();
+    });
+    withChartStub();
+    await TestBed.compileComponents();
     const hostFixture = TestBed.createComponent(ScopeHost);
     hostFixture.componentInstance.propertyId.set('prop-1');
     hostFixture.componentInstance.terminalId.set('term-1');
@@ -177,7 +196,7 @@ describe('Revenue trends', () => {
     await render();
 
     expect(text()).toContain('No parking income in this range.');
-    expect((fixture!.nativeElement as HTMLElement).querySelector('svg')).not.toBeNull();
+    expect(chart()).not.toBeNull();
     expect((fixture!.nativeElement as HTMLElement).querySelectorAll('tbody tr')).toHaveLength(2);
   });
 
@@ -201,17 +220,25 @@ describe('Revenue trends', () => {
     expect(text()).not.toContain('Revenue trends are down.');
   });
 
-  it('announces the next period from the keyboard', async () => {
-    await render();
-    const chart = (fixture!.nativeElement as HTMLElement).querySelector<HTMLElement>('#revenue-trends-chart');
-    expect(chart).not.toBeNull();
+  it('tells its host the period it switched to', async () => {
+    TestBed.configureTestingModule({
+      imports: [ScopeHost],
+      providers: [{ provide: ParkingOverviewService, useValue: overview }],
+    });
+    withChartStub();
+    await TestBed.compileComponents();
+    const hostFixture = TestBed.createComponent(ScopeHost);
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
 
-    chart!.focus();
-    chart!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    await settle();
+    const monthly = [...(hostFixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('[role="button"]')].find(
+      (element) => element.textContent?.trim() === 'Monthly',
+    );
+    monthly?.click();
+    await hostFixture.whenStable();
 
-    const live = (fixture!.nativeElement as HTMLElement).querySelector('[aria-live="polite"]');
-    expect(live?.textContent).toContain('Wed 2 Dec');
-    expect(live?.textContent).toContain(formatPhp('1620.50'));
+    expect(hostFixture.componentInstance.period()).toBe('monthly');
+    expect(overview.revenueTrends).toHaveBeenLastCalledWith({ granularity: 'monthly' });
+    hostFixture.destroy();
   });
 });

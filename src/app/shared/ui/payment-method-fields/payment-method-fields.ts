@@ -4,7 +4,7 @@ import { DatePicker } from 'primeng/datepicker';
 import { Select } from 'primeng/select';
 
 import { PAYMENT_METHOD_OPTIONS } from '../../../core/models/enums';
-import type { PaymentDestinationResponse } from '../../../core/models/payment-destination.types';
+import type { PaymentDestinationChoice } from '../../../core/models/payment-destination.types';
 import type { FormErrors } from '../../forms/form-errors';
 import { destinationPickerDetail } from '../../utils/payment-destination.util';
 import { DESTINATION_REQUIRED_MESSAGE, type PaymentMethodGroup } from './payment-method-form';
@@ -26,7 +26,7 @@ const NO_DESTINATIONS_HINT =
 export class PaymentMethodFields {
   readonly group = input.required<PaymentMethodGroup>();
   /** The enabled destinations the property offers. */
-  readonly destinations = input.required<PaymentDestinationResponse[]>();
+  readonly destinations = input.required<PaymentDestinationChoice[]>();
   readonly idPrefix = input.required<string>();
   /** The host form's errors, and where this group sits in that form. */
   readonly errors = input.required<FormErrors>();
@@ -59,7 +59,7 @@ export class PaymentMethodFields {
     });
   }
 
-  detail(destination: PaymentDestinationResponse): string {
+  detail(destination: PaymentDestinationChoice): string {
     return destinationPickerDetail(destination);
   }
 

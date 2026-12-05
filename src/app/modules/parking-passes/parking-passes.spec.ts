@@ -3,11 +3,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { MenuItem } from 'primeng/api';
 import { MessageService } from 'primeng/api';
-import { of } from 'rxjs';
+import { type Observable, of } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import type { Permission } from '../../core/auth/permissions';
-import type { ParkingPass } from '../../core/models/parking-pass.types';
+import type { ParkingPass, SellPassProperty } from '../../core/models/parking-pass.types';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { PropertiesService } from '../properties/services/properties.service';
 import { ChangePlateDialog } from './components/change-plate-dialog/change-plate-dialog';
@@ -55,7 +55,9 @@ function pass(overrides: Partial<ParkingPass> = {}): ParkingPass {
 }
 
 describe('ParkingPasses cards', () => {
-  const passes = { list: vi.fn(), unlinkCard: vi.fn() };
+  const noProperties = (): Observable<SellPassProperty[]> => of([]);
+  const passes = { list: vi.fn(), unlinkCard: vi.fn(), sellProperties: vi.fn(noProperties) };
+  const propertiesApi = { listAll: vi.fn(noProperties) };
   const confirm = { danger: vi.fn() };
   let held: Permission[];
   let fixture: ComponentFixture<ParkingPasses>;
@@ -89,7 +91,7 @@ describe('ParkingPasses cards', () => {
         provideRouter([]),
         MessageService,
         { provide: ParkingPassesService, useValue: passes },
-        { provide: PropertiesService, useValue: { listAll: () => of([]) } },
+        { provide: PropertiesService, useValue: propertiesApi },
         { provide: AuthService, useValue: { can: (code: Permission) => held.includes(code) } },
         { provide: ConfirmService, useValue: confirm },
       ],
@@ -150,5 +152,38 @@ describe('ParkingPasses cards', () => {
     confirm.danger.mock.calls[0][0].onAccept();
     expect(passes.unlinkCard).toHaveBeenCalledWith('pass-1');
     expect(passes.list).toHaveBeenCalled();
+  });
+
+  describe('property filter', () => {
+    function filterLabels(): string[] {
+      return fixture.componentInstance.propertyOptions().map((option) => option.label);
+    }
+
+    it('lists every property for someone who can view them', async () => {
+      held = ['parking:view', 'properties:view', 'parking_passes:sell'];
+      propertiesApi.listAll.mockReturnValueOnce(of([{ id: 'p-1', name: 'Brickstone' }]));
+      await render([]);
+
+      expect(filterLabels()).toEqual(['All properties', 'Brickstone']);
+      expect(passes.sellProperties).not.toHaveBeenCalled();
+    });
+
+    it('lists the properties a seller can sell at, without asking for the properties list', async () => {
+      held = ['parking:view', 'parking_passes:sell'];
+      passes.sellProperties.mockReturnValueOnce(of([{ id: 'p-2', name: 'Lakeview' }]));
+      await render([]);
+
+      expect(filterLabels()).toEqual(['All properties', 'Lakeview']);
+      expect(propertiesApi.listAll).not.toHaveBeenCalled();
+    });
+
+    it('keeps All properties only for a viewer with neither', async () => {
+      held = ['parking:view'];
+      await render([]);
+
+      expect(filterLabels()).toEqual(['All properties']);
+      expect(propertiesApi.listAll).not.toHaveBeenCalled();
+      expect(passes.sellProperties).not.toHaveBeenCalled();
+    });
   });
 });

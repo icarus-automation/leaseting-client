@@ -19,11 +19,16 @@
         [options]="propertyOptions()"
         optionLabel="label"
         optionValue="value"
-        [loading]="loadingCatalog()"
+        [loading]="loadingProperties()"
         placeholder="Pick a property"
         appendTo="body"
         styleClass="w-full"
       />
+      @if (propertiesFailure(); as failure) {
+        <app-pass-lookup-error [failure]="failure" (retry)="loadProperties()" />
+      } @else if (propertiesLoaded() && properties().length === 0) {
+        <p class="text-[12.5px] text-muted">You have no properties to sell passes at. Ask an admin for access to one.</p>
+      }
       @if (errors.fieldError('propertyId'); as message) {
         <p class="text-[12.5px] text-destructive">{{ message }}</p>
       }
@@ -37,13 +42,15 @@
         [options]="typeOptions()"
         optionLabel="label"
         optionValue="value"
-        [loading]="loadingProperty()"
+        [loading]="loadingPrices()"
         placeholder="Pick a priced type"
         emptyMessage="This property has no pass prices yet."
         appendTo="body"
         styleClass="w-full"
       />
-      @if (form.controls.propertyId.value && !loadingProperty() && typeOptions().length === 0) {
+      @if (pricesFailure(); as failure) {
+        <app-pass-lookup-error [failure]="failure" (retry)="reloadPrices()" />
+      } @else if (needsPrices()) {
         <p class="text-[12.5px] text-muted">
           Set a monthly price first.
           <a routerLink="/settings/parking-pass-prices" class="font-medium text-primary hover:underline" (click)="visible.set(false)">
@@ -83,12 +90,15 @@
           [filter]="true"
           filterBy="label"
           [showClear]="true"
-          [loading]="loadingProperty()"
+          [loading]="loadingLeases()"
           placeholder="Optional. Leave blank for an outsider."
           emptyMessage="No active leases at this property."
           appendTo="body"
           styleClass="w-full"
         />
+        @if (leasesFailure(); as failure) {
+          <app-pass-lookup-error [failure]="failure" (retry)="reloadLeases()" />
+        }
       </div>
     }
 
@@ -121,6 +131,7 @@
     <app-payment-method-fields
       [group]="form.controls.payment"
       [destinations]="propertyDestinations()"
+      [destinationsError]="destinationsError()"
       [errors]="errors"
       groupPath="payment"
       idPrefix="pass-payment"

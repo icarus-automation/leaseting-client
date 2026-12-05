@@ -10,6 +10,7 @@ import type {
   ParkingOverviewShiftQuery,
   ParkingOverviewScope,
   ParkingOverviewSummary,
+  ParkingPeakHours,
   ParkingRevenueTrends,
   ParkingRevenueTrendsQuery,
   VerifyParkingShiftRequest,
@@ -30,6 +31,13 @@ export class ParkingOverviewService {
   /** Session fees and pass payments, bucketed by day, week, or month. */
   revenueTrends(query: ParkingRevenueTrendsQuery = {}): Observable<ParkingRevenueTrends> {
     return this.http.get<ParkingRevenueTrends>(`${this.base}/revenue-trends`, {
+      params: toHttpParams({ ...query }),
+    });
+  }
+
+  /** Arrivals and exits by hour of day, over the same window revenue trends uses for the same query. */
+  peakHours(query: ParkingRevenueTrendsQuery = {}): Observable<ParkingPeakHours> {
+    return this.http.get<ParkingPeakHours>(`${this.base}/peak-hours`, {
       params: toHttpParams({ ...query }),
     });
   }

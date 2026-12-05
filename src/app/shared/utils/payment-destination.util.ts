@@ -1,5 +1,5 @@
 import { PAYMENT_DESTINATION_TYPE_LABELS, type PaymentDestinationType } from '../../core/models/enums';
-import type { PaymentDestinationResponse } from '../../core/models/payment-destination.types';
+import type { PaymentDestinationChoice, PaymentDestinationResponse } from '../../core/models/payment-destination.types';
 
 const MASK = '••••';
 const VISIBLE_TAIL = 4;
@@ -8,12 +8,13 @@ const WALLET_HEAD = 6;
 /**
  * The enabled destinations a property offers: its own when it has any, otherwise the
  * organization fallback. The API applies the same rule when it checks a payment.
+ * Picker choices carry no `isEnabled`: the API only sends enabled ones.
  */
-export function effectiveDestinationsForProperty(
-  destinations: PaymentDestinationResponse[],
+export function effectiveDestinationsForProperty<T extends { propertyId: string | null; isEnabled?: boolean }>(
+  destinations: readonly T[],
   propertyId: string | null | undefined,
-): PaymentDestinationResponse[] {
-  const enabled = destinations.filter((destination) => destination.isEnabled);
+): T[] {
+  const enabled = destinations.filter((destination) => destination.isEnabled !== false);
   if (propertyId) {
     const propertyRows = enabled.filter((destination) => destination.propertyId === propertyId);
     if (propertyRows.length > 0) return propertyRows;
@@ -57,9 +58,21 @@ export function destinationAccountLine(destination: PaymentDestinationResponse):
   return [destinationHolder(destination), destinationMaskedNumber(destination)].filter(Boolean).join(' · ');
 }
 
+/** A full destination as a picker shows it, with the number masked here. */
+export function toDestinationChoice(destination: PaymentDestinationResponse): PaymentDestinationChoice {
+  return {
+    id: destination.id,
+    displayName: destination.displayName,
+    type: destination.type,
+    providerName: destination.providerName,
+    maskedNumber: destinationMaskedNumber(destination),
+    propertyId: destination.propertyId,
+  };
+}
+
 /** "E-wallet · Maya · •••• 7907": what a destination picker shows under the name. */
-export function destinationPickerDetail(destination: PaymentDestinationResponse): string {
-  return [destinationKindLabel(destination), destinationMaskedNumber(destination)].filter(Boolean).join(' · ');
+export function destinationPickerDetail(destination: PaymentDestinationChoice): string {
+  return [destinationKindLabel(destination), destination.maskedNumber].filter(Boolean).join(' · ');
 }
 
 /** The shape an API from before destination types returns, which the client may still meet. */

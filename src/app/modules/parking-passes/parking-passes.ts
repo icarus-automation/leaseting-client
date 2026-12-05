@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { debounceTime } from 'rxjs';
+import { type Observable, debounceTime, of } from 'rxjs';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService, type MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
@@ -10,8 +10,7 @@ import { Select } from 'primeng/select';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/models/api.types';
-import type { ParkingPass } from '../../core/models/parking-pass.types';
-import type { PropertyListItem } from '../../core/models/property.types';
+import type { ParkingPass, SellPassProperty } from '../../core/models/parking-pass.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorBanner } from '../../shared/ui/error-banner/error-banner';
@@ -76,7 +75,7 @@ export class ParkingPasses {
   readonly busyPassId = signal<string | null>(null);
 
   readonly items = signal<ParkingPass[] | null>(null);
-  readonly properties = signal<PropertyListItem[]>([]);
+  readonly properties = signal<SellPassProperty[]>([]);
   readonly error = signal<string | null>(null);
   readonly loading = computed(() => this.items() === null && this.error() === null);
 
@@ -97,8 +96,7 @@ export class ParkingPasses {
   readonly overflowItems = signal<MenuItem[]>([]);
 
   constructor() {
-    this.propertiesApi
-      .listAll()
+    this.filterProperties()
       .pipe(takeUntilDestroyed())
       .subscribe({
         next: (rows) => this.properties.set(rows),
@@ -107,6 +105,17 @@ export class ParkingPasses {
     this.propertyControl.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.load());
     this.plateControl.valueChanges.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.load());
     this.load();
+  }
+
+  /**
+   * The property filter's choices. A seller without View properties gets the
+   * properties they can sell at; anyone else without it keeps All properties
+   * only, instead of a forbidden request on every visit.
+   */
+  private filterProperties(): Observable<SellPassProperty[]> {
+    if (this.auth.can('properties:view')) return this.propertiesApi.listAll();
+    if (this.canSell()) return this.passes.sellProperties();
+    return of([]);
   }
 
   load(): void {

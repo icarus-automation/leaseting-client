@@ -25,6 +25,22 @@
   --vacant:           oklch(0.55 0.13 230);
   --muted-vacant:     oklch(0.94 0.03 230);
 
+  /* Chart series, assigned in this order and never by rank. Slot 1 is the brand
+     primary. Slot 2 is teal because no other non-status token is far enough from
+     primary for color-blind readers; the pair is checked for color-vision
+     separation and for 3:1 against --background. Status colors stay for status. */
+  --chart-1:          var(--primary);
+  --chart-2:          oklch(0.60 0.11 185);
+
+  /* TanStack Charts' built-in tooltip, in the app's surface, type, and radius. */
+  --ts-chart-tooltip-background:    var(--background);
+  --ts-chart-tooltip-color:         var(--text-body);
+  --ts-chart-tooltip-border:        1px solid var(--border);
+  --ts-chart-tooltip-border-radius: var(--radius);
+  --ts-chart-tooltip-shadow:        var(--shadow-lifted);
+  --ts-chart-tooltip-font:          500 0.75rem/1.35 var(--font-body);
+  --ts-chart-tooltip-padding:       0.4rem 0.6rem;
+
   /* The blue field of the sign-in panel art (src/assets/auth), shown while it loads. */
   --auth-panel:       oklch(0.446 0.119 248);
 
@@ -90,6 +106,8 @@
   --color-muted-warning:      var(--muted-warning);
   --color-vacant:             var(--vacant);
   --color-muted-vacant:       var(--muted-vacant);
+  --color-chart-1:            var(--chart-1);
+  --color-chart-2:            var(--chart-2);
   --color-surface-hover:      var(--surface-hover);
   --color-border-strong:      var(--border-strong);
   --color-ring:               var(--ring);

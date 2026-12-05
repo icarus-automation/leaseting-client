@@ -87,3 +87,31 @@ export function passStatus(pass: Pick<ParkingPass, 'valid' | 'endedAt'>): { tone
   return { tone: 'warning', label: 'Lapsed' };
 }
 
+
+/** A sell or renew lookup that failed: what to say, and whether trying again can help. */
+export interface PassLookupFailure {
+  message: string;
+  retryable: boolean;
+}
+
+const FORBIDDEN_STATUS = 403;
+const UNREACHABLE_STATUS = 0;
+
+/**
+ * Short copy for one list a pass dialog could not load, naming that list and the
+ * one next step. The other lists keep loading on their own.
+ */
+export function passLookupFailure(error: unknown, what: string): PassLookupFailure {
+  const status = (error as { status?: unknown } | null)?.status;
+  if (status === FORBIDDEN_STATUS) {
+    return { message: `Your role can't load ${what}. Ask an admin to check its permissions.`, retryable: false };
+  }
+  if (status === UNREACHABLE_STATUS) return { message: `Can't reach the server to load ${what}.`, retryable: true };
+  return { message: `Couldn't load ${what}.`, retryable: true };
+}
+
+/** The same failure as one line for a field that has no retry button of its own. */
+export function passLookupFailureText(failure: PassLookupFailure | null): string | null {
+  if (!failure) return null;
+  return failure.retryable ? `${failure.message} Reopen this dialog to try again.` : failure.message;
+}

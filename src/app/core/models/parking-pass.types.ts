@@ -93,6 +93,12 @@ export interface ParkingPass {
   openBills: ParkingPassBill[];
 }
 
+/** A property the caller can sell passes at, as `GET /parking-passes/sell-properties` lists it. */
+export interface SellPassProperty {
+  id: string;
+  name: string;
+}
+
 export interface SellParkingPassPayload extends PaymentMethodPayload {
   propertyId: string;
   vehicleTypeId: string;

@@ -7,6 +7,7 @@ import {
   effectiveDestinationsForProperty,
   maskAccountNumber,
   maskWalletAddress,
+  toDestinationChoice,
   withDestinationDefaults,
 } from './payment-destination.util';
 
@@ -35,8 +36,8 @@ describe('payment destination display', () => {
   });
 
   it('gives a picker its type, provider, and masked number', () => {
-    expect(destinationPickerDetail(destinationFixture())).toBe('E-wallet · Maya · •••• 7907');
-    expect(destinationPickerDetail(usdt)).toBe('Crypto · USDT · TQ5n8L…ZoKt');
+    expect(destinationPickerDetail(toDestinationChoice(destinationFixture()))).toBe('E-wallet · Maya · •••• 7907');
+    expect(destinationPickerDetail(toDestinationChoice(usdt))).toBe('Crypto · USDT · TQ5n8L…ZoKt');
   });
 });
 
@@ -53,6 +54,29 @@ describe('effectiveDestinationsForProperty', () => {
 
   it('offers nothing when every destination is disabled', () => {
     expect(effectiveDestinationsForProperty([destinationFixture({ isEnabled: false })], 'prop-1')).toEqual([]);
+  });
+
+  it('applies the same rule to picker choices, which are all enabled', () => {
+    const choices = [
+      toDestinationChoice(destinationFixture({ id: 'org', propertyId: null })),
+      toDestinationChoice(destinationFixture({ id: 'prop', propertyId: 'prop-1' })),
+    ];
+    expect(effectiveDestinationsForProperty(choices, 'prop-1').map((row) => row.id)).toEqual(['prop']);
+    expect(effectiveDestinationsForProperty(choices, null).map((row) => row.id)).toEqual(['org']);
+  });
+});
+
+describe('toDestinationChoice', () => {
+  it('keeps what a picker shows and masks the number', () => {
+    expect(toDestinationChoice(destinationFixture({ id: 'dest-1', propertyId: 'prop-1' }))).toEqual({
+      id: 'dest-1',
+      displayName: destinationFixture().displayName,
+      type: 'E_WALLET',
+      providerName: 'Maya',
+      maskedNumber: '•••• 7907',
+      propertyId: 'prop-1',
+    });
+    expect(toDestinationChoice(usdt).maskedNumber).toBe('TQ5n8L…ZoKt');
   });
 });
 

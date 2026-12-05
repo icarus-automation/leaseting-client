@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, catchError, map, throwError } from 'rxjs';
 
 import { API_BASE_URL } from '../../../core/config/api';
 import type {
@@ -10,14 +10,61 @@ import type {
   RenewParkingPassPayload,
   ReplaceParkingPassPrices,
   SellParkingPassPayload,
+  SellPassProperty,
 } from '../../../core/models/parking-pass.types';
+import type { PaymentDestinationChoice } from '../../../core/models/payment-destination.types';
 import { toHttpParams } from '../../../shared/utils/http-params.util';
+import { toDestinationChoice } from '../../../shared/utils/payment-destination.util';
+import { PropertiesService } from '../../properties/services/properties.service';
+import { PaymentDestinationsService } from '../../settings/services/payment-destinations.service';
 import { withBillingDefaults } from '../utils/parking-pass.util';
+
+/**
+ * How an API from before the sell lookups answers them: the path reads as a pass id
+ * (400) or does not exist (404). The client deploys before the API.
+ */
+function isMissingLookup(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && (error.status === 400 || error.status === 404);
+}
 
 @Injectable({ providedIn: 'root' })
 export class ParkingPassesService {
   private readonly http = inject(HttpClient);
+  private readonly propertiesApi = inject(PropertiesService);
+  private readonly destinationsApi = inject(PaymentDestinationsService);
   private readonly base = `${API_BASE_URL}/parking-passes`;
+
+  /**
+   * The properties the caller can sell passes at. Needs only Sell parking passes; an
+   * older API falls back to the property list, which needs View properties.
+   */
+  sellProperties(): Observable<SellPassProperty[]> {
+    return this.http.get<SellPassProperty[]>(`${this.base}/sell-properties`).pipe(
+      catchError((error: unknown) =>
+        isMissingLookup(error)
+          ? this.propertiesApi
+              .listAll()
+              .pipe(map((properties) => properties.map(({ id, name }) => ({ id, name }))))
+          : throwError(() => error),
+      ),
+    );
+  }
+
+  /**
+   * The enabled destinations a sale or renewal can be paid to, numbers masked. Needs
+   * only Sell parking passes; an older API falls back to the full list.
+   */
+  sellDestinations(): Observable<PaymentDestinationChoice[]> {
+    return this.http.get<PaymentDestinationChoice[]>(`${this.base}/sell-destinations`).pipe(
+      catchError((error: unknown) =>
+        isMissingLookup(error)
+          ? this.destinationsApi
+              .list()
+              .pipe(map((rows) => rows.filter((row) => row.isEnabled).map(toDestinationChoice)))
+          : throwError(() => error),
+      ),
+    );
+  }
 
   list(filters: { propertyId?: string; plate?: string } = {}): Observable<ParkingPass[]> {
     return this.http

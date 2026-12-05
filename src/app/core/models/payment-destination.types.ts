@@ -43,3 +43,14 @@ export interface PaymentDestinationSummary {
   type: PaymentDestinationType;
   providerName: string;
 }
+
+/**
+ * What a destination picker needs: the name, the kind, and the account number or
+ * wallet already masked. `GET /parking-passes/sell-destinations` answers in this
+ * shape, so a role that only sells passes never receives a full account number.
+ */
+export interface PaymentDestinationChoice extends PaymentDestinationSummary {
+  maskedNumber: string;
+  /** Null for an organization-wide destination. */
+  propertyId: string | null;
+}

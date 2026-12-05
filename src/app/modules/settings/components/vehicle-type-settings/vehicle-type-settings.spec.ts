@@ -80,7 +80,8 @@ describe('VehicleTypeSettings', () => {
   });
 
   it('offers no Delete when the API does not say a type is deletable', async () => {
-    const { deletable: _omitted, ...fromOlderApi } = VAN;
+    const fromOlderApi: VehicleTypeResponse = { ...VAN };
+    delete fromOlderApi.deletable;
     const element = await render([fromOlderApi]);
 
     expect(button(element, 'Delete Van')).toBeNull();

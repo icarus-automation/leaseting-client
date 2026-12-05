@@ -5,6 +5,7 @@
   overflow: visible;
   /* Preserve the mascot's inset from the former border. */
   padding: 1px;
+  background: url('/kit/backdrop.png') center / cover no-repeat;
 }
 
 @media (min-width: 640px) {

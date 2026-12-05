@@ -21,6 +21,7 @@ import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { TableFilters } from '../../shared/ui/table-filters/table-filters';
 import { type FilterField, dateRangeFields } from '../../shared/ui/table-filters/table-filters.types';
+import { watchOpenParam } from '../../shared/utils/open-param.util';
 import { TableFilterState } from '../../shared/utils/table-filter-state';
 import { PropertiesService } from '../properties/services/properties.service';
 import { RequestDetailDialog } from './components/request-detail-dialog/request-detail-dialog';
@@ -121,6 +122,19 @@ export class WorkOrders {
   constructor() {
     this.loadProperties();
     this.load(1);
+    // The morning brief links an overdue or reopened work order straight to it.
+    watchOpenParam('request', (id) => this.openById(id));
+  }
+
+  private openById(id: string): void {
+    this.requestsApi
+      .get(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (request) => this.openDetail(request),
+        error: (error: unknown) =>
+          this.error.set(apiErrorMessage(error, 'Could not open that work order. It may have been removed.')),
+      });
   }
 
   onViewChange(view: RequestView): void {

@@ -1,0 +1,106 @@
+@switch (state().kind) {
+  @case ('loading') {
+    <div
+      class="h-[132px] animate-pulse rounded-base border border-border bg-surface motion-reduce:animate-none"
+      aria-hidden="true"
+    ></div>
+  }
+  @case ('failed') {
+    <div class="flex flex-wrap items-center gap-3 rounded-base border border-border bg-background px-4 py-3" role="status">
+      <svg pIcon="sun" class="shrink-0 text-muted" [size]="15" aria-hidden="true"></svg>
+      <p class="m-0 min-w-0 flex-1 text-[13px] text-body">Today's morning brief didn't load.</p>
+      <button
+        type="button"
+        class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-base border border-border bg-background px-2.5 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+        (click)="load()"
+      >
+        <svg pIcon="refresh" [size]="12" aria-hidden="true"></svg>
+        Try again
+      </button>
+    </div>
+  }
+  @case ('ready') {
+    @if (brief(); as current) {
+      @if (isNew()) {
+        <section
+          class="flex flex-col gap-4 rounded-base border border-[color-mix(in_oklab,var(--primary)_28%,var(--border))] bg-background p-4 sm:p-5"
+          aria-labelledby="morning-brief-headline"
+        >
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p class="m-0 flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted">
+              <svg pIcon="sun" class="text-primary" [size]="13" aria-hidden="true"></svg>
+              <span>Morning brief · {{ day() }}</span>
+            </p>
+            <span
+              class="rounded-full border border-[color-mix(in_oklab,var(--primary)_30%,transparent)] bg-[color-mix(in_oklab,var(--primary)_10%,var(--background))] px-2 py-[2px] text-[11px] font-semibold text-primary"
+            >
+              New today
+            </span>
+            <div class="ml-auto">
+              <app-brief-property-select
+                inputId="morning-brief-card-property"
+                [briefs]="briefs()"
+                [selectedId]="current.propertyId"
+                (selectedChange)="select($event)"
+              />
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            @if (briefs().length > 1) {
+              <p class="m-0 text-[12.5px] font-medium text-muted">{{ current.propertyName }}</p>
+            }
+            <h2
+              id="morning-brief-headline"
+              class="m-0 max-w-[62ch] font-heading text-lg font-semibold leading-snug text-heading sm:text-xl"
+            >
+              {{ current.headline }}
+            </h2>
+          </div>
+
+          <app-brief-glance [stats]="stats()" />
+
+          <div class="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+            <p class="m-0 text-[12px] text-muted">{{ byline() }}</p>
+            <a
+              routerLink="/dashboard/morning-brief"
+              [queryParams]="{ property: current.propertyId }"
+              class="ml-auto inline-flex h-9 items-center gap-2 rounded-base bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground no-underline transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
+            >
+              <span>Read morning brief</span>
+              <svg pIcon="arrow-right" [size]="12" aria-hidden="true"></svg>
+            </a>
+          </div>
+        </section>
+      } @else {
+        <section
+          class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-base border border-border bg-background px-4 py-2.5"
+          aria-label="Morning brief"
+        >
+          <svg pIcon="sun" class="shrink-0 text-muted" [size]="14" aria-hidden="true"></svg>
+          <p class="m-0 min-w-0 flex-1 basis-56 truncate text-[13px] text-muted">
+            <span class="font-medium text-heading">Morning brief</span>
+            @if (briefs().length === 1) {
+              · {{ current.propertyName }}
+            }
+            · {{ summary() }}
+          </p>
+          <app-brief-property-select
+            inputId="morning-brief-card-property"
+            [briefs]="briefs()"
+            [selectedId]="current.propertyId"
+            (selectedChange)="select($event)"
+          />
+          <a
+            routerLink="/dashboard/morning-brief"
+            [queryParams]="{ property: current.propertyId }"
+            class="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-primary no-underline hover:underline"
+          >
+            <span>Open brief</span>
+            <svg pIcon="chevron-right" [size]="11" aria-hidden="true"></svg>
+          </a>
+        </section>
+      }
+    }
+  }
+}

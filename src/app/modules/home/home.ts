@@ -14,16 +14,18 @@ import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
 import { KitCard } from '../../shared/ui/kit/kit-card';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { daysUntil, isPastDue } from '../../shared/utils/date.util';
+import { greetingName } from '../../shared/utils/greeting-name.util';
 import { BillsService } from '../bills/services/bills.service';
 import { LeasesService } from '../leases/services/leases.service';
 import { PropertiesService } from '../properties/services/properties.service';
 import { RevenueTrends } from './components/revenue-trends/revenue-trends';
+import { MorningBriefCard } from './morning-brief/morning-brief-card/morning-brief-card';
 
 const EXPIRY_WINDOW_DAYS = 60;
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, PIcon, PhpCurrencyPipe, KitCard, Skeleton, RevenueTrends],
+  imports: [RouterLink, PIcon, PhpCurrencyPipe, KitCard, Skeleton, MorningBriefCard, RevenueTrends],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -36,6 +38,7 @@ export class Home {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly canUseKit = computed(() => this.auth.can('kit:use'));
+  readonly canViewBrief = computed(() => this.auth.can('morning_brief:view'));
   /** A new property would sit outside someone's property limits, so adding one takes every property. */
   readonly canCreateProperty = computed(() => this.auth.can('properties:manage') && this.auth.hasEveryProperty());
   /** The onboarding wizard writes the resident as well as the lease. */
@@ -46,8 +49,8 @@ export class Home {
   readonly canSeeOverview = computed(() => this.auth.canAll(['properties:view', 'leases:view', 'bills:view']));
   /** The page heading when Kit's card, which carries the greeting, is not part of the role. */
   readonly welcome = computed(() => {
-    const firstName = this.auth.currentUser()?.name?.trim().split(/\s+/)[0];
-    return firstName ? `Welcome, ${firstName}` : 'Welcome';
+    const name = greetingName(this.auth.currentUser()?.name);
+    return name ? `Welcome, ${name}` : 'Welcome';
   });
 
   /** Whoever can publish the notice is asked to review the starter until someone does. */

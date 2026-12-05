@@ -1,0 +1,198 @@
+<article class="mx-auto flex w-full max-w-3xl flex-col gap-7">
+  <a
+    routerLink="/dashboard"
+    class="inline-flex w-fit items-center gap-1.5 text-[12.5px] font-medium text-muted no-underline transition-colors duration-150 ease-out hover:text-body motion-reduce:transition-none"
+  >
+    <svg pIcon="arrow-left" [size]="11" aria-hidden="true"></svg>
+    <span>Dashboard</span>
+  </a>
+
+  @let page = state();
+  @switch (page.kind) {
+    @case ('loading') {
+      <div class="flex flex-col gap-4" aria-busy="true" aria-label="Loading the morning brief">
+        <app-skeleton variant="row" />
+        <app-skeleton variant="panel" />
+        <app-skeleton variant="panel" />
+      </div>
+    }
+    @case ('failed') {
+      <app-error-banner [message]="page.message" [retryable]="true" (retry)="load()" />
+    }
+    @case ('ready') {
+      @if (brief(); as current) {
+        <header class="flex flex-col gap-3">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p class="m-0 flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted">
+              <svg pIcon="sun" class="text-primary" [size]="13" aria-hidden="true"></svg>
+              <span>Morning brief · {{ day() }}</span>
+            </p>
+            <div class="ml-auto">
+              <app-brief-property-select
+                inputId="morning-brief-page-property"
+                [briefs]="briefs()"
+                [selectedId]="current.propertyId"
+                (selectedChange)="select($event)"
+              />
+            </div>
+          </div>
+
+          <p class="m-0 text-[13px] font-medium text-muted">{{ current.propertyName }}</p>
+          <h1 class="m-0 max-w-[40ch] font-heading text-2xl font-semibold leading-tight text-heading sm:text-[28px]">
+            {{ current.headline }}
+          </h1>
+
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p class="m-0 text-[12.5px] text-muted">{{ byline() }}</p>
+            <button
+              type="button"
+              class="inline-flex h-8 items-center gap-1.5 rounded-base border border-border bg-background px-2.5 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+              [disabled]="refreshing()"
+              (click)="refresh()"
+            >
+              <svg
+                pIcon="refresh"
+                [size]="12"
+                [class.animate-spin]="refreshing()"
+                class="motion-reduce:animate-none"
+                aria-hidden="true"
+              ></svg>
+              <span>{{ refreshing() ? 'Refreshing…' : 'Refresh' }}</span>
+            </button>
+            @if (refreshError(); as message) {
+              <p class="m-0 text-[12.5px] text-destructive" role="alert">{{ message }}</p>
+            }
+          </div>
+        </header>
+
+        <section class="border-y border-border py-4" aria-label="Today's numbers">
+          <app-brief-glance [stats]="stats()" />
+        </section>
+
+        <section class="flex flex-col gap-3" aria-labelledby="needs-attention-heading">
+          <h2 id="needs-attention-heading" class="m-0 flex items-baseline gap-2 font-heading text-[15px] font-semibold text-heading">
+            Needs attention
+            <span class="text-[12.5px] font-medium text-muted tabular-nums">{{ total() }}</span>
+          </h2>
+
+          @if (rows().length === 0) {
+            <p class="m-0 flex items-center gap-2 rounded-base border border-border bg-surface px-4 py-3 text-[13.5px] text-body">
+              <svg pIcon="check-circle" class="shrink-0 text-success" [size]="15" aria-hidden="true"></svg>
+              Nothing needs attention today.
+            </p>
+          } @else {
+            <ol class="m-0 flex list-none flex-col border-t border-border p-0" role="list">
+              @for (row of rows(); track row.item.key) {
+                <li class="flex gap-3 border-b border-border py-4 sm:gap-4">
+                  <span
+                    class="w-6 shrink-0 text-right font-heading text-[15px] font-semibold leading-snug text-muted tabular-nums"
+                    aria-hidden="true"
+                  >
+                    {{ row.number }}
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                      @if (row.route; as link) {
+                        <a
+                          [routerLink]="link.commands"
+                          [queryParams]="link.queryParams"
+                          class="font-heading text-[15px] font-semibold leading-snug text-heading underline-offset-2 hover:text-primary hover:underline"
+                        >
+                          {{ row.item.title }}
+                        </a>
+                      } @else {
+                        <span class="font-heading text-[15px] font-semibold leading-snug text-heading">{{ row.item.title }}</span>
+                      }
+                      <span
+                        class="rounded-full px-2 py-[1px] text-[11px] font-medium"
+                        [class]="row.urgent ? 'bg-muted-destructive text-destructive' : 'bg-surface text-muted'"
+                      >
+                        {{ row.tag }}
+                      </span>
+                    </div>
+                    <p class="m-0 mt-1 text-[13.5px] leading-relaxed text-body">{{ row.item.why }}</p>
+                  </div>
+                </li>
+              }
+            </ol>
+          }
+
+          @for (entry of overflow(); track entry.left.kind) {
+            <p class="m-0 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+              <span>Plus {{ entry.left.label }}.</span>
+              @if (entry.route; as link) {
+                <a [routerLink]="link.commands" class="font-medium text-primary hover:underline">See them all</a>
+              }
+            </p>
+          }
+        </section>
+
+        @if (resolved().length > 0) {
+          <section class="flex flex-col gap-3" aria-labelledby="resolved-heading">
+            <h2 id="resolved-heading" class="m-0 flex items-baseline gap-2 font-heading text-[15px] font-semibold text-heading">
+              Resolved
+              <span class="text-[12.5px] font-medium text-muted tabular-nums">{{ resolved().length }}</span>
+            </h2>
+            <ul class="m-0 flex list-none flex-col gap-2.5 p-0" role="list">
+              @for (entry of resolved(); track entry.item.key) {
+                <li class="flex items-start gap-2.5 text-[13.5px] leading-relaxed">
+                  <svg pIcon="check-circle" class="mt-[3px] shrink-0 text-success" [size]="14" aria-hidden="true"></svg>
+                  <span class="min-w-0">
+                    @if (entry.route; as link) {
+                      <a
+                        [routerLink]="link.commands"
+                        [queryParams]="link.queryParams"
+                        class="font-medium text-heading underline-offset-2 hover:text-primary hover:underline"
+                      >
+                        {{ entry.item.title }}
+                      </a>
+                    } @else {
+                      <span class="font-medium text-heading">{{ entry.item.title }}</span>
+                    }
+                    <span class="text-muted"> · {{ entry.item.outcome }}</span>
+                  </span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      } @else {
+        @let settings = page.list;
+        <section class="flex flex-col gap-2 rounded-base border border-border bg-background p-5">
+          <p class="m-0 flex items-center gap-2 font-heading text-[15px] font-semibold text-heading">
+            <svg pIcon="sun" class="text-muted" [size]="15" aria-hidden="true"></svg>
+            @if (!settings.enabled) {
+              The morning brief is off
+            } @else if (!settings.due) {
+              Today's brief comes at {{ sendTime() }}
+            } @else {
+              No brief today
+            }
+          </p>
+          <p class="m-0 max-w-[60ch] text-[13.5px] leading-relaxed text-muted">
+            @if (!settings.enabled) {
+              @if (canManageSettings()) {
+                Turn it on in Organization settings to get a short list of what needs attention each morning.
+              } @else {
+                An owner or admin can turn it on in Organization settings.
+              }
+            } @else if (!settings.due) {
+              Kit checks bills, payments, work orders, leases, and parking each morning and lists what needs you.
+            } @else {
+              None of your properties has a brief yet. Briefs start once a property is set up.
+            }
+          </p>
+          @if (!settings.enabled && canManageSettings()) {
+            <a
+              routerLink="/settings/organization"
+              class="mt-1 inline-flex h-8 w-fit items-center gap-1.5 rounded-base border border-border bg-background px-3 text-[12.5px] font-medium text-body no-underline transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+            >
+              <span>Open Organization settings</span>
+              <svg pIcon="arrow-right" [size]="11" aria-hidden="true"></svg>
+            </a>
+          }
+        </section>
+      }
+    }
+  }
+</article>

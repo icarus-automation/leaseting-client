@@ -69,6 +69,10 @@
     </div>
   }
 
+  @if (canViewBrief()) {
+    <app-morning-brief-card />
+  }
+
   @if (canSeeOverview()) {
     <section class="flex flex-col gap-4" aria-labelledby="property-management-overview">
       <div>

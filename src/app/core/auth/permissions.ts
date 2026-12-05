@@ -39,6 +39,7 @@ export type Permission =
   | 'parking_attendants:manage'
   | ReportPermission
   | 'kit:use'
+  | 'morning_brief:view'
   | 'organization:view'
   | 'organization:update'
   | 'members:view'

@@ -31,6 +31,7 @@ import {
   dateRangeFields,
   propertyField,
 } from '../../../../shared/ui/table-filters/table-filters.types';
+import { watchOpenParam } from '../../../../shared/utils/open-param.util';
 import { TableFilterState } from '../../../../shared/utils/table-filter-state';
 import { injectPropertyOptions } from '../../../properties/utils/property-options.util';
 import { SubmissionReviewDialog } from '../../components/submission-review-dialog/submission-review-dialog';
@@ -93,6 +94,11 @@ export class PaymentSubmissions {
 
   constructor() {
     this.load(1);
+    // The morning brief links a payment waiting for review straight to its review.
+    watchOpenParam('review', (id) => {
+      this.reviewId.set(id);
+      this.reviewVisible.set(true);
+    });
   }
 
   statusBadge(status: PaymentSubmissionResponse['status']) {

@@ -32,7 +32,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     cards: [
       {
         label: 'Organization',
-        description: 'Company name, address, and branding.',
+        description: 'Company name, address, branding, and the morning brief.',
         icon: 'building',
         route: 'organization',
         permission: 'organization:view',

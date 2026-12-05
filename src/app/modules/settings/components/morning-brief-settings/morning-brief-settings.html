@@ -1,0 +1,112 @@
+@let current = state();
+@switch (current.kind) {
+  @case ('loading') {
+    <app-skeleton variant="panel" />
+  }
+  @case ('error') {
+    <app-error-banner [message]="current.message" [retryable]="true" (retry)="load()" />
+  }
+  @case ('ready') {
+    <form
+      class="flex flex-col gap-5 rounded-base border border-border bg-background px-4 py-4"
+      aria-labelledby="morning-brief-settings-heading"
+      (ngSubmit)="save()"
+      novalidate
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex min-w-0 flex-col gap-1">
+          <h2
+            id="morning-brief-settings-heading"
+            class="m-0 text-[10.5px] font-semibold uppercase tracking-[0.055em] text-muted"
+          >
+            Morning brief
+          </h2>
+          <p class="m-0 text-[12.5px] leading-relaxed text-muted">
+            Each morning Kit lists what needs attention at every property: overdue and upcoming bills, payments to
+            review, slow or reopened work orders, leases ending soon, and the last parking shift. It shows on the
+            Dashboard for owners, admins, and roles you give View morning brief.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          class="relative h-6 w-10 shrink-0 rounded-full border-none transition-colors duration-150 ease-out enabled:active:scale-[0.97] disabled:cursor-not-allowed motion-reduce:transition-none"
+          [class]="enabled() ? 'bg-primary' : 'bg-border'"
+          [attr.aria-checked]="enabled()"
+          aria-label="Morning brief"
+          [disabled]="!canEdit()"
+          (click)="enabled.set(!enabled())"
+        >
+          <span
+            class="pointer-events-none absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-primary-foreground shadow-sm transition-transform duration-150 ease-out motion-reduce:transition-none"
+            [class.translate-x-4]="enabled()"
+          ></span>
+        </button>
+      </div>
+
+      @if (enabled()) {
+        <div class="grid gap-4 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+          <label class="flex flex-col gap-1.5" for="morning-brief-time">
+            <span class="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-muted">Ready by</span>
+            <input
+              id="morning-brief-time"
+              type="time"
+              name="sendTime"
+              step="900"
+              required
+              [ngModel]="sendTime()"
+              (ngModelChange)="setTime($event ?? '')"
+              [readonly]="!canEdit()"
+              [attr.aria-readonly]="!canEdit()"
+              [attr.aria-invalid]="!timeValid()"
+              class="h-10 w-full rounded-base border border-border bg-background px-2.5 text-[13px] text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out focus:border-primary focus:ring-[3px] focus:ring-ring aria-[invalid=true]:border-destructive motion-reduce:transition-none"
+            />
+          </label>
+          <div class="flex min-w-0 flex-col gap-1.5">
+            <label class="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-muted" for="morning-brief-zone">
+              Time zone
+            </label>
+            <p-select
+              inputId="morning-brief-zone"
+              name="timeZone"
+              [options]="timeZones()"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="timeZone()"
+              (ngModelChange)="timeZone.set($event)"
+              [filter]="true"
+              filterBy="label"
+              [disabled]="!canEdit()"
+              styleClass="w-full"
+              appendTo="body"
+            />
+          </div>
+        </div>
+        <p class="m-0 -mt-2 text-[12.5px] leading-relaxed text-muted">
+          Kit checks every 15 minutes, so a new time applies from today. Each brief updates on its own when something on
+          it changes.
+        </p>
+      }
+
+      <div class="flex flex-wrap items-center gap-3">
+        @if (canEdit()) {
+          <button
+            type="submit"
+            class="inline-flex h-8 items-center gap-2 rounded-base border-none bg-primary px-3 text-[12.5px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+            [disabled]="saving() || !dirty()"
+          >
+            @if (saving()) {
+              <p-progress-spinner class="m-0 h-3 w-3 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
+            }
+            <span>Save</span>
+          </button>
+          @if (saveError(); as message) {
+            <p class="m-0 text-[12.5px] text-destructive animate-error-in motion-reduce:animate-none" role="alert">{{ message }}</p>
+          }
+        } @else {
+          <p class="m-0 text-[12.5px] text-muted">Only owners and admins can change the morning brief.</p>
+        }
+      </div>
+    </form>
+  }
+}

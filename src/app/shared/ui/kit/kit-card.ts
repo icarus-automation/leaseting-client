@@ -5,6 +5,7 @@ import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { KitService } from '../../../core/kit/kit.service';
+import { greetingName } from '../../utils/greeting-name.util';
 import { KitMascot } from './kit-mascot/kit-mascot';
 import { KitSetAside } from './kit-set-aside/kit-set-aside';
 import {
@@ -48,7 +49,7 @@ export class KitCard {
 
   readonly greeting = computed(() => {
     const hour = this.kit.loadedAt().getHours();
-    const name = this.auth.currentUser()?.name?.trim().split(/\s+/)[0];
+    const name = greetingName(this.auth.currentUser()?.name);
     const daypart = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
     return name ? `${daypart}, ${name}` : daypart;
   });

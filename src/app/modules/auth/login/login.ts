@@ -152,7 +152,7 @@ export class Login {
   private resolveError(error: unknown): string {
     if (error instanceof WrongAppError) return error.message;
     if (error instanceof Error && error.message === 'NO_ORGANIZATION') {
-      return 'Your account has no organization yet. Ask your administrator for an invite.';
+      return 'Your account has no organization yet. Ask an owner or an admin for an invite.';
     }
     if (error instanceof HttpErrorResponse) {
       if (error.status === 0) {
@@ -165,9 +165,9 @@ export class Login {
         return 'Too many attempts. Wait a moment, then try again.';
       }
       if (error.status >= 500) {
-        return 'Something went wrong on our end. Please try again shortly.';
+        return 'Something went wrong. Try again in a moment.';
       }
     }
-    return 'Sign-in failed. Please try again.';
+    return 'Sign-in failed. Try again.';
   }
 }

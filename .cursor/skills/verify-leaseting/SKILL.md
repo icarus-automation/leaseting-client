@@ -66,7 +66,7 @@ Lock the tab after navigate; unlock only when the whole drive (including screens
 ### Identity and chrome
 
 - Document title: `Leaseting`.
-- Signed-out pages (`/login`, `/login/forgot-password`, `/accept-invite`): one split layout, a narrow decorative image panel on the left from 768px up (25% of the width, 280–360px) and the form centered on the right. Below 768px the panel and its image are left out. Sign-in heading `Leaseting`, tagline `Property operations, from digital to intelligent systems.`
+- Signed-out pages (`/login`, `/login/forgot-password`, `/accept-invite`): one split layout, a narrow decorative image panel on the left from 768px up (25% of the width, 280–360px) and the form centered on the right. Below 768px the panel and its image are left out. Sign-in heading `Leaseting`, tagline `Property and parking operations.`
 - App shell (authenticated): `navigation` named `Main navigation` (`aria-label` on `#app-nav`). Brand link `Leaseting dashboard`. Header search button `Search (Ctrl+K)`. Sign-out button `Sign out`.
 - Main landmark: `main#main-content`. Skip link `Skip to main content`.
 

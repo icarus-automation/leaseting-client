@@ -37,7 +37,7 @@
         }
         <span>Scan bill photo</span>
       </button>
-      <p class="text-[11.5px] text-muted">Photo is sent to an AI provider for reading.</p>
+      <p class="text-[11.5px] text-muted">An AI service reads the photo.</p>
       <input #scanInput type="file" accept="image/*" class="hidden" (change)="onScanFile($event)" />
     </div>
   </header>
@@ -158,7 +158,7 @@
         @if (rateMode() === 'direct') {
           You set the price per {{ unitLabel() }}. Each bill = usage × your rate.
         } @else {
-          Enter the provider's <strong class="font-medium text-heading">one total bill</strong> and its total usage. We work out the price per {{ unitLabel() }} and split it across the units by how much each one used.
+          Enter the provider's <strong class="font-medium text-heading">one total bill</strong> and its total usage. Leaseting works out the price per {{ unitLabel() }} and splits it across the units by how much each one used.
         }
       </p>
 

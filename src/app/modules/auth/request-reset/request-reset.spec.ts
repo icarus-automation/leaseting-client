@@ -59,7 +59,7 @@ describe('RequestReset', () => {
 
     expect(passwords.requestReset).toHaveBeenCalledWith('ana@example.com');
     expect(text()).toBe(
-      "Check your email If ana@example.com has an account, we've sent it a link to choose a new password. The link works for one hour.",
+      "Check your email If ana@example.com has an account, we've emailed a link to choose a new password. The link works for one hour.",
     );
   });
 

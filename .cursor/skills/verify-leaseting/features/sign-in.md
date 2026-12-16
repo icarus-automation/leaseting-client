@@ -28,7 +28,7 @@ Preconditions:
 - For `signin-api-down`: doctor `api.reachable` is false.
 - For `signin-reject` / `signin-success`: doctor `api.reachable` is true. Success also needs `LEASETING_VERIFY_EMAIL` and `LEASETING_VERIFY_PASSWORD`.
 
-- **Open sign-in.** Navigate to `{origin}/login`. The heading is `Leaseting` with the tagline `Property operations, from digital to intelligent systems.` under it, and the document title is `Leaseting`. From 768px wide a narrow decorative image panel runs down the left (25% of the width, 280–360px). Email is `#email`; password is `#password`; the submit control is named `Sign in`.
+- **Open sign-in.** Navigate to `{origin}/login`. The heading is `Leaseting` with the tagline `Property and parking operations.` under it, and the document title is `Leaseting`. From 768px wide a narrow decorative image panel runs down the left (25% of the width, 280–360px). Email is `#email`; password is `#password`; the submit control is named `Sign in`.
 - **Empty submit.** Choose `Sign in` with both fields empty. `Email is required.` (`#email-error`) and `Password is required.` (`#password-error`) appear. The URL stays `/login`.
 - **Invalid email.** Fill `#email` with `not-an-email` and choose `Sign in`. The email error is `Enter a valid email address.`
 - **Forgot password.** Choose `Forgot password?`. The heading becomes `Reset your password` and the body includes `Self-service reset isn't available yet.` Choose `Back to sign in`. The heading is `Leaseting` again.

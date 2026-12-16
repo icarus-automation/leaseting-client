@@ -5,7 +5,7 @@ describe('googleSignInMessage', () => {
     expect(googleSignInMessage('invite_expired')).toBe(
       'This invitation has expired. Ask the person who invited you to send it again.',
     );
-    expect(googleSignInMessage('no_access')).toContain('Ask your administrator for an invite');
+    expect(googleSignInMessage('no_access')).toContain('Ask an owner or an admin for an invite');
   });
 
   it('falls back for a reason it does not know, such as a Better Auth one', () => {

@@ -63,7 +63,7 @@ describe('Login', () => {
     await open();
 
     expect(page().querySelector('h1')?.textContent?.trim()).toBe('Leaseting');
-    expect(text()).toContain('Property operations, from digital to intelligent systems.');
+    expect(text()).toContain('Property and parking operations.');
     expect(text()).toContain('Continue with Google');
     expect(page().querySelector('a[href="/login/forgot-password"]')?.textContent?.trim()).toBe('Forgot password?');
     expect(page().querySelector('input[type="checkbox"]')).toBeNull();

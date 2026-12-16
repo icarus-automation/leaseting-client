@@ -36,7 +36,7 @@ export function apiErrorCode(error: unknown): string | null {
 export function apiErrorMessage(error: unknown, fallback = 'Something went wrong.'): string {
   const response = error as { status?: number; error?: Partial<ApiErrorBody> | string | null };
   if (response?.status === 0) {
-    return "Can't reach the server. Check that the API is running.";
+    return "Can't reach the server. Check your connection and try again.";
   }
   const body = response?.error;
   if (!body || typeof body !== 'object') return fallback;

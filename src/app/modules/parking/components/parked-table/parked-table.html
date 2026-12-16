@@ -13,7 +13,7 @@
     heading="Nothing is parked here"
     [description]="
       filtered()
-        ? 'No plate on the floor matches that search. Clear it to see every vehicle in park.'
+        ? 'No plate matches that search. Clear it to see every vehicle in park.'
         : 'Vehicles appear when an attendant prints a stub at the terminal. Entry is recorded on the handheld, not here.'
     "
   />
@@ -91,7 +91,7 @@
   </div>
   @if (capped()) {
     <p class="text-[12.5px] text-muted">
-      This is one page of a fuller floor. Narrow by property or terminal to see the rest.
+      This is not the full list. Filter by property or terminal to see the rest.
     </p>
   }
 }

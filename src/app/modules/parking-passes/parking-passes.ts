@@ -216,7 +216,7 @@ export class ParkingPasses {
     this.confirm.danger({
       header: 'Turn off auto-renew',
       message:
-        `${pass.plateDisplay} stops billing itself each month, and its unpaid bill of ${formatPhp(bill.balance)} ` +
+        `${pass.plateDisplay} will not renew automatically, and its unpaid bill of ${formatPhp(bill.balance)} ` +
         `due ${formatPassDay(bill.dueDate)} is cancelled. A bill that already has a payment stays open for review.`,
       acceptLabel: 'Turn off',
       onAccept: () => this.saveAutoRenew(pass, false),

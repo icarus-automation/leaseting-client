@@ -20,7 +20,7 @@ export type GoogleSignInError =
   | 'access_denied';
 
 const MESSAGES: Record<GoogleSignInError, string> = {
-  no_access: "This Google account isn't on a Leaseting team yet. Ask your administrator for an invite.",
+  no_access: "This Google account isn't on a Leaseting team yet. Ask an owner or an admin for an invite.",
   deactivated:
     'Your access to this organization has been turned off. Ask its owner or an admin to turn it back on.',
   not_a_staff_account:

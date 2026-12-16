@@ -63,7 +63,7 @@ const TOKEN_FALLBACKS: Record<string, string> = {
         <div class="flex h-40 flex-col items-center justify-center gap-1.5 px-4 text-center">
           <svg pIcon="desktop" class="text-muted" [size]="22" aria-hidden="true"></svg>
           <p class="text-[13px] font-medium text-muted">Floor plan editing requires a larger screen.</p>
-          <p class="text-[12.5px] text-muted">Please use a laptop or PC.</p>
+          <p class="text-[12.5px] text-muted">Use a laptop or a desktop.</p>
         </div>
       } @else {
         <div #stageHost id="stageHost" class="w-full"></div>

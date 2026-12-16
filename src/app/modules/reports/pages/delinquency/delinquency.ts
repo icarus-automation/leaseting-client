@@ -238,7 +238,7 @@ export class Delinquency {
           } else {
             this.toast.add({
               severity: 'error',
-              summary: 'The gateway rejected the message',
+              summary: 'The reminder was not accepted',
               detail: result.error ?? undefined,
             });
           }

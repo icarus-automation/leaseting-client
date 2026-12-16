@@ -15,7 +15,7 @@ describe('apiErrorMessage', () => {
 
   it('explains a refused connection', () => {
     expect(apiErrorMessage({ status: 0, error: null }, 'Could not record the payment.')).toBe(
-      "Can't reach the server. Check that the API is running.",
+      "Can't reach the server. Check your connection and try again.",
     );
   });
 

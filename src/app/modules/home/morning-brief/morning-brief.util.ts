@@ -157,7 +157,7 @@ export function glanceStats(counts: BriefCounts): GlanceStat[] {
     stats.push({ key: 'reviews', label: 'To review', value: String(counts.paymentReviews), detail: 'payments', tone: 'normal' });
   }
   if (counts.workOrders > 0) {
-    stats.push({ key: 'work-orders', label: 'Work orders', value: String(counts.workOrders), detail: 'need a look', tone: 'normal' });
+    stats.push({ key: 'work-orders', label: 'Work orders', value: String(counts.workOrders), detail: 'unresolved', tone: 'normal' });
   }
   if (counts.leasesEnding > 0) {
     stats.push({ key: 'leases', label: 'Leases ending', value: String(counts.leasesEnding), detail: 'in 30 days', tone: 'normal' });

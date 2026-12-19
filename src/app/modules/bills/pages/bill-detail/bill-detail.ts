@@ -13,12 +13,13 @@ import { BILL_TYPE_LABELS } from '../../../../core/models/enums';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
+import { CancelBillDialog } from '../../components/cancel-bill-dialog/cancel-bill-dialog';
 import { EditAmountDialog } from '../../components/edit-amount-dialog/edit-amount-dialog';
 import { PaymentWorkspace } from '../../components/payment-workspace/payment-workspace';
 import { paymentTargetFromRow, type PaymentTarget } from '../../components/payment-workspace/payment-target';
 import { BillsService } from '../../services/bills.service';
 import { formatStoredPerSqmRent } from '../../../../shared/utils/per-sqm-quote';
-import { billStatusBadge } from '../../utils/bill-status.util';
+import { billIsCancellable, billStatusBadge } from '../../utils/bill-status.util';
 import { billSourceOf } from '../../../../shared/utils/bill-source.util';
 import { UtilityChargeLines } from '../../../../shared/ui/utility-charge-lines/utility-charge-lines';
 import {
@@ -30,7 +31,7 @@ import {
 
 @Component({
   selector: 'app-bill-detail',
-  imports: [DatePipe, RouterLink, PIcon, PhpCurrencyPipe, Skeleton, StatusBadge, EditAmountDialog, PaymentWorkspace, UtilityChargeLines],
+  imports: [DatePipe, RouterLink, PIcon, PhpCurrencyPipe, Skeleton, StatusBadge, CancelBillDialog, EditAmountDialog, PaymentWorkspace, UtilityChargeLines],
   templateUrl: './bill-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -42,7 +43,15 @@ export class BillDetailPage {
   private readonly auth = inject(AuthService);
   readonly canRecordPayments = computed(() => this.auth.can('payments:record'));
   /** A bill worked out from a meter reading keeps its amount: the API takes a new reading instead. */
-  readonly canEditAmount = computed(() => this.auth.can('bills:manage') && this.bill()?.utilityDetail === null);
+  readonly canEditAmount = computed(() => {
+    const bill = this.bill();
+    return this.auth.can('bills:manage') && bill?.utilityDetail === null && bill.status !== 'CANCELLED';
+  });
+  readonly canCancel = computed(() => {
+    const bill = this.bill();
+    return this.auth.can('bills:cancel') && bill !== null && billIsCancellable(bill);
+  });
+  readonly cancelOpen = signal(false);
   readonly editAmountOpen = signal(false);
 
   private readonly params = toSignal(this.route.paramMap, {
@@ -61,9 +70,10 @@ export class BillDetailPage {
     return bill ? billStatusBadge(bill) : null;
   });
 
+  /** Null on a cancelled bill: it takes no payment, and never had one. */
   readonly target = computed<PaymentTarget | null>(() => {
     const bill = this.bill();
-    return bill ? paymentTargetFromRow(bill) : null;
+    return bill && bill.status !== 'CANCELLED' ? paymentTargetFromRow(bill) : null;
   });
 
   /** A utility bill's stored lines, Subtotal to Total. Null for other bills and ones sent without amounts. */

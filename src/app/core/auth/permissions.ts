@@ -18,6 +18,7 @@ export type Permission =
   | 'leases:manage'
   | 'bills:view'
   | 'bills:manage'
+  | 'bills:cancel'
   | 'soa:view'
   | 'soa:manage'
   | 'billing_setup:manage'

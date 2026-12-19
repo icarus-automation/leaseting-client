@@ -94,7 +94,7 @@ describe('KitChat streaming', () => {
   }
 
   function thinkingStatus(): HTMLElement | null {
-    return host().querySelector('[aria-label="Kit is thinking"]');
+    return host().querySelector('[role="status"][aria-live="polite"]');
   }
 
   function kitHeads(): NodeListOf<Element> {
@@ -112,6 +112,56 @@ describe('KitChat streaming', () => {
     expect(status!.textContent).toMatch(/Thinking/);
     expect(status!.textContent).not.toMatch(/Kit is thinking/);
     expect(status!.querySelector('details, [aria-expanded]')).toBeNull();
+  });
+
+  it('keeps thinking under the opening greeting, with what Kit is doing, until the answer starts', () => {
+    send('How much is Patrick Toledo holding in deposits?');
+    start$.next({ type: 'started', conversationId: 'c1' });
+    start$.next({ type: 'delta', text: 'Hey, Ace.\n\n', opening: true });
+    fixture.detectChanges();
+
+    expect(text()).toContain('Hey, Ace.');
+    expect(thinkingStatus()).not.toBeNull();
+    expect(thinkingStatus()!.textContent).toContain('Thinking…');
+    // The greeting carries Kit's avatar; the row under it does not repeat it.
+    expect(kitHeads()).toHaveLength(1);
+
+    start$.next({ type: 'status', phase: 'tool', label: 'Looking up Patrick Toledo…' });
+    fixture.detectChanges();
+    expect(thinkingStatus()!.textContent).toContain('Looking up Patrick Toledo…');
+
+    start$.next({ type: 'status', phase: 'writing', label: 'Writing the answer…' });
+    start$.next({ type: 'delta', text: 'Patrick has ₱4,500.00 held.' });
+    fixture.detectChanges();
+    expect(thinkingStatus()).toBeNull();
+    expect(text()).toContain('Hey, Ace.');
+    expect(text()).toContain('Patrick has ₱4,500.00 held.');
+  });
+
+  it('treats an unmarked greeting from an older API as the opening, but only on a new conversation', () => {
+    send('Who moved out with a deposit still held?');
+    start$.next({ type: 'started', conversationId: 'c1' });
+    start$.next({ type: 'delta', text: 'Hey, Ace.\n\n' });
+    fixture.detectChanges();
+    expect(thinkingStatus()).not.toBeNull();
+
+    start$.next({ type: 'delta', text: '  ' });
+    fixture.detectChanges();
+    expect(thinkingStatus()).not.toBeNull();
+
+    start$.next({ type: 'delta', text: 'Ana Reyes, unit 104.' });
+    fixture.detectChanges();
+    expect(thinkingStatus()).toBeNull();
+
+    start$.next({ type: 'done', status: 'complete', conversationId: 'c1', message: assistant('Hey, Ace.\n\nAna Reyes, unit 104.') });
+    start$.complete();
+    fixture.detectChanges();
+    expect(component.thinkingLabel()).toBe('Thinking…');
+
+    send('And unit 102?');
+    followUp$.next({ type: 'delta', text: 'Hey, Ace.\n\n' });
+    fixture.detectChanges();
+    expect(thinkingStatus()).toBeNull();
   });
 
   it('shows assistant text incrementally as delta events arrive', () => {

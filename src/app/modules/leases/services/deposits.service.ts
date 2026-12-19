@@ -6,6 +6,8 @@ import { API_BASE_URL } from '../../../core/config/api';
 import type { BillListItem } from '../../../core/models/bill.types';
 import type {
   ApplyDepositPayload,
+  DepositTransactionsQuery,
+  DepositTransactionsReport,
   DepositsHeldQuery,
   DepositsHeldReport,
   LeaseDeposit,
@@ -43,6 +45,13 @@ export class DepositsService {
 
   heldReport(query: DepositsHeldQuery): Observable<DepositsHeldReport> {
     return this.http.get<DepositsHeldReport>(`${API_BASE_URL}/reports/deposits-held`, {
+      params: toHttpParams({ ...query }),
+    });
+  }
+
+  /** Every deposit movement in a date range: received, applied, refunded and voided. */
+  transactionsReport(query: DepositTransactionsQuery): Observable<DepositTransactionsReport> {
+    return this.http.get<DepositTransactionsReport>(`${API_BASE_URL}/reports/deposit-transactions`, {
       params: toHttpParams({ ...query }),
     });
   }

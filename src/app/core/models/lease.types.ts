@@ -75,6 +75,11 @@ export interface LeaseListItem extends LeaseResponse {
     unitNo: string;
     property: { id: string; name: string };
   };
+  /**
+   * On the Leases list: the refundable deposit the lease holds now. Null when the viewer
+   * may not see payments; missing from an older API and from other lease responses.
+   */
+  heldDeposit?: string | null;
 }
 
 export interface LeaseBillItem {

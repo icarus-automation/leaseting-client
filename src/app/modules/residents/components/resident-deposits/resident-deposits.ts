@@ -1,47 +1,59 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import type { ResidentDepositSummary } from '../../../../core/models/deposit.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { DepositsService } from '../../../leases/services/deposits.service';
-
-/** Leases worth listing: holding money, or owed a deposit. */
-export function depositLeases(summaries: readonly ResidentDepositSummary[]): ResidentDepositSummary[] {
-  return summaries.filter((summary) => Number(summary.heldBalance) > 0 || Number(summary.pendingAmount) > 0);
-}
+import { ResidentDepositRow } from './resident-deposit-row';
+import { groupResidentDeposits } from './resident-deposits.util';
 
 /**
- * Tenant profile › deposits: what is held for this tenant, per lease. Shows nothing when
- * there is nothing held or owed, or when the list cannot be read (it is a summary, not a gate).
+ * Tenant profile › Deposits held: every lease that ever had a deposit, current ones first.
+ * Settled past leases fold behind "Show settled". Charging, applying and refunding stay on
+ * the lease page. Shows nothing when the tenant never had a deposit, or the list cannot be
+ * read (it is a summary, not a gate).
  */
 @Component({
   selector: 'app-resident-deposits',
-  imports: [RouterLink, PhpCurrencyPipe],
+  imports: [PhpCurrencyPipe, ResidentDepositRow],
   template: `
-    @if (leases().length > 0) {
+    @if (hasHistory()) {
       <section class="flex flex-col gap-2.5 rounded-base border border-border bg-background p-4" aria-labelledby="resident-deposits-heading">
         <div class="flex items-baseline justify-between gap-2">
           <h2 id="resident-deposits-heading" class="font-heading text-[13.5px] font-semibold text-heading">Deposits held</h2>
-          <span class="font-heading text-[15px] font-semibold tabular-nums text-heading">{{ totalHeld() | phpCurrency }}</span>
+          <span class="font-heading text-[15px] font-semibold tabular-nums text-heading">{{ groups().totalHeld | phpCurrency }}</span>
         </div>
-        <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
-          @for (lease of leases(); track lease.leaseId) {
-            <li class="flex items-baseline justify-between gap-3 text-[13px]">
-              <a
-                [routerLink]="['/leases', lease.leaseId]"
-                class="min-w-0 truncate rounded-[2px] text-body hover:text-primary hover:underline"
-              >Unit {{ lease.unitNo }} · {{ lease.propertyName }}</a>
-              <span class="shrink-0 text-right tabular-nums">
-                <span class="font-medium text-heading">{{ lease.heldBalance | phpCurrency }}</span>
-                @if (+lease.pendingAmount > 0) {
-                  <span class="block text-[12px] text-muted">{{ lease.pendingAmount | phpCurrency }} still owed</span>
-                }
-              </span>
-            </li>
+
+        @if (groups().open.length > 0) {
+          <ul class="m-0 flex list-none flex-col gap-3 p-0">
+            @for (lease of groups().open; track lease.summary.leaseId) {
+              <li><app-resident-deposit-row [lease]="lease" /></li>
+            }
+          </ul>
+        } @else {
+          <p class="text-[13px] text-muted">Nothing held now. Every past deposit is settled.</p>
+        }
+
+        @if (groups().settled.length > 0) {
+          <button
+            type="button"
+            class="self-start rounded-[2px] text-[12.5px] font-medium text-primary hover:underline"
+            [attr.aria-expanded]="showSettled()"
+            aria-controls="resident-deposits-settled"
+            (click)="showSettled.set(!showSettled())"
+          >
+            {{ showSettled() ? 'Hide settled' : 'Show settled (' + groups().settled.length + ')' }}
+          </button>
+          @if (showSettled()) {
+            <ul id="resident-deposits-settled" class="m-0 flex list-none flex-col gap-3 border-t border-border p-0 pt-3">
+              @for (lease of groups().settled; track lease.summary.leaseId) {
+                <li><app-resident-deposit-row [lease]="lease" /></li>
+              }
+            </ul>
           }
-        </ul>
-        <p class="text-[12px] text-muted">Refundable. Not part of the outstanding balance once paid.</p>
+        }
+
+        <p class="text-[12px] text-muted">Refundable. Not part of the outstanding balance once paid. Apply or refund it from the lease.</p>
       </section>
     }
   `,
@@ -53,15 +65,18 @@ export class ResidentDeposits {
 
   readonly residentId = input.required<string>();
 
+  readonly showSettled = signal(false);
   private readonly summaries = signal<ResidentDepositSummary[]>([]);
-  readonly leases = computed(() => depositLeases(this.summaries()));
-  readonly totalHeld = computed(() => this.leases().reduce((sum, lease) => sum + Number(lease.heldBalance), 0));
+  readonly groups = computed(() => groupResidentDeposits(this.summaries()));
+  /** The API lists only leases that ever had a deposit, so any row is history. */
+  readonly hasHistory = computed(() => this.summaries().length > 0);
 
   constructor() {
     effect(() => {
       const id = this.residentId();
       untracked(() => {
         this.summaries.set([]);
+        this.showSettled.set(false);
         this.deposits
           .forResident(id)
           .pipe(takeUntilDestroyed(this.destroyRef))

@@ -79,6 +79,11 @@ const BUBBLE_CLASS: Record<KitTextSegment['kind'], string> = {
 const POLL_INTERVAL_MS = 2_000;
 const MAX_POLLS = 110;
 
+const THINKING_LABEL = 'Thinking…';
+
+/** "Hey, Ace.\n\n" or "Hey there.\n\n": how a new conversation opens, before the answer. */
+const OPENING_GREETING = /^Hey(?:, [^\n]+|\sthere)\.\n\n$/;
+
 @Component({
   selector: 'app-kit-chat',
   imports: [
@@ -148,13 +153,22 @@ export class KitChat {
     return this.conversations().find((conversation) => conversation.id === id)?.title ?? 'Ask Kit';
   });
 
-  readonly showThinking = computed(() => {
-    if (!this.pending()) return false;
+  /** What Kit last said it is doing this turn, or null before it says anything. */
+  readonly workingLabel = signal<string | null>(null);
+  /** Real answer text has arrived this turn: the opening greeting alone does not count. */
+  readonly answering = signal(false);
+  /** Kit stays visibly at work from send until the answer itself starts. */
+  readonly showThinking = computed(() => this.pending() && !this.answering());
+  readonly thinkingLabel = computed(() => this.workingLabel() ?? THINKING_LABEL);
+  /** Under the greeting the row lines up with the reply, so Kit's avatar is not shown twice. */
+  readonly thinkingUnderReply = computed(() => {
     const last = this.messages().at(-1);
-    return last?.role !== 'ASSISTANT' || last.content.length === 0;
+    return last?.role === 'ASSISTANT' && last.content.trim().length > 0;
   });
 
   private readonly watched = new Set<string>();
+  /** A new conversation's first delta may be its greeting, from an API that does not mark it. */
+  private awaitingOpening = false;
   private streamSub?: Subscription;
   private inFlightUserId: string | null = null;
   private inFlightAssistantId: string | null = null;
@@ -255,6 +269,8 @@ export class KitChat {
     this.draft.set('');
     this.mentions.set([]);
     this.pending.set(true);
+    this.answering.set(false);
+    this.workingLabel.set(null);
 
     const now = new Date().toISOString();
     const user: KitChatMessage = {
@@ -274,6 +290,7 @@ export class KitChat {
     this.messages.update((messages) => [...messages, user, assistant]);
 
     const id = this.activeId();
+    this.awaitingOpening = !id;
     const stream$ = id ? this.chat.streamFollowUp(id, ask) : this.chat.streamStart(ask);
     this.streamSub = stream$
       .pipe(
@@ -378,9 +395,15 @@ export class KitChat {
       return;
     }
 
+    if (event.type === 'status') {
+      this.workingLabel.set(event.label);
+      return;
+    }
+
     if (event.type === 'delta') {
       const id = this.inFlightAssistantId;
       if (!id || !event.text) return;
+      if (!this.isOpening(event) && event.text.trim()) this.answering.set(true);
       this.messages.update((messages) =>
         messages.map((message) =>
           message.id === id ? { ...message, content: message.content + event.text } : message,
@@ -395,6 +418,13 @@ export class KitChat {
     this.clearInFlight();
     this.refreshHistory();
     this.watchPendingDocuments();
+  }
+
+  /** The greeting a new conversation opens with, marked by the API or, from an older one, by its shape. */
+  private isOpening(event: { text: string; opening?: boolean }): boolean {
+    const first = this.awaitingOpening;
+    this.awaitingOpening = false;
+    return event.opening === true || (first && OPENING_GREETING.test(event.text));
   }
 
   private bindConversation(conversationId: string | undefined): void {
@@ -453,6 +483,8 @@ export class KitChat {
     this.inFlightUserId = null;
     this.inFlightAssistantId = null;
     this.streamSub = undefined;
+    this.awaitingOpening = false;
+    this.workingLabel.set(null);
   }
 
   private failSend(error: unknown, draft: { text: string; mentions: DraftMention[] }): void {

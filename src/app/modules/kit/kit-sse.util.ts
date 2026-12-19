@@ -1,7 +1,7 @@
 import type { KitChatMessage, KitDocument } from './kit-chat.types';
 import { readEntities } from './kit-entity.util';
 import { readSources } from './kit-sources.util';
-import type { KitSseFrame, KitStreamEvent } from './kit-stream.types';
+import type { KitSseFrame, KitStatusPhase, KitStreamEvent } from './kit-stream.types';
 
 export function splitSseFrames(buffer: string): { frames: KitSseFrame[]; rest: string } {
   const normalized = buffer.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -36,6 +36,9 @@ export function decodeKitSseFrame(
     return { error: readErrorMessage(parseJson(frame.data)) };
   }
 
+  // A progress line is a nicety: one that cannot be read is skipped, never an error.
+  if (frame.event === 'status') return readStatus(parseJson(frame.data));
+
   if (frame.event !== 'started' && frame.event !== 'delta' && frame.event !== 'done') {
     return null;
   }
@@ -49,7 +52,9 @@ export function decodeKitSseFrame(
 
   if (frame.event === 'delta') {
     if (typeof data['text'] !== 'string') return { error: 'Kit sent a reply Kit could not read.' };
-    return { event: { type: 'delta', text: data['text'] } };
+    return data['opening'] === true
+      ? { event: { type: 'delta', text: data['text'], opening: true } }
+      : { event: { type: 'delta', text: data['text'] } };
   }
 
   if (frame.event === 'started') {
@@ -84,6 +89,20 @@ function readDone(
       ? { type: 'done', status: 'complete', conversationId, message, messages }
       : { type: 'done', status: 'complete', message, messages },
   };
+}
+
+/** Past this, a progress line is cut: it shows on one short row. */
+const STATUS_LABEL_MAX = 80;
+const STATUS_PHASES: readonly KitStatusPhase[] = ['thinking', 'tool', 'writing'];
+
+function readStatus(payload: unknown): { event: KitStreamEvent } | null {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  const data = payload as Record<string, unknown>;
+  const phase = STATUS_PHASES.find((known) => known === data['phase']);
+  const label = typeof data['label'] === 'string' ? data['label'].replace(/\s+/g, ' ').trim() : '';
+  if (!phase || !label) return null;
+  const shown = label.length > STATUS_LABEL_MAX ? `${label.slice(0, STATUS_LABEL_MAX - 1).trimEnd()}…` : label;
+  return { event: { type: 'status', phase, label: shown } };
 }
 
 function readId(value: unknown): string | undefined {

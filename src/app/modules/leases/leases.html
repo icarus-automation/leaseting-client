@@ -57,13 +57,16 @@
     }
   } @else {
     <div class="relative overflow-x-auto rounded-base border border-border">
-      <table class="w-full min-w-[44rem] border-collapse text-left">
+      <table class="w-full border-collapse text-left" [class]="showDeposits() ? 'min-w-[52rem]' : 'min-w-[44rem]'">
         <thead>
           <tr class="border-b border-border bg-surface">
             <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Tenant</th>
             <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Unit</th>
             <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Term</th>
             <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Rent</th>
+            @if (showDeposits()) {
+              <th scope="col" class="px-4 py-2.5 text-right text-[12.5px] font-medium text-muted">Deposits held</th>
+            }
             <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Status</th>
             <th scope="col" class="w-px whitespace-nowrap px-2 py-2.5 text-right text-[12.5px] font-medium text-muted">
               <span class="sr-only">Actions</span>
@@ -98,6 +101,21 @@
                 }
               </td>
               <td class="px-4 py-3 text-[13px] text-body tabular-nums">{{ lease.monthlyRent | phpCurrency }}</td>
+              @if (showDeposits()) {
+                <td class="whitespace-nowrap px-4 py-3 text-right text-[13px] tabular-nums">
+                  @if (+(lease.heldDeposit ?? 0) > 0) {
+                    <a
+                      [routerLink]="['/leases', lease.id]"
+                      class="rounded-[2px] font-medium text-heading hover:text-primary hover:underline"
+                    >{{ lease.heldDeposit | phpCurrency }}</a>
+                    @if (heldAfterMoveOut(lease)) {
+                      <span class="block text-[11.5px] text-muted">Refund or apply</span>
+                    }
+                  } @else {
+                    <span class="text-muted">-</span>
+                  }
+                </td>
+              }
               <td class="px-4 py-3">
                 <app-status-badge [tone]="status(lease).tone" [label]="status(lease).label" />
               </td>

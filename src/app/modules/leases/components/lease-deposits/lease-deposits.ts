@@ -14,9 +14,10 @@ import {
   type LeaseDeposit,
 } from '../../../../core/models/deposit.types';
 import type { LeaseDetail } from '../../../../core/models/lease.types';
-import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { PhpCurrencyPipe, formatPhp } from '../../../../shared/pipes/php-currency-pipe';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
+import { isPastDue } from '../../../../shared/utils/date.util';
 import { RecordPaymentDialog } from '../../../bills/components/record-payment-dialog/record-payment-dialog';
 import { BillsService } from '../../../bills/services/bills.service';
 import { DepositsService } from '../../services/deposits.service';
@@ -38,6 +39,24 @@ function historyDetail(transaction: DepositTransaction): string | null {
   if (transaction.type === 'HOLD') return transaction.bill?.label ?? transaction.note;
   const parts = [transaction.bill?.label, transaction.note].filter((part): part is string => !!part);
   return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+/** What an apply or a refund just did, and what it left: held now, and still owed on the lease. */
+export interface DepositMoveSummary {
+  title: string;
+  detail: string;
+}
+
+/** "₱3,000.00 still held · ₱1,200.00 still owed on 2 bills", from the deposit the API returned. */
+export function depositMoveSummary(title: string, deposit: LeaseDeposit): DepositMoveSummary {
+  const held = Number(deposit.heldBalance) > 0 ? `${formatPhp(deposit.heldBalance)} still held` : 'Nothing held now';
+  const unpaid = deposit.unpaidBills;
+  if (!unpaid) return { title, detail: `${held}.` };
+  const owed =
+    unpaid.count > 0 && Number(unpaid.balance) > 0
+      ? `${formatPhp(unpaid.balance)} still owed on ${unpaid.count} bill${unpaid.count === 1 ? '' : 's'}`
+      : 'nothing owed on this lease';
+  return { title, detail: `${held} · ${owed}.` };
 }
 
 /** The ledger as rows: what happened, and which way it moved the held balance. */
@@ -112,6 +131,15 @@ export class LeaseDeposits {
   private readonly leaseId = computed(() => this.lease().id);
   readonly history = computed(() => depositHistoryRows(this.deposit()?.transactions ?? []));
   readonly holds = computed(() => Number(this.deposit()?.heldBalance ?? 0) > 0);
+  /** The lease has ended or been terminated: the tenant moved out. */
+  readonly movedOut = computed(() => {
+    const lease = this.lease();
+    return lease.terminatedAt !== null || isPastDue(lease.endDate);
+  });
+  /** Money still held after move-out: apply it to bills or refund it, down to ₱0. */
+  readonly needsSettlement = computed(() => this.movedOut() && this.holds());
+  /** What the last apply or refund left, shown until dismissed or the next one. */
+  readonly lastMove = signal<DepositMoveSummary | null>(null);
 
   /** The API refuses new charges on a terminated lease; refunds at move-out still go through. */
   readonly canCharge = computed(() => this.auth.can('bills:manage') && this.lease().terminatedAt === null);
@@ -129,6 +157,8 @@ export class LeaseDeposits {
 
   load(leaseId = this.lease().id): void {
     this.error.set(null);
+    // A reload follows a charge or a payment, which a summary of the last move no longer describes.
+    this.lastMove.set(null);
     this.deposits
       .forLease(leaseId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -177,9 +207,10 @@ export class LeaseDeposits {
     this.changed.emit();
   }
 
-  onMoved(deposit: LeaseDeposit, summary: string): void {
+  /** An apply or a refund went through: the card says what is left, right where the money moved. */
+  onMoved(deposit: LeaseDeposit, title: string): void {
     this.deposit.set(deposit);
-    this.toast.add({ severity: 'success', summary });
+    this.lastMove.set(depositMoveSummary(title, deposit));
     this.changed.emit();
   }
 

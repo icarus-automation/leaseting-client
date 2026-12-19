@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -13,6 +13,7 @@ import {
   type DepositsHeldReport,
 } from '../../../../core/models/deposit.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { SegmentedControl, type SegmentedOption } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge, type BadgeTone } from '../../../../shared/ui/status-badge/status-badge';
 import { DepositsService } from '../../../leases/services/deposits.service';
@@ -21,6 +22,12 @@ import { AsOfFilter } from '../../components/as-of-filter/as-of-filter';
 import { ReportHeader } from '../../components/report-header/report-header';
 import { downloadCsv, toCsv } from '../../csv-export.util';
 import { ALL_PROPERTIES, ReportFiltersService } from '../../services/report-filters.service';
+import { DepositTransactions } from './deposit-transactions/deposit-transactions';
+
+type DepositsView = 'held' | 'transactions';
+
+const HELD_DESCRIPTION = 'Refundable deposits still held for tenants, per lease. A liability, so it is never counted as revenue.';
+const TRANSACTIONS_DESCRIPTION = 'Every deposit received, applied to a bill, refunded or voided in a period.';
 
 const STATUS_TONES: Record<DepositLeaseStatus, BadgeTone> = {
   UPCOMING: 'neutral',
@@ -65,7 +72,20 @@ export function depositsHeldCsvRows(report: DepositsHeldReport): (string | numbe
 /** Reports › Deposits Held: refundable deposits the organization still owes tenants, as of a date. */
 @Component({
   selector: 'app-deposits-held',
-  imports: [DatePipe, FormsModule, RouterLink, PIcon, Select, PhpCurrencyPipe, Skeleton, StatusBadge, ReportHeader, AsOfFilter],
+  imports: [
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    PIcon,
+    Select,
+    PhpCurrencyPipe,
+    SegmentedControl,
+    Skeleton,
+    StatusBadge,
+    ReportHeader,
+    AsOfFilter,
+    DepositTransactions,
+  ],
   templateUrl: './deposits-held.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -77,6 +97,13 @@ export class DepositsHeld {
   readonly skeletons = Array.from({ length: 5 });
   readonly propertyOptions = this.filters.propertyOptions;
   readonly statusLabels = DEPOSIT_LEASE_STATUS_LABELS;
+
+  readonly views: readonly SegmentedOption<DepositsView>[] = [
+    { value: 'held', label: 'Held now' },
+    { value: 'transactions', label: 'Transactions' },
+  ];
+  readonly view = signal<DepositsView>('held');
+  private readonly transactions = viewChild(DepositTransactions);
 
   readonly asOf = signal<AsOfSelection>(todaySelection());
   readonly propertyId = signal<string>(ALL_PROPERTIES);
@@ -94,6 +121,13 @@ export class DepositsHeld {
     return `As of ${this.asOfText()} · ${this.filters.labelFor(this.propertyId())}`;
   });
   readonly isEmpty = computed(() => (this.report()?.rows.length ?? 0) === 0);
+
+  readonly description = computed(() => (this.view() === 'held' ? HELD_DESCRIPTION : TRANSACTIONS_DESCRIPTION));
+  readonly headerCaption = computed(() => (this.view() === 'held' ? this.caption() : (this.transactions()?.caption() ?? null)));
+  /** Export and print follow the view on screen. */
+  readonly canExport = computed(() =>
+    this.view() === 'held' ? !this.loading() && !this.isEmpty() : (this.transactions()?.canExport() ?? false),
+  );
   /** Held on leases that have ended: usually due back to the tenant now. */
   readonly endedBalance = computed(() =>
     (this.report()?.rows ?? [])
@@ -137,7 +171,18 @@ export class DepositsHeld {
     window.print();
   }
 
+  /** Back on Held now, the property may have changed under Transactions: run it again. */
+  setView(view: DepositsView): void {
+    if (this.view() === view) return;
+    this.view.set(view);
+    if (view === 'held') this.load();
+  }
+
   exportCsv(): void {
+    if (this.view() === 'transactions') {
+      this.transactions()?.exportCsv();
+      return;
+    }
     const report = this.report();
     if (report) downloadCsv(`deposits-held_${report.asOf}.csv`, toCsv(depositsHeldCsvRows(report)));
   }

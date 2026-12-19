@@ -10,7 +10,7 @@ import { BillsService } from '../../../bills/services/bills.service';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { ChargeItemsService } from '../../../settings/services/charge-items.service';
 import { DepositsService } from '../../services/deposits.service';
-import { LeaseDeposits, depositHistoryRows } from './lease-deposits';
+import { LeaseDeposits, depositHistoryRows, depositMoveSummary } from './lease-deposits';
 
 function transaction(overrides: Partial<DepositTransaction>): DepositTransaction {
   return {
@@ -166,5 +166,66 @@ describe('LeaseDeposits', () => {
     expect(buttons(host)).not.toContain('Refund');
     expect(buttons(host)).not.toContain('Record payment');
     expect(buttons(host)).not.toContain('Post deposit charge');
+  });
+
+  it('prompts to settle a deposit still held after move-out, with apply and refund in the prompt', async () => {
+    const host = await render(lease({ terminatedAt: '2026-11-30T00:00:00.000Z' }));
+    const prompt = host.querySelector('[aria-labelledby="lease-deposits-settle-heading"]') as HTMLElement;
+
+    expect(prompt.textContent).toContain('Moved out · ₱13,000.00 still held');
+    expect(buttons(prompt)).toEqual(['Apply to bill', 'Refund']);
+    expect(buttons(host).filter((label) => label === 'Refund')).toHaveLength(1);
+
+    (prompt.querySelectorAll('button')[1] as HTMLButtonElement).click();
+    expect(fixture.componentInstance.refunding()).toBe(true);
+  });
+
+  it('treats a lease past its end date as moved out, and leaves a settled one alone', async () => {
+    let host = await render(lease({ startDate: '2024-01-01', endDate: '2025-01-01' }));
+    expect(host.textContent).toContain('Moved out · ₱13,000.00 still held');
+
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    host = await render(lease({ terminatedAt: '2026-11-30T00:00:00.000Z' }), { ...deposit, heldBalance: '0.00' });
+    expect(host.querySelector('[aria-labelledby="lease-deposits-settle-heading"]')).toBeNull();
+  });
+
+  it('says what is left after a refund: held now and still owed on the lease', async () => {
+    const host = await render();
+    fixture.componentInstance.onMoved(
+      { ...deposit, heldBalance: '3000.00', unpaidBills: { count: 2, balance: '1200.00' } },
+      'Refund recorded',
+    );
+    fixture.detectChanges();
+
+    const summary = host.querySelector('[role="status"]')?.textContent ?? '';
+    expect(summary).toContain('Refund recorded.');
+    expect(summary).toContain('₱3,000.00 still held · ₱1,200.00 still owed on 2 bills.');
+  });
+});
+
+describe('depositMoveSummary', () => {
+  const base: LeaseDeposit = {
+    leaseId: 'lease-1',
+    heldBalance: '0.00',
+    held: '15000.00',
+    refunded: '15000.00',
+    applied: '0.00',
+    pendingCharges: [],
+    transactions: [],
+  };
+
+  it('says nothing is held or owed once the deposit is settled', () => {
+    expect(depositMoveSummary('Deposit applied', { ...base, unpaidBills: { count: 0, balance: '0.00' } })).toEqual({
+      title: 'Deposit applied',
+      detail: 'Nothing held now · nothing owed on this lease.',
+    });
+  });
+
+  it('names one bill in the singular, and skips the owed part when an older API leaves it out', () => {
+    expect(depositMoveSummary('Deposit applied', { ...base, heldBalance: '500.00', unpaidBills: { count: 1, balance: '250.00' } }).detail).toBe(
+      '₱500.00 still held · ₱250.00 still owed on 1 bill.',
+    );
+    expect(depositMoveSummary('Refund recorded', { ...base, heldBalance: '500.00' }).detail).toBe('₱500.00 still held.');
   });
 });

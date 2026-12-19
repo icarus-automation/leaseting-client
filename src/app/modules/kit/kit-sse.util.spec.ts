@@ -42,6 +42,23 @@ describe('Ask Kit SSE framing', () => {
     expect(decodeKitSseFrame(frame)).toEqual({ event: { type: 'delta', text: 'Hi' } });
   });
 
+  it('reads what Kit is doing from a status event, and marks the opening greeting', () => {
+    const [status] = parseSseBlock('event: status\ndata: {"phase":"tool","label":"Checking unit 102\'s   lease history…"}');
+    expect(decodeKitSseFrame(status)).toEqual({
+      event: { type: 'status', phase: 'tool', label: "Checking unit 102's lease history…" },
+    });
+
+    const [opening] = parseSseBlock('event: delta\ndata: {"text":"Hey, Ace.\\n\\n","opening":true}');
+    expect(decodeKitSseFrame(opening)).toEqual({ event: { type: 'delta', text: 'Hey, Ace.\n\n', opening: true } });
+  });
+
+  it('skips a status event it cannot read instead of failing the reply', () => {
+    for (const data of ['{"phase":"dreaming","label":"Hmm"}', '{"phase":"tool","label":"   "}', '{"phase":"tool"}', 'not json']) {
+      const [frame] = parseSseBlock(`event: status\ndata: ${data}`);
+      expect(decodeKitSseFrame(frame)).toBeNull();
+    }
+  });
+
   it('accepts a started event without extra fields', () => {
     const [frame] = parseSseBlock('event: started\ndata: {}');
     expect(decodeKitSseFrame(frame)).toEqual({ event: { type: 'started' } });

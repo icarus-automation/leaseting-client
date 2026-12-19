@@ -133,16 +133,18 @@
               }
             }
             @if (showThinking()) {
-              <div class="flex items-center gap-3" role="status" aria-live="polite" aria-label="Kit is thinking">
-                <app-kit-head variant="avatar" [mood]="kitThinkingMood" class="shrink-0" />
-                <span class="flex items-center gap-2">
+              <div class="flex items-center gap-3" [class.pl-11]="thinkingUnderReply()" role="status" aria-live="polite">
+                @if (!thinkingUnderReply()) {
+                  <app-kit-head variant="avatar" [mood]="kitThinkingMood" class="shrink-0" />
+                }
+                <span class="flex min-w-0 items-center gap-2">
                   <p-progress-spinner
                     class="m-0 h-3.5 w-3.5 shrink-0 text-primary"
                     strokeWidth="6"
                     animationDuration=".65s"
                     aria-hidden="true"
                   />
-                  <span class="text-[13px] text-muted">Thinking</span>
+                  <span class="truncate text-[13px] text-muted">{{ thinkingLabel() }}</span>
                 </span>
               </div>
             }

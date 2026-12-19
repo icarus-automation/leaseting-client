@@ -16,7 +16,7 @@
             <span>Post deposit charge</span>
           </button>
         }
-        @if (canMoveMoney() && holds()) {
+        @if (canMoveMoney() && holds() && !needsSettlement()) {
           <button
             type="button"
             class="inline-flex h-8 items-center gap-1.5 rounded-base border border-border bg-background px-3 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
@@ -53,6 +53,65 @@
       <button type="button" class="ml-auto font-medium text-primary hover:underline" (click)="retry()">Retry</button>
     </div>
   } @else if (deposit(); as data) {
+    @if (lastMove(); as move) {
+      <div
+        class="mt-3 flex items-start gap-2 rounded-base border border-[color-mix(in_oklab,var(--success)_30%,transparent)] bg-muted-success px-3 py-2.5 text-[13px] text-body"
+        role="status"
+      >
+        <svg pIcon="check-circle" class="mt-0.5 shrink-0 text-success" [size]="16" aria-hidden="true"></svg>
+        <p class="m-0 min-w-0 flex-1">
+          <span class="font-medium text-heading">{{ move.title }}.</span>
+          {{ move.detail }}
+        </p>
+        <button
+          type="button"
+          class="flex h-6 w-6 shrink-0 items-center justify-center rounded-base text-muted transition-colors duration-150 ease-out hover:bg-background hover:text-body motion-reduce:transition-none"
+          aria-label="Dismiss"
+          (click)="lastMove.set(null)"
+        >
+          <svg pIcon="times" [size]="12" aria-hidden="true"></svg>
+        </button>
+      </div>
+    }
+
+    @if (needsSettlement()) {
+      <div
+        class="mt-3 flex flex-wrap items-center gap-3 rounded-base border border-[color-mix(in_oklab,var(--warning)_35%,transparent)] bg-muted-warning px-3 py-2.5"
+        role="region"
+        aria-labelledby="lease-deposits-settle-heading"
+      >
+        <svg pIcon="exclamation-triangle" class="shrink-0 text-warning" [size]="16" aria-hidden="true"></svg>
+        <div class="min-w-0 flex-1">
+          <p id="lease-deposits-settle-heading" class="m-0 text-[13px] font-medium text-heading">
+            Moved out · {{ data.heldBalance | phpCurrency }} still held
+          </p>
+          <p class="m-0 text-[12.5px] text-body">
+            Apply it to any unpaid bills, then refund the rest, so the deposit comes to {{ 0 | phpCurrency }}.
+          </p>
+        </div>
+        @if (canMoveMoney()) {
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="inline-flex h-8 items-center gap-1.5 rounded-base border border-border bg-background px-3 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+              (click)="applying.set(true)"
+            >
+              <svg pIcon="receipt" [size]="12" aria-hidden="true"></svg>
+              <span>Apply to bill</span>
+            </button>
+            <button
+              type="button"
+              class="inline-flex h-8 items-center gap-1.5 rounded-base border-none bg-primary px-3 text-[12.5px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover motion-reduce:transition-none"
+              (click)="refunding.set(true)"
+            >
+              <svg pIcon="replay" [size]="12" aria-hidden="true"></svg>
+              <span>Refund</span>
+            </button>
+          </div>
+        }
+      </div>
+    }
+
     <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
       <div class="col-span-2 flex flex-col gap-0.5 rounded-base bg-surface px-3 py-2.5 sm:col-span-1">
         <dt class="text-[12px] font-medium text-muted">Held now</dt>

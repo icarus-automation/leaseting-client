@@ -63,6 +63,10 @@ export class Leases {
   readonly canManage = computed(() => this.auth.can('leases:manage'));
 
   readonly items = signal<LeaseListItem[]>([]);
+  /** Held deposits show to staff who may see payments, once the API sends them. */
+  readonly showDeposits = computed(
+    () => this.auth.can('payments:view') && this.items().some((lease) => lease.heldDeposit !== undefined && lease.heldDeposit !== null),
+  );
   readonly meta = signal<PageMeta | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -138,6 +142,11 @@ export class Leases {
 
   status(lease: LeaseListItem): { label: string; tone: BadgeTone } {
     return leaseStatus(lease);
+  }
+
+  /** Money still held on a lease that has ended or been terminated: due back, or due on a bill. */
+  heldAfterMoveOut(lease: LeaseListItem): boolean {
+    return Number(lease.heldDeposit ?? 0) > 0 && (lease.terminatedAt !== null || isPastDue(lease.endDate));
   }
 
   daysLeft(lease: LeaseListItem): number | null {

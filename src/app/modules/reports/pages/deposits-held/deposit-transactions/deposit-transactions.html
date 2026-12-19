@@ -1,0 +1,173 @@
+<section
+  class="grid gap-4 rounded-base border border-border bg-background p-4 print:hidden min-[1100px]:grid-cols-4"
+  aria-label="Report filters"
+>
+  <div class="flex flex-col gap-1.5">
+    <label class="text-[13px] font-medium text-heading" for="deposit-transactions-preset">Period</label>
+    <p-select
+      inputId="deposit-transactions-preset"
+      [options]="presets"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="preset()"
+      (ngModelChange)="onPresetChange($event)"
+      styleClass="w-full"
+      appendTo="body"
+    />
+  </div>
+
+  <div class="flex flex-col gap-1.5">
+    <label class="text-[13px] font-medium text-heading" for="deposit-transactions-from">From</label>
+    <p-datepicker
+      inputId="deposit-transactions-from"
+      [ngModel]="range().from"
+      (ngModelChange)="setFrom($event)"
+      dateFormat="M d, yy"
+      [maxDate]="range().to"
+      [showIcon]="true"
+      appendTo="body"
+      styleClass="w-full"
+    />
+  </div>
+
+  <div class="flex flex-col gap-1.5">
+    <label class="text-[13px] font-medium text-heading" for="deposit-transactions-to">To</label>
+    <p-datepicker
+      inputId="deposit-transactions-to"
+      [ngModel]="range().to"
+      (ngModelChange)="setTo($event)"
+      dateFormat="M d, yy"
+      [minDate]="range().from"
+      [showIcon]="true"
+      appendTo="body"
+      styleClass="w-full"
+    />
+  </div>
+
+  <div class="flex flex-col gap-1.5">
+    <label class="text-[13px] font-medium text-heading" for="deposit-transactions-property">Property</label>
+    <p-select
+      inputId="deposit-transactions-property"
+      [options]="propertyOptions()"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="propertyId()"
+      (ngModelChange)="onPropertyChange($event)"
+      styleClass="w-full"
+      appendTo="body"
+    />
+  </div>
+</section>
+
+@if (loading()) {
+  <div class="overflow-hidden rounded-base border border-border">
+    @for (row of skeletons; track $index) {
+      <app-skeleton variant="row" />
+    }
+  </div>
+} @else if (error(); as message) {
+  <div
+    class="flex items-center gap-2 rounded-base border border-[color-mix(in_oklab,var(--destructive)_28%,transparent)] bg-muted-destructive px-3 py-2.5 text-[13px] text-body"
+    role="alert"
+  >
+    <svg pIcon="exclamation-circle" class="shrink-0 text-destructive" [size]="16" aria-hidden="true"></svg>
+    <span>{{ message }}</span>
+    <button type="button" class="ml-auto text-[13px] font-medium text-primary hover:underline" (click)="load()">
+      Retry
+    </button>
+  </div>
+} @else if (report(); as data) {
+  @if (isEmpty()) {
+    <div class="flex flex-col items-center gap-3 rounded-base border border-dashed border-border bg-background px-6 py-12 text-center">
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-muted">
+        <svg pIcon="history" [size]="18" aria-hidden="true"></svg>
+      </div>
+      <div class="flex flex-col gap-1">
+        <h2 class="font-heading text-[15px] font-semibold text-heading">No deposit activity</h2>
+        <p class="max-w-[46ch] text-[13px] leading-relaxed text-muted">
+          Nothing was received, applied or refunded from {{ rangeText() }}. Try a longer period.
+        </p>
+      </div>
+    </div>
+  } @else {
+    <div class="grid gap-3 sm:grid-cols-4">
+      <div class="flex flex-col gap-0.5 rounded-base border border-border bg-background px-4 py-3">
+        <span class="text-[12.5px] font-medium text-muted">Received</span>
+        <span class="font-heading text-xl font-semibold tabular-nums text-heading">{{ data.totals.received | phpCurrency }}</span>
+      </div>
+      <div class="flex flex-col gap-0.5 rounded-base border border-border bg-background px-4 py-3">
+        <span class="text-[12.5px] font-medium text-muted">Applied to bills</span>
+        <span class="font-heading text-xl font-semibold tabular-nums text-heading">{{ data.totals.applied | phpCurrency }}</span>
+      </div>
+      <div class="flex flex-col gap-0.5 rounded-base border border-border bg-background px-4 py-3">
+        <span class="text-[12.5px] font-medium text-muted">Refunded</span>
+        <span class="font-heading text-xl font-semibold tabular-nums text-heading">{{ data.totals.refunded | phpCurrency }}</span>
+      </div>
+      <div class="flex flex-col gap-0.5 rounded-base border border-border bg-background px-4 py-3">
+        <span class="text-[12.5px] font-medium text-muted">Net change in held</span>
+        <span class="font-heading text-xl font-semibold tabular-nums text-heading">
+          {{ netChange() < 0 ? '−' : '' }}{{ (netChange() < 0 ? -netChange() : netChange()) | phpCurrency }}
+        </span>
+        <span class="text-[12px] tabular-nums text-muted">
+          {{ data.totals.count }} movement{{ data.totals.count === 1 ? '' : 's' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="relative overflow-x-auto rounded-base border border-border print:overflow-visible print:rounded-none">
+      <table class="w-full min-w-[52rem] border-collapse text-left print:min-w-0">
+        <caption class="sr-only">Deposit activity from {{ data.from }} to {{ data.to }}, newest first.</caption>
+        <thead>
+          <tr class="border-b border-border bg-surface">
+            <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Date</th>
+            <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Tenant</th>
+            <th scope="col" class="px-4 py-2.5 text-[12.5px] font-medium text-muted">Activity</th>
+            <th scope="col" class="px-4 py-2.5 text-right text-[12.5px] font-medium text-muted">Amount</th>
+            <th scope="col" class="hidden px-4 py-2.5 text-[12.5px] font-medium text-muted md:table-cell">Reference</th>
+            <th scope="col" class="hidden px-4 py-2.5 text-[12.5px] font-medium text-muted md:table-cell">By</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of rows(); track item.row.id) {
+            <tr class="border-b border-border align-top last:border-b-0">
+              <td class="whitespace-nowrap px-4 py-2.5 text-[13px] text-body">{{ item.row.occurredOn | date: 'MMM d, y' }}</td>
+              <th scope="row" class="px-4 py-2.5 text-left font-normal">
+                <a
+                  [routerLink]="['/residents', item.row.residentId]"
+                  class="rounded-[2px] text-[13.5px] font-medium text-body hover:text-primary hover:underline"
+                >{{ item.row.residentName }}</a>
+                <a
+                  [routerLink]="['/leases', item.row.leaseId]"
+                  class="block rounded-[2px] text-[12px] text-muted hover:text-primary hover:underline"
+                >{{ item.row.propertyName }} · Unit {{ item.row.unitNo }}</a>
+              </th>
+              <td class="px-4 py-2.5 text-[13px]">
+                <span class="flex flex-wrap items-center gap-2">
+                  <span class="font-medium text-heading" [class.line-through]="item.row.isReversed">{{ item.label }}</span>
+                  @if (item.row.isReversed) {
+                    <app-status-badge tone="neutral" label="Voided" />
+                  }
+                </span>
+                @if (item.detail) {
+                  <span class="mt-0.5 block text-[12.5px] text-muted">{{ item.detail }}</span>
+                }
+              </td>
+              <td
+                class="whitespace-nowrap px-4 py-2.5 text-right text-[13px] font-medium tabular-nums"
+                [class]="item.effect < 0 ? 'text-body' : 'text-success'"
+              >
+                {{ item.effect < 0 ? '−' : '+' }}{{ (item.effect < 0 ? -item.effect : item.effect) | phpCurrency }}
+              </td>
+              <td class="hidden px-4 py-2.5 text-[12.5px] text-muted md:table-cell">{{ item.row.referenceNo ?? '-' }}</td>
+              <td class="hidden px-4 py-2.5 text-[12.5px] text-muted md:table-cell">{{ item.row.createdByName ?? '-' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-[12.5px] leading-relaxed text-muted print:hidden">
+      Amounts are signed by what they did to the deposit held: received adds, applied and refunded take away. A voided payment or application nets out of the totals.
+    </p>
+  }
+}

@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 
-import type { DepositsHeldReport } from '../../../../core/models/deposit.types';
+import type { DepositTransactionsReport, DepositsHeldReport } from '../../../../core/models/deposit.types';
 import { DepositsService } from '../../../leases/services/deposits.service';
 import { ReportFiltersService } from '../../services/report-filters.service';
 import { DepositsHeld, depositsHeldCsvRows } from './deposits-held';
@@ -52,17 +52,46 @@ describe('depositsHeldCsvRows', () => {
   });
 });
 
+const transactions: DepositTransactionsReport = {
+  from: '2026-12-01',
+  to: '2026-12-19',
+  rows: [
+    {
+      id: 't-2',
+      occurredOn: '2026-12-10',
+      type: 'APPLY_TO_BILL',
+      amount: '3000.00',
+      effect: '-3000.00',
+      reversedType: null,
+      isReversed: false,
+      leaseId: 'lease-1',
+      residentId: 'resident-1',
+      residentName: 'Lauren Tan',
+      propertyId: 'prop-1',
+      propertyName: 'Brickstone',
+      unitNo: '103',
+      bill: { id: 'bill-9', label: 'Repairs' },
+      note: 'Broken window',
+      referenceNo: null,
+      createdByName: 'Staff One',
+    },
+  ],
+  totals: { count: 1, received: '0.00', applied: '3000.00', refunded: '0.00', netChange: '-3000.00' },
+};
+
 describe('DepositsHeld', () => {
   const heldReport = vi.fn();
+  const transactionsReport = vi.fn();
   let fixture: ComponentFixture<DepositsHeld>;
 
   beforeEach(async () => {
     heldReport.mockReturnValue(of(report));
+    transactionsReport.mockReturnValue(of(transactions));
     await TestBed.configureTestingModule({
       imports: [DepositsHeld],
       providers: [
         provideRouter([]),
-        { provide: DepositsService, useValue: { heldReport } },
+        { provide: DepositsService, useValue: { heldReport, transactionsReport } },
         {
           provide: ReportFiltersService,
           useValue: {
@@ -92,5 +121,26 @@ describe('DepositsHeld', () => {
     expect(text).toContain('₱12,000.00');
     // Ended leases still holding money are called out: they are usually due back.
     expect(fixture.componentInstance.endedBalance()).toBe(8000);
+    expect(transactionsReport).not.toHaveBeenCalled();
+  });
+
+  it('switches to the Transactions view, which runs this month and exports what it shows', async () => {
+    fixture.componentInstance.setView('transactions');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const text = (host.textContent ?? '').replace(/\s+/g, ' ');
+
+    expect(transactionsReport).toHaveBeenCalledWith(expect.objectContaining({ propertyId: undefined }));
+    expect(text).toContain('Every deposit received, applied to a bill, refunded or voided in a period.');
+    expect(text).toContain('Applied to bill');
+    expect(text).toContain('Repairs · Broken window');
+    expect(text).toContain('−₱3,000.00');
+    expect(fixture.componentInstance.canExport()).toBe(true);
+
+    heldReport.mockClear();
+    fixture.componentInstance.setView('held');
+    expect(heldReport).toHaveBeenCalledTimes(1);
   });
 });

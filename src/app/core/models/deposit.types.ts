@@ -50,6 +50,8 @@ export interface LeaseDeposit {
   pendingCharges: PendingDepositCharge[];
   /** Newest first. */
   transactions: DepositTransaction[];
+  /** Every bill on the lease still owed, deposit bills included. Missing from an older API. */
+  unpaidBills?: { count: number; balance: string };
 }
 
 export interface ResidentDepositSummary {
@@ -59,6 +61,16 @@ export interface ResidentDepositSummary {
   heldBalance: string;
   /** Unpaid on deposit bills: owed, not held yet. */
   pendingAmount: string;
+  /** The lease's dates, which say whether it has ended. Missing from an older API. */
+  startDate?: string;
+  endDate?: string;
+  terminatedAt?: string | null;
+  /** Where the lease stands today. Missing from an older API. */
+  leaseStatus?: DepositLeaseStatus;
+  /** Received, applied to bills, and refunded. Missing from an older API. */
+  held?: string;
+  applied?: string;
+  refunded?: string;
 }
 
 export interface PostDepositChargePayload {
@@ -125,5 +137,42 @@ export interface DepositsHeldReport {
 
 export interface DepositsHeldQuery {
   asOf?: string;
+  propertyId?: string;
+}
+
+/** One deposit movement in Reports › Deposits Held › Transactions. */
+export interface DepositTransactionReportRow {
+  id: string;
+  occurredOn: string;
+  type: DepositTransactionType;
+  amount: string;
+  /** What it did to the held balance: positive adds, negative takes away. */
+  effect: string;
+  /** On a reversal: the type of the transaction it undid. */
+  reversedType: DepositTransactionType | null;
+  isReversed: boolean;
+  leaseId: string;
+  residentId: string;
+  residentName: string;
+  propertyId: string;
+  propertyName: string;
+  unitNo: string;
+  bill: { id: string; label: string } | null;
+  note: string | null;
+  referenceNo: string | null;
+  createdByName: string | null;
+}
+
+export interface DepositTransactionsReport {
+  from: string;
+  to: string;
+  /** Newest first. */
+  rows: DepositTransactionReportRow[];
+  totals: { count: number; received: string; applied: string; refunded: string; netChange: string };
+}
+
+export interface DepositTransactionsQuery {
+  from?: string;
+  to?: string;
   propertyId?: string;
 }

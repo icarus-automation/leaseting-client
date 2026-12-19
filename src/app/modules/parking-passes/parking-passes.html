@@ -117,6 +117,16 @@
                   @if (!pass.endedAt) {
                     <p class="text-[13px] text-body">{{ pass.autoRenew ? 'Auto-renew on' : 'Auto-renew off' }}</p>
                   }
+                  @let due = dueBills(pass);
+                  @if (dueBillsLabel(due); as label) {
+                    <p class="text-[12px] text-destructive tabular-nums">
+                      @if (canViewBills()) {
+                        <a [routerLink]="['/bills', due[0].id]" class="hover:underline">{{ label }}</a>
+                      } @else {
+                        {{ label }}
+                      }
+                    </p>
+                  }
                   @if (nextBill(pass); as bill) {
                     <p class="text-[12px] text-muted tabular-nums">
                       @if (canViewBills()) {
@@ -128,7 +138,7 @@
                       }
                       · due {{ day(bill.dueDate) }}
                     </p>
-                  } @else if (!pass.endedAt && pass.autoRenew) {
+                  } @else if (!pass.endedAt && pass.autoRenew && due.length === 0) {
                     <p class="text-[12px] text-muted">No bill raised yet</p>
                   }
                   @for (bill of flaggedBills(pass); track bill.id) {

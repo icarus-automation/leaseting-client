@@ -72,6 +72,7 @@ describe('briefItemRoute', () => {
     expect(briefItemRoute({ type: 'work_order', id: 'w1' }, can)).toBeNull();
     expect(briefListRoute('payment_review', can)).toBeNull();
     expect(briefListRoute('overdue_bill', can)).toEqual({ commands: ['/bills'] });
+    expect(briefListRoute('bill_cancelled', can)).toEqual({ commands: ['/bills'], queryParams: { status: 'CANCELLED' } });
   });
 });
 
@@ -103,6 +104,10 @@ describe('glanceStats', () => {
 
     expect(overdue).toMatchObject({ key: 'overdue', detail: '1 bill', tone: 'alert' });
     expect(overdue.value).toContain('18,000.00');
+  });
+
+  it('counts recent cancellations without raising an alert', () => {
+    expect(glanceStats({ ...QUIET, cancelledBills: 2 })[0]).toMatchObject({ key: 'cancelled', value: '2', tone: 'normal' });
   });
 });
 

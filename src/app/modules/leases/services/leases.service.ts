@@ -3,12 +3,14 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../../../core/config/api';
+import { SKIP_CACHE_HEADER } from '../../../core/http/cache.interceptor';
 import type { Paginated } from '../../../core/models/api.types';
 import type {
   LeaseDetail,
   LeaseListFilters,
   LeaseListItem,
   LeaseLateFees,
+  LeaseMoveOutSummary,
   LeaseResponse,
   UpdateLeaseLateFeesPayload,
   UpdateLeasePayload,
@@ -36,6 +38,13 @@ export class LeasesService {
   /** Turns automatic late fees on or off, locking the chosen policy on the lease. */
   updateLateFees(id: string, payload: UpdateLeaseLateFeesPayload): Observable<LeaseLateFees> {
     return this.http.put<LeaseLateFees>(`${this.base}/${id}/late-fees`, payload);
+  }
+
+  /** The held deposit and unpaid bills to mention before ending a lease. Never cached: it must be current. */
+  moveOutSummary(id: string): Observable<LeaseMoveOutSummary> {
+    return this.http.get<LeaseMoveOutSummary>(`${this.base}/${id}/move-out`, {
+      headers: { [SKIP_CACHE_HEADER]: 'true' },
+    });
   }
 
   terminate(id: string): Observable<LeaseResponse> {

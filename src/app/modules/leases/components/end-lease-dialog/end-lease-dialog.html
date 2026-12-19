@@ -1,0 +1,86 @@
+<app-form-dialog
+  #dialog
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  [heading]="heading()"
+  [subheading]="subheading()"
+  width="28rem"
+>
+  @if (offeringSettlement()) {
+    <p class="text-[13.5px] leading-relaxed text-body">
+      This lease still holds a
+      <span class="font-semibold tabular-nums text-heading">{{ summary()?.heldDeposit | phpCurrency }}</span>
+      deposit.
+      @if (canSettle()) {
+        Apply it to unpaid bills, or refund it to the tenant.
+      } @else {
+        Someone who can record payments needs to apply it to bills or refund it.
+      }
+    </p>
+  } @else {
+    @if (errorMessage(); as message) {
+      <app-error-banner class="mb-4" [message]="message" />
+    }
+    <p class="text-[13.5px] leading-relaxed text-body">The unit becomes vacant immediately.</p>
+    @if (checking()) {
+      <div class="mt-3" role="status" aria-label="Checking for a held deposit and unpaid bills">
+        <app-skeleton variant="row" />
+      </div>
+    } @else if (summaryError(); as message) {
+      <app-error-banner class="mt-3" [message]="message" [retryable]="true" (retry)="loadSummary()" />
+    } @else if (summary(); as left) {
+      @if (holdsDeposit() || unpaidCount() > 0) {
+        <ul
+          class="m-0 mt-3 flex list-none flex-col gap-2 rounded-base border border-[color-mix(in_oklab,var(--warning)_35%,transparent)] bg-muted-warning px-3 py-2.5 text-[13px] text-body"
+          aria-label="Left to settle"
+        >
+          @if (holdsDeposit()) {
+            <li>
+              <span class="font-semibold tabular-nums text-heading">{{ left.heldDeposit | phpCurrency }}</span>
+              deposit held. It stays held until it is applied to bills or refunded.
+            </li>
+          }
+          @if (unpaidCount() > 0) {
+            <li>
+              <span class="font-semibold tabular-nums text-heading">{{ left.unpaidBills.balance | phpCurrency }}</span>
+              owed on {{ unpaidCount() }} unpaid {{ unpaidCount() === 1 ? 'bill, which stays' : 'bills, which stay' }} owed.
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="mt-2 text-[13px] text-muted">No deposit held and no unpaid bills.</p>
+      }
+    }
+  }
+
+  <ng-container dialog-footer>
+    <button
+      type="button"
+      class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+      (click)="dialog.requestClose()"
+    >
+      {{ offeringSettlement() ? (canSettle() ? 'Later' : 'Close') : 'Cancel' }}
+    </button>
+    @if (!offeringSettlement()) {
+      <button
+        type="button"
+        class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-destructive px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+        [disabled]="checking() || ending()"
+        (click)="endLease()"
+      >
+        @if (ending()) {
+          <p-progress-spinner class="m-0 h-3.5 w-3.5 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
+        }
+        <span>End lease</span>
+      </button>
+    } @else if (canSettle()) {
+      <button
+        type="button"
+        class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
+        (click)="settleDeposit()"
+      >
+        Settle deposit
+      </button>
+    }
+  </ng-container>
+</app-form-dialog>

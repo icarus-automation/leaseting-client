@@ -54,6 +54,7 @@ export interface LeaseDeposit {
   unpaidBills?: { count: number; balance: string };
 }
 
+/** One lease's deposit on a tenant profile. Nothing held and nothing owed means it is settled. */
 export interface ResidentDepositSummary {
   leaseId: string;
   unitNo: string;

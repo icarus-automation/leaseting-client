@@ -3,7 +3,6 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { MessageService } from 'primeng/api';
 import type { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 import type { Subscription } from 'rxjs';
@@ -13,7 +12,6 @@ import { apiErrorMessage } from '../../core/models/api.types';
 import type { PageMeta } from '../../core/models/api.types';
 import type { LeaseListFilters, LeaseListItem } from '../../core/models/lease.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
-import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { Pagination } from '../../shared/ui/pagination/pagination';
 import { SegmentedControl, type SegmentedOption } from '../../shared/ui/segmented-control/segmented-control';
@@ -22,10 +20,11 @@ import { StatusBadge, BadgeTone } from '../../shared/ui/status-badge/status-badg
 import { TableFilters } from '../../shared/ui/table-filters/table-filters';
 import { type FilterField, dateRangeFields, propertyField } from '../../shared/ui/table-filters/table-filters.types';
 import { daysUntil, isPastDue } from '../../shared/utils/date.util';
-import { leaseStatus } from '../../shared/utils/lease-status.util';
+import { hasUnsettledDeposit, leaseStatus } from '../../shared/utils/lease-status.util';
 import { showPopupMenu } from '../../shared/utils/popup-menu.util';
 import { TableFilterState } from '../../shared/utils/table-filter-state';
 import { injectPropertyOptions } from '../properties/utils/property-options.util';
+import { EndLeaseDialog, type EndLeaseTarget } from './components/end-lease-dialog/end-lease-dialog';
 import { LeasesService } from './services/leases.service';
 
 type LeaseView = 'active' | 'inactive' | 'all';
@@ -49,14 +48,13 @@ const EXPIRY_DAYS = [30, 60, 90];
     Skeleton,
     StatusBadge,
     TableFilters,
+    EndLeaseDialog,
   ],
   templateUrl: './leases.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Leases {
   private readonly leases = inject(LeasesService);
-  private readonly confirm = inject(ConfirmService);
-  private readonly toast = inject(MessageService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -100,6 +98,9 @@ export class Leases {
     ];
   });
 
+  readonly hasUnsettledDeposit = hasUnsettledDeposit;
+  readonly endDialogVisible = signal(false);
+  readonly endTarget = signal<EndLeaseTarget | null>(null);
   readonly skeletons = Array.from({ length: 6 });
   readonly overflowItems = signal<MenuItem[]>([]);
   readonly overflowForId = signal<string | null>(null);
@@ -144,11 +145,6 @@ export class Leases {
     return leaseStatus(lease);
   }
 
-  /** Money still held on a lease that has ended or been terminated: due back, or due on a bill. */
-  heldAfterMoveOut(lease: LeaseListItem): boolean {
-    return Number(lease.heldDeposit ?? 0) > 0 && (lease.terminatedAt !== null || isPastDue(lease.endDate));
-  }
-
   daysLeft(lease: LeaseListItem): number | null {
     if (lease.terminatedAt) return null;
     const days = daysUntil(lease.endDate);
@@ -164,7 +160,7 @@ export class Leases {
       {
         label: 'End lease',
         styleClass: 'row-overflow-danger',
-        command: () => this.confirmTerminate(lease),
+        command: () => this.openEndLease(lease),
       },
     ];
     this.overflowItems.set(items);
@@ -172,29 +168,12 @@ export class Leases {
     showPopupMenu(this.overflowMenu(), event, items);
   }
 
-  confirmTerminate(lease: LeaseListItem): void {
-    this.confirm.danger({
-      header: 'End lease',
-      message: `End the lease for ${lease.resident.firstName} ${lease.resident.lastName} on Unit ${lease.unit.unitNo}? The unit becomes vacant immediately.`,
-      acceptLabel: 'End lease',
-      onAccept: () => {
-        this.leases
-          .terminate(lease.id)
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: () => {
-              this.toast.add({ severity: 'success', summary: 'Lease ended' });
-              this.load(this.meta()?.page ?? 1);
-            },
-            error: (error: unknown) => {
-              this.toast.add({
-                severity: 'error',
-                summary: 'Could not end lease',
-                detail: apiErrorMessage(error),
-              });
-            },
-          });
-      },
+  openEndLease(lease: LeaseListItem): void {
+    this.endTarget.set({
+      id: lease.id,
+      tenant: `${lease.resident.firstName} ${lease.resident.lastName}`,
+      unitNo: lease.unit.unitNo,
     });
+    this.endDialogVisible.set(true);
   }
 }

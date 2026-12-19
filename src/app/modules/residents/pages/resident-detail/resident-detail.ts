@@ -160,6 +160,16 @@ export class ResidentDetailPage {
     if (id) this.load(id);
   }
 
+  /** Refreshes bills and balances after a deposit moved, without the loading state. */
+  refresh(): void {
+    const id = this.params().get('id');
+    if (!id) return;
+    this.residents
+      .get(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (resident) => this.resident.set(resident) });
+  }
+
   onSaved(): void {
     this.toast.add({ severity: 'success', summary: this.kind() === 'owner' ? 'Owner updated' : 'Tenant updated' });
     this.reload();

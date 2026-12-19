@@ -33,6 +33,7 @@ import { FormDialog } from '../form-dialog/form-dialog';
           aria-required="true"
           [attr.aria-invalid]="!!reasonError"
           [attr.aria-describedby]="reasonError ? 'reason-error' : null"
+          [attr.maxlength]="maxLength()"
           class="rounded-base border border-border bg-background px-3 py-2 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
           formControlName="reason"
         ></textarea>
@@ -46,7 +47,7 @@ import { FormDialog } from '../form-dialog/form-dialog';
           class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
           (click)="dialog.requestClose()"
         >
-          Cancel
+          {{ dismissLabel() }}
         </button>
         <button
           type="submit"
@@ -68,6 +69,9 @@ export class ReasonDialog {
   readonly subheading = input<string | null>(null);
   readonly label = input('Reason');
   readonly confirmLabel = input('Confirm');
+  /** The button that closes without confirming. Reword it where "Cancel" could mean the action itself. */
+  readonly dismissLabel = input('Cancel');
+  readonly maxLength = input<number | null>(null);
   readonly confirmed = output<string>();
 
   readonly form = this.fb.nonNullable.group({

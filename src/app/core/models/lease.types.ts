@@ -82,6 +82,12 @@ export interface LeaseListItem extends LeaseResponse {
   heldDeposit?: string | null;
 }
 
+/** What a lease still holds and owes, for confirming that it ends. Decimal strings. */
+export interface LeaseMoveOutSummary {
+  heldDeposit: string;
+  unpaidBills: { count: number; balance: string };
+}
+
 export interface LeaseBillItem {
   id: string;
   type: BillType;

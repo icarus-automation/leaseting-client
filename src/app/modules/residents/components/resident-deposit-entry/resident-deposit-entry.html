@@ -1,0 +1,79 @@
+<app-resident-deposit-row [lease]="lease()" />
+
+<div class="mt-1.5 flex flex-wrap items-center gap-2">
+  @if (canMoveMoney()) {
+    <button
+      type="button"
+      class="inline-flex h-7 items-center rounded-base border border-border bg-background px-2.5 text-[12px] font-medium text-body transition-colors duration-150 ease-out enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      [attr.aria-label]="'Apply to bill, unit ' + lease().summary.unitNo"
+      [disabled]="opening()"
+      (click)="openAction('APPLY')"
+    >
+      Apply to bill
+    </button>
+    <button
+      type="button"
+      class="inline-flex h-7 items-center rounded-base border border-border bg-background px-2.5 text-[12px] font-medium text-body transition-colors duration-150 ease-out enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      [attr.aria-label]="'Refund, unit ' + lease().summary.unitNo"
+      [disabled]="opening()"
+      (click)="openAction('REFUND')"
+    >
+      Refund
+    </button>
+  }
+  <button
+    type="button"
+    class="inline-flex h-7 items-center gap-1 rounded-base border-none bg-transparent px-1 text-[12px] font-medium text-muted transition-colors duration-150 ease-out hover:text-primary motion-reduce:transition-none"
+    [attr.aria-label]="'History, unit ' + lease().summary.unitNo"
+    [attr.aria-expanded]="historyOpen()"
+    [attr.aria-controls]="historyId()"
+    (click)="historyOpen.set(!historyOpen())"
+  >
+    <span>History</span>
+    <svg [pIcon]="historyOpen() ? 'chevron-up' : 'chevron-down'" [size]="10" aria-hidden="true"></svg>
+  </button>
+</div>
+
+<div [id]="historyId()" [hidden]="!historyOpen()" class="mt-1.5">
+  @if (historyError(); as message) {
+    <p class="text-[12.5px] text-body" role="alert">
+      {{ message }}
+      <button type="button" class="font-medium text-primary hover:underline" (click)="loadHistory()">Retry</button>
+    </p>
+  } @else if (history(); as rows) {
+    @if (rows.length === 0) {
+      <p class="text-[12.5px] text-muted">Nothing received yet.</p>
+    } @else {
+      <ul class="m-0 flex list-none flex-col gap-1.5 border-l border-border p-0 pl-3">
+        @for (row of rows; track row.transaction.id) {
+          <li class="text-[12.5px]">
+            <div class="flex items-baseline justify-between gap-3">
+              <span class="min-w-0">
+                <span class="font-medium text-body" [class.line-through]="row.transaction.isReversed">{{ row.label }}</span>
+                @if (row.transaction.isReversed) {
+                  <span class="ml-1 text-muted">(voided)</span>
+                }
+                <span class="ml-1 text-muted">· {{ row.transaction.occurredOn | date: 'MMM d, y' }}</span>
+              </span>
+              <span class="shrink-0 tabular-nums" [class]="row.signedAmount < 0 ? 'text-body' : 'text-success'">
+                {{ row.signedAmount < 0 ? '−' : '+' }}{{ (row.signedAmount < 0 ? -row.signedAmount : row.signedAmount) | phpCurrency }}
+              </span>
+            </div>
+            @if (row.detail; as detail) {
+              <p class="text-muted [overflow-wrap:anywhere]">{{ detail }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="text-[12.5px] text-muted" role="status">Loading history…</p>
+  }
+</div>
+
+@if (deposit(); as ledger) {
+  @if (leaseDetail(); as detail) {
+    <app-deposit-apply-dialog [(visible)]="applying" [lease]="detail" [deposit]="ledger" (saved)="onMoved($event, 'Deposit applied')" />
+    <app-deposit-refund-dialog [(visible)]="refunding" [lease]="detail" [deposit]="ledger" (saved)="onMoved($event, 'Refund recorded')" />
+  }
+}

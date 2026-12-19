@@ -11,6 +11,7 @@
   }
   <p class="mb-4 text-[13px] leading-relaxed text-muted">
     A pass that still covers today keeps the days already paid. A lapsed pass starts again today. The charge is the current monthly price.
+    A bill for the month this pays is cancelled. Bills for earlier months stay owed.
   </p>
   <form id="renew-pass-form" class="flex flex-col gap-1.5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <app-payment-method-fields

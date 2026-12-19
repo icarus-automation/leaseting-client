@@ -48,6 +48,10 @@ const LIST_ROUTES: Record<BriefItemKind, { permission: Permission; route: BriefR
   work_order: { permission: 'maintenance_requests:view', route: { commands: ['/work-orders'] } },
   lease_ending: { permission: 'leases:view', route: { commands: ['/leases'] } },
   parking_shift: { permission: 'parking:view', route: { commands: ['/parking'] } },
+  bill_cancelled: {
+    permission: 'bills:view',
+    route: { commands: ['/bills'], queryParams: { status: 'CANCELLED' } },
+  },
 };
 
 export type CanView = (code: Permission) => boolean;
@@ -60,6 +64,7 @@ export const BRIEF_KIND_LABELS: Record<BriefItemKind, string> = {
   work_order: 'Work order',
   lease_ending: 'Lease ending',
   parking_shift: 'Parking',
+  bill_cancelled: 'Cancelled',
 };
 
 /** The item's page, or null when the viewer may not open it (the title then shows as plain text). */
@@ -164,6 +169,9 @@ export function glanceStats(counts: BriefCounts): GlanceStat[] {
   }
   if (counts.parkingShifts > 0) {
     stats.push({ key: 'parking', label: 'Parking shift', value: String(counts.parkingShifts), detail: 'to check', tone: 'normal' });
+  }
+  if (counts.cancelledBills) {
+    stats.push({ key: 'cancelled', label: 'Cancelled', value: String(counts.cancelledBills), detail: 'recent bills', tone: 'normal' });
   }
   stats.push({
     key: 'vacant',

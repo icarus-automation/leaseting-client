@@ -1,5 +1,7 @@
 import { apiErrorCode, apiErrorMessage } from '../../../core/models/api.types';
+import { formatPhp } from '../../../shared/pipes/php-currency-pipe';
 import type { BadgeTone } from '../../../shared/ui/status-badge/status-badge';
+import { manilaToday } from '../../../shared/utils/date.util';
 import {
   PARKING_PASS_BILL_REVIEW_LABELS,
   type ParkingPass,
@@ -67,14 +69,46 @@ export function isLinked(pass: Pick<ParkingPass, 'leaseId' | 'ownershipId'>): bo
   return pass.leaseId !== null || pass.ownershipId !== null;
 }
 
-/** The bill for the pass's next month, when one is waiting and needs no review. */
-export function waitingBill(pass: Pick<ParkingPass, 'openBills'>): ParkingPassBill | null {
-  return pass.openBills.find((bill) => !bill.needsReview) ?? null;
+/** Unpaid bills that need no review, oldest due first. */
+function payableBills(pass: Pick<ParkingPass, 'openBills'>): ParkingPassBill[] {
+  return pass.openBills.filter((bill) => !bill.needsReview);
 }
 
-/** With auto-renew off, an admin can still raise the next month's bill on an open linked pass. */
-export function canBillByHand(pass: Pick<ParkingPass, 'leaseId' | 'ownershipId' | 'endedAt' | 'autoRenew' | 'openBills'>): boolean {
-  return isLinked(pass) && pass.endedAt === null && !pass.autoRenew && waitingBill(pass) === null;
+/** Unpaid bills already due, today included, oldest first. They stay owed until paid or cancelled. */
+export function dueBills(pass: Pick<ParkingPass, 'openBills'>, today = manilaToday()): ParkingPassBill[] {
+  return payableBills(pass).filter((bill) => bill.dueDate.slice(0, 10) <= today);
+}
+
+/** The bill waiting for the pass's next month, not due yet. Turning auto-renew off cancels it. */
+export function waitingBill(pass: Pick<ParkingPass, 'openBills'>, today = manilaToday()): ParkingPassBill | null {
+  return payableBills(pass).find((bill) => bill.dueDate.slice(0, 10) > today) ?? null;
+}
+
+/** "2 unpaid bills ₱3,000.00 · oldest due Oct 31, 2026", or null when none is due. */
+export function dueBillsLabel(bills: readonly ParkingPassBill[]): string | null {
+  if (bills.length === 0) return null;
+  const owed = formatPhp(bills.reduce((sum, bill) => sum + Number(bill.balance), 0));
+  const oldest = formatPassDay(bills[0].dueDate);
+  return bills.length === 1 ? `Unpaid bill ${owed} · due ${oldest}` : `${bills.length} unpaid bills ${owed} · oldest due ${oldest}`;
+}
+
+/** The day after a `YYYY-MM-DD` date. */
+function dayAfter(iso: string): string {
+  const day = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + 1);
+  return day.toISOString().slice(0, 10);
+}
+
+/**
+ * With auto-renew off, an admin can still bill the month after the paid-through date on an
+ * open linked pass, unless that month has an unpaid bill already. Cancelling it frees the month.
+ */
+export function canBillByHand(
+  pass: Pick<ParkingPass, 'leaseId' | 'ownershipId' | 'endedAt' | 'autoRenew' | 'openBills' | 'paidUntil'>,
+): boolean {
+  if (!isLinked(pass) || pass.endedAt !== null || pass.autoRenew) return false;
+  const nextMonth = dayAfter(pass.paidUntil);
+  return !payableBills(pass).some((bill) => bill.billingPeriod === null || bill.billingPeriod.slice(0, 10) === nextMonth);
 }
 
 export function reviewReasonLabel(reason: ParkingPassBillReviewReason | null): string {

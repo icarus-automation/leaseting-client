@@ -28,6 +28,8 @@ import { SellPassDialog } from './components/sell-pass-dialog/sell-pass-dialog';
 import { ParkingPassesService } from './services/parking-passes.service';
 import {
   canBillByHand,
+  dueBills,
+  dueBillsLabel,
   formatPassDay,
   isLinked,
   passStatus,
@@ -162,6 +164,12 @@ export class ParkingPasses {
     return waitingBill(pass);
   }
 
+  dueBills(pass: ParkingPass) {
+    return dueBills(pass);
+  }
+
+  readonly dueBillsLabel = dueBillsLabel;
+
   flaggedBills(pass: ParkingPass) {
     return pass.openBills.filter((bill) => bill.needsReview);
   }
@@ -202,7 +210,7 @@ export class ParkingPasses {
     return this.canAdminister() && paymentsWithRemainder(pass).length > 0;
   }
 
-  /** Turning auto-renew off cancels the waiting bill, so it asks first when one is there. */
+  /** Turning auto-renew off cancels a next-month bill that is not due yet, so it asks first when one is there. */
   toggleAutoRenew(pass: ParkingPass): void {
     if (!pass.autoRenew) {
       this.saveAutoRenew(pass, true);
@@ -216,8 +224,8 @@ export class ParkingPasses {
     this.confirm.danger({
       header: 'Turn off auto-renew',
       message:
-        `${pass.plateDisplay} will not renew automatically, and its unpaid bill of ${formatPhp(bill.balance)} ` +
-        `due ${formatPassDay(bill.dueDate)} is cancelled. A bill that already has a payment stays open for review.`,
+        `${pass.plateDisplay} will not renew automatically, and its next bill of ${formatPhp(bill.balance)} ` +
+        `due ${formatPassDay(bill.dueDate)} is cancelled. Bills already due stay owed, and one with a payment stays open for review.`,
       acceptLabel: 'Turn off',
       onAccept: () => this.saveAutoRenew(pass, false),
     });
@@ -231,7 +239,7 @@ export class ParkingPasses {
       .subscribe({
         next: (updated) => {
           this.busyPassId.set(null);
-          const bill = waitingBill(updated);
+          const bill = updated.openBills.find((candidate) => !candidate.needsReview);
           this.toast.add({
             severity: 'success',
             summary: 'Next month billed',

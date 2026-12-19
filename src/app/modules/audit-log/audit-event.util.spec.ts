@@ -234,6 +234,13 @@ describe('describeAuditEvent', () => {
     expect(AUDIT_AREA_ACTIONS.bills).toEqual(['BILL_CREATED', 'BILL_EDITED', 'BILL_CANCELLED', 'BILL_DELETED']);
   });
 
+  it('still reads a bill deleted before cancelling replaced it', () => {
+    const deleted = event({ action: 'BILL_DELETED', target: { type: 'BILL', id: 'bill-1', label: 'Rent · 4A' } });
+
+    expect(auditActionLabel('BILL_DELETED')).toBe('Bill deleted');
+    expect(describeAuditEvent(deleted)).toBe('Bill deleted: Rent · 4A');
+  });
+
   it('reads deposit refunds and applications, and late-fee switches on a lease', () => {
     const target = { type: 'LEASE' as const, id: 'lease-1', label: 'Ana Cruz · 101' };
     const read = (action: string, after: Record<string, unknown>) =>

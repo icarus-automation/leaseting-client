@@ -38,7 +38,11 @@ function lease(overrides: Partial<LeaseListItem>): LeaseListItem {
 const page = (data: LeaseListItem[]) => of({ data, meta: { total: data.length, page: 1, limit: 10, lastPage: 1 } });
 
 describe('Leases', { timeout: 15_000 }, () => {
-  const leasesApi = { list: vi.fn(), terminate: vi.fn() };
+  const leasesApi = {
+    list: vi.fn(),
+    terminate: vi.fn(),
+    moveOutSummary: vi.fn(() => of({ heldDeposit: '5000.00', unpaidBills: { count: 1, balance: '8500.00' } })),
+  };
   let permissions: string[];
   let fixture: ComponentFixture<Leases>;
 
@@ -102,5 +106,20 @@ describe('Leases', { timeout: 15_000 }, () => {
     permissions = ['leases:manage', 'payments:view'];
     host = await render([lease({ heldDeposit: null }), lease({ id: 'older' })]);
     expect(headers(host)).not.toContain('Deposits held');
+  });
+
+  it('shows the held deposit and unpaid bills when ending a lease from the row menu', async () => {
+    const host = await render([lease({})]);
+
+    (host.querySelector('[aria-label^="More actions for"]') as HTMLButtonElement).click();
+    fixture.componentInstance.overflowItems()[0].command?.({});
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(leasesApi.moveOutSummary).toHaveBeenCalledWith('lease-1');
+    expect(text(document.body)).toContain('Unit 103 · Lauren Tan');
+    expect(text(document.body)).toContain('₱5,000.00 deposit held');
+    expect(text(document.body)).toContain('₱8,500.00 owed on 1 unpaid bill,');
   });
 });

@@ -38,3 +38,7 @@ Thumbs.db
 
 .cursor/skills/verify-leaseting/.run/
 .cursor/skills/verify-leaseting/evidence/
+
+# pnpm (local only; team uses bun)
+pnpm-lock.yaml
+pnpm-workspace.yaml

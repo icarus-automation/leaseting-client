@@ -1,21 +1,21 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import type { ResidentDepositSummary } from '../../../../core/models/deposit.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { DepositsService } from '../../../leases/services/deposits.service';
-import { ResidentDepositRow } from './resident-deposit-row';
+import { ResidentDepositEntry } from '../resident-deposit-entry/resident-deposit-entry';
 import { groupResidentDeposits } from './resident-deposits.util';
 
 /**
  * Tenant profile › Deposits held: every lease that ever had a deposit, current ones first.
- * Settled past leases fold behind "Show settled". Charging, applying and refunding stay on
- * the lease page. Shows nothing when the tenant never had a deposit, or the list cannot be
- * read (it is a summary, not a gate).
+ * Settled past leases fold behind "Show settled". Applying and refunding work from here too;
+ * charging stays on the lease page. Shows nothing when the tenant never had a deposit, or the
+ * list cannot be read (it is a summary, not a gate).
  */
 @Component({
   selector: 'app-resident-deposits',
-  imports: [PhpCurrencyPipe, ResidentDepositRow],
+  imports: [PhpCurrencyPipe, ResidentDepositEntry],
   template: `
     @if (hasHistory()) {
       <section class="flex flex-col gap-2.5 rounded-base border border-border bg-background p-4" aria-labelledby="resident-deposits-heading">
@@ -27,7 +27,9 @@ import { groupResidentDeposits } from './resident-deposits.util';
         @if (groups().open.length > 0) {
           <ul class="m-0 flex list-none flex-col gap-3 p-0">
             @for (lease of groups().open; track lease.summary.leaseId) {
-              <li><app-resident-deposit-row [lease]="lease" /></li>
+              <li class="border-b border-border pb-3 last:border-b-0 last:pb-0">
+                <app-resident-deposit-entry [lease]="lease" (changed)="onMoved()" />
+              </li>
             }
           </ul>
         } @else {
@@ -47,13 +49,15 @@ import { groupResidentDeposits } from './resident-deposits.util';
           @if (showSettled()) {
             <ul id="resident-deposits-settled" class="m-0 flex list-none flex-col gap-3 border-t border-border p-0 pt-3">
               @for (lease of groups().settled; track lease.summary.leaseId) {
-                <li><app-resident-deposit-row [lease]="lease" /></li>
+                <li class="border-b border-border pb-3 last:border-b-0 last:pb-0">
+                  <app-resident-deposit-entry [lease]="lease" (changed)="onMoved()" />
+                </li>
               }
             </ul>
           }
         }
 
-        <p class="text-[12px] text-muted">Refundable. Not part of the outstanding balance once paid. Apply or refund it from the lease.</p>
+        <p class="text-[12px] text-muted">Refundable. Not part of the outstanding balance once paid.</p>
       </section>
     }
   `,
@@ -65,6 +69,9 @@ export class ResidentDeposits {
 
   readonly residentId = input.required<string>();
 
+  /** Money left a deposit: the tenant's bills and balance may have changed too. */
+  readonly changed = output<void>();
+
   readonly showSettled = signal(false);
   private readonly summaries = signal<ResidentDepositSummary[]>([]);
   readonly groups = computed(() => groupResidentDeposits(this.summaries()));
@@ -73,15 +80,25 @@ export class ResidentDeposits {
 
   constructor() {
     effect(() => {
-      const id = this.residentId();
+      this.residentId();
       untracked(() => {
         this.summaries.set([]);
         this.showSettled.set(false);
-        this.deposits
-          .forResident(id)
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({ next: (summaries) => this.summaries.set(summaries), error: () => this.summaries.set([]) });
+        this.load();
       });
     });
+  }
+
+  onMoved(): void {
+    this.load();
+    this.changed.emit();
+  }
+
+  /** A failed read keeps what is already shown, which is nothing on the first one. */
+  private load(): void {
+    this.deposits
+      .forResident(this.residentId())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (summaries) => this.summaries.set(summaries), error: () => undefined });
   }
 }

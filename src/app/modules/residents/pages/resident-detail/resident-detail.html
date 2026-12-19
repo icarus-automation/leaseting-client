@@ -134,7 +134,7 @@
         <app-resident-risk-panel [residentId]="t.id" />
 
         @if (canViewDeposits()) {
-          <app-resident-deposits [residentId]="t.id" />
+          <app-resident-deposits [residentId]="t.id" (changed)="refresh()" />
         }
       </div>
 
@@ -226,7 +226,7 @@
                     <tr class="border-b border-border last:border-b-0">
                       <td class="px-4 py-3">
                         <a
-                          [routerLink]="['/properties', lease.unit.property.id]"
+                          [routerLink]="['/leases', lease.id]"
                           class="rounded-[2px] text-[13.5px] font-medium text-heading hover:text-primary hover:underline"
                         >
                           Unit {{ lease.unit.unitNo }}

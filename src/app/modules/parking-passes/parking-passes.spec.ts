@@ -7,7 +7,7 @@ import { type Observable, of } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import type { Permission } from '../../core/auth/permissions';
-import type { ParkingPass, SellPassProperty } from '../../core/models/parking-pass.types';
+import type { ParkingPass, ParkingPassBill, SellPassProperty } from '../../core/models/parking-pass.types';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { PropertiesService } from '../properties/services/properties.service';
 import { ChangePlateDialog } from './components/change-plate-dialog/change-plate-dialog';
@@ -54,9 +54,22 @@ function pass(overrides: Partial<ParkingPass> = {}): ParkingPass {
   };
 }
 
+function openBill(id: string, dueDate: string): ParkingPassBill {
+  return {
+    id,
+    amount: '1500.00',
+    paidAmount: '0.00',
+    balance: '1500.00',
+    dueDate,
+    billingPeriod: null,
+    needsReview: false,
+    reviewReason: null,
+  };
+}
+
 describe('ParkingPasses cards', () => {
   const noProperties = (): Observable<SellPassProperty[]> => of([]);
-  const passes = { list: vi.fn(), unlinkCard: vi.fn(), sellProperties: vi.fn(noProperties) };
+  const passes = { list: vi.fn(), setAutoRenew: vi.fn(), unlinkCard: vi.fn(), sellProperties: vi.fn(noProperties) };
   const propertiesApi = { listAll: vi.fn(noProperties) };
   const confirm = { danger: vi.fn() };
   let held: Permission[];
@@ -115,6 +128,30 @@ describe('ParkingPasses cards', () => {
     expect(rows[0]).toContain('Linked');
     expect(rows[0]).toContain('490FA779');
     expect(rows[1]).toContain('No card');
+  });
+
+  it('shows every due month still owed beside the next bill', async () => {
+    const openBills = [openBill('b-1', '2026-01-10'), openBill('b-2', '2026-02-10'), openBill('b-3', '2099-03-10')];
+    await render([pass({ leaseId: 'lease-1', autoRenew: true, openBills })]);
+
+    const row = (fixture.nativeElement as HTMLElement).querySelector('tbody tr')?.textContent ?? '';
+    expect(row).toContain('2 unpaid bills ₱3,000.00 · oldest due Jan 10, 2026');
+    expect(row.replace(/\s+/g, ' ')).toContain('Next bill ₱1,500.00 · due Mar 10, 2099');
+  });
+
+  it('asks before turning auto-renew off only when a bill not due yet would be cancelled', async () => {
+    const owing = pass({ leaseId: 'lease-1', autoRenew: true, openBills: [openBill('b-1', '2026-01-10')] });
+    passes.setAutoRenew.mockReturnValue(of(owing));
+    await render([owing]);
+
+    fixture.componentInstance.toggleAutoRenew(owing);
+    expect(confirm.danger).not.toHaveBeenCalled();
+    expect(passes.setAutoRenew).toHaveBeenCalledWith('pass-1', false);
+
+    fixture.componentInstance.toggleAutoRenew({ ...owing, openBills: [...owing.openBills, openBill('b-2', '2099-03-10')] });
+    expect(confirm.danger).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining('Bills already due stay owed') as string }),
+    );
   });
 
   it('offers Unlink card only with parking_passes:administer', async () => {

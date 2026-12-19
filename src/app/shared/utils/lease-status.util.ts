@@ -20,6 +20,17 @@ export function leaseStatus(lease: LeaseStatusLike): LeaseStatusResult {
   return { label: 'Active', tone: 'success' };
 }
 
+/** The lease ran its term or was ended early. */
+export function isLeaseOver(lease: LeaseStatusLike): boolean {
+  const { label } = leaseStatus(lease);
+  return label === 'Ended' || label === 'Terminated';
+}
+
+/** A lease that is over but still holds its deposit, which someone has to apply to bills or refund. */
+export function hasUnsettledDeposit(lease: LeaseStatusLike & { heldDeposit?: string | null }): boolean {
+  return isLeaseOver(lease) && Number(lease.heldDeposit ?? 0) > 0;
+}
+
 export function isLeaseActive(lease: LeaseStatusLike): boolean {
   return leaseStatus(lease).label === 'Active';
 }

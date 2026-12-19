@@ -11,7 +11,8 @@ export type BriefItemKind =
   | 'payment_review'
   | 'work_order'
   | 'lease_ending'
-  | 'parking_shift';
+  | 'parking_shift'
+  | 'bill_cancelled';
 
 export type BriefLinkType = 'bill' | 'payment_submission' | 'work_order' | 'lease' | 'parking_shift';
 
@@ -56,6 +57,8 @@ export interface BriefCounts {
   workOrders: number;
   leasesEnding: number;
   parkingShifts: number;
+  /** Bills cancelled in the last few days. Missing from a brief written before they were listed. */
+  cancelledBills?: number;
   vacantUnits: number;
   totalUnits: number;
 }

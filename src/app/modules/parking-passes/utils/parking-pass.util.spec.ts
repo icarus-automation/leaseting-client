@@ -1,6 +1,8 @@
 import {
   BILL_PAID_REFUND_MESSAGE,
   canBillByHand,
+  dueBills,
+  dueBillsLabel,
   formatPassDay,
   passLookupFailure,
   passLookupFailureText,
@@ -75,18 +77,43 @@ describe('parking pass billing display', () => {
   });
 
   it('reads the waiting bill and leaves a flagged one out', () => {
-    expect(waitingBill({ openBills: [bill({ id: 'flagged', needsReview: true }), bill({ id: 'next' })] })?.id).toBe('next');
+    const openBills = [bill({ id: 'flagged', needsReview: true }), bill({ id: 'next' })];
+    expect(waitingBill({ openBills }, '2026-03-01')?.id).toBe('next');
     expect(waitingBill({ openBills: [bill({ needsReview: true, reviewReason: 'auto-renew-off' })] })).toBeNull();
     expect(reviewReasonLabel('month-covered')).toBe('That month is already paid');
   });
 
-  it('lets an admin bill by hand only on an open linked pass with auto-renew off and no waiting bill', () => {
-    const base = { leaseId: 'lease-1', ownershipId: null, endedAt: null, autoRenew: false, openBills: [] as ParkingPassBill[] };
+  it('separates months already due from the next one, counting a bill due today as due', () => {
+    const openBills = [
+      bill({ id: 'january', dueDate: '2026-01-10' }),
+      bill({ id: 'february', dueDate: '2026-02-10T00:00:00.000Z' }),
+      bill({ id: 'march', dueDate: '2026-03-10' }),
+    ];
+
+    expect(dueBills({ openBills }, '2026-02-10').map((due) => due.id)).toEqual(['january', 'february']);
+    expect(waitingBill({ openBills }, '2026-02-10')?.id).toBe('march');
+    expect(waitingBill({ openBills }, '2026-03-10')).toBeNull();
+  });
+
+  it('says how much the due months owe', () => {
+    const january = bill({ dueDate: '2026-01-10' });
+
+    expect(dueBillsLabel([])).toBeNull();
+    expect(dueBillsLabel([january])).toBe('Unpaid bill ₱1,500.00 · due Jan 10, 2026');
+    expect(dueBillsLabel([january, bill({ dueDate: '2026-02-10' })])).toBe(
+      '2 unpaid bills ₱3,000.00 · oldest due Jan 10, 2026',
+    );
+  });
+
+  it('lets an admin bill by hand only on an open linked pass with auto-renew off and no bill for the next month', () => {
+    const base = { leaseId: 'lease-1', ownershipId: null, endedAt: null, autoRenew: false, paidUntil: '2026-03-10', openBills: [] as ParkingPassBill[] };
     expect(canBillByHand(base)).toBe(true);
     expect(canBillByHand({ ...base, autoRenew: true })).toBe(false);
     expect(canBillByHand({ ...base, leaseId: null })).toBe(false);
     expect(canBillByHand({ ...base, endedAt: '2026-03-01T00:00:00.000Z' })).toBe(false);
     expect(canBillByHand({ ...base, openBills: [bill()] })).toBe(false);
+    // The next month's bill was cancelled while a later one stayed owed.
+    expect(canBillByHand({ ...base, openBills: [bill({ billingPeriod: '2026-04-11' })] })).toBe(true);
   });
 });
 

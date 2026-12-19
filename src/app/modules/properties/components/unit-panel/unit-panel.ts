@@ -30,7 +30,7 @@ import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { isPastDue, leaseTermLabel, ordinal } from '../../../../shared/utils/date.util';
 import { unitTone, unitToneLabel } from '../../../../shared/utils/unit-tone.util';
 import { RecordPaymentDialog } from '../../../bills/components/record-payment-dialog/record-payment-dialog';
-import { LeasesService } from '../../../leases/services/leases.service';
+import { EndLeaseDialog, type EndLeaseTarget } from '../../../leases/components/end-lease-dialog/end-lease-dialog';
 import { OwnershipsService } from '../../../ownerships/services/ownerships.service';
 import { OnboardingsService } from '../../../residents/services/onboardings.service';
 import { UnitsService } from '../../services/units.service';
@@ -39,13 +39,12 @@ import { SellUnitDialog } from '../sell-unit-dialog/sell-unit-dialog';
 
 @Component({
   selector: 'app-unit-panel',
-  imports: [DatePipe, PIcon, PhpCurrencyPipe, Skeleton, StatusBadge, RecordPaymentDialog, SellUnitDialog],
+  imports: [DatePipe, PIcon, PhpCurrencyPipe, Skeleton, StatusBadge, EndLeaseDialog, RecordPaymentDialog, SellUnitDialog],
   templateUrl: './unit-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UnitPanel {
   private readonly units = inject(UnitsService);
-  private readonly leasesService = inject(LeasesService);
   private readonly ownershipApi = inject(OwnershipsService);
   private readonly onboardings = inject(OnboardingsService);
   private readonly router = inject(Router);
@@ -67,6 +66,8 @@ export class UnitPanel {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly startingOnboarding = signal(false);
+  readonly endDialogVisible = signal(false);
+  readonly endTarget = signal<EndLeaseTarget | null>(null);
   readonly saleDialogVisible = signal(false);
   readonly resaleWarning = signal<ResaleWarning | null>(null);
   readonly paymentDialogVisible = signal(false);
@@ -145,33 +146,21 @@ export class UnitPanel {
     this.changed.emit();
   }
 
-  confirmEndLease(): void {
-    const lease = this.unit()?.activeLease;
+  openEndLease(): void {
+    const unit = this.unit();
+    const lease = unit?.activeLease;
     if (!lease) return;
-    this.confirm.danger({
-      header: 'End lease',
-      message: 'End this lease now? The unit becomes vacant.',
-      acceptLabel: 'End lease',
-      onAccept: () => {
-        this.leasesService
-          .terminate(lease.id)
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: () => {
-              this.toast.add({ severity: 'success', summary: 'Lease ended' });
-              this.refetch();
-              this.changed.emit();
-            },
-            error: (error: unknown) => {
-              this.toast.add({
-                severity: 'error',
-                summary: 'Could not end lease',
-                detail: apiErrorMessage(error),
-              });
-            },
-          });
-      },
+    this.endTarget.set({
+      id: lease.id,
+      tenant: `${lease.resident.firstName} ${lease.resident.lastName}`,
+      unitNo: unit.unitNo,
     });
+    this.endDialogVisible.set(true);
+  }
+
+  onLeaseEnded(): void {
+    this.refetch();
+    this.changed.emit();
   }
 
   confirmArchive(): void {

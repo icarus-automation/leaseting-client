@@ -108,7 +108,7 @@
                       [routerLink]="['/leases', lease.id]"
                       class="rounded-[2px] font-medium text-heading hover:text-primary hover:underline"
                     >{{ lease.heldDeposit | phpCurrency }}</a>
-                    @if (heldAfterMoveOut(lease)) {
+                    @if (hasUnsettledDeposit(lease)) {
                       <span class="block text-[11.5px] text-muted">Refund or apply</span>
                     }
                   } @else {
@@ -164,5 +164,12 @@
     appendTo="body"
     ariaLabel="Lease actions"
     (onHide)="overflowForId.set(null)"
+  />
+
+  <app-end-lease-dialog
+    [visible]="endDialogVisible()"
+    (visibleChange)="endDialogVisible.set($event)"
+    [lease]="endTarget()"
+    (leaseEnded)="load(meta()?.page ?? 1)"
   />
 </div>

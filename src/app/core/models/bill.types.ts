@@ -50,6 +50,11 @@ export interface BillResponse {
   parkingPassId?: string | null;
   /** A refundable deposit: paid, it is held for the tenant, not earned. Missing from an older API. */
   isDeposit?: boolean;
+  /** Set on a CANCELLED bill, which stays on record but is no longer owed. Missing from an older API. */
+  cancelledAt?: string | null;
+  cancellationReason?: string | null;
+  /** Who cancelled it, or "Parking pass billing" when the system did. */
+  cancelledByName?: string | null;
 }
 
 export interface BillSourceSummary {

@@ -1,5 +1,8 @@
+import { format } from 'date-fns';
+
 import type { AuditAction, AuditArea, AuditEvent } from '../../core/models/audit-event.types';
 import { formatPhp } from '../../shared/pipes/php-currency-pipe';
+import { parseApiDate } from '../../shared/utils/date.util';
 import { systemRoleLabel } from '../settings/utils/member-access.util';
 
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
@@ -45,6 +48,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   BILL_CREATED: 'Bill created',
   BILL_EDITED: 'Bill edited',
   BILL_DELETED: 'Bill deleted',
+  BILL_CANCELLED: 'Bill cancelled',
   PAYMENT_RECORDED: 'Payment recorded',
   DEPOSIT_REFUNDED: 'Deposit refunded',
   DEPOSIT_APPLIED: 'Deposit applied',
@@ -159,7 +163,7 @@ export const AUDIT_AREA_ACTIONS: Record<AuditArea, readonly AuditAction[]> = {
   ],
   leases: ['LEASE_CREATED', 'LEASE_EDITED', 'LEASE_TERMINATED', 'LEASE_LATE_FEES_CHANGED'],
   onboarding: ['ONBOARDING_COMPLETED', 'ONBOARDING_CANCELLED'],
-  bills: ['BILL_CREATED', 'BILL_EDITED', 'BILL_DELETED'],
+  bills: ['BILL_CREATED', 'BILL_EDITED', 'BILL_CANCELLED', 'BILL_DELETED'],
   payments: [
     'PAYMENT_RECORDED',
     'PAYMENT_VOIDED',
@@ -339,6 +343,12 @@ export function describeAuditEvent(event: AuditEvent): string {
       const money = amount ? formatPhp(amount) : 'a payment';
       return reason ? `Refunded ${money} on ${target}. ${reason}` : `Refunded ${money} on ${target}`;
     }
+    case 'BILL_CANCELLED': {
+      const dueDate = text(after, 'dueDate');
+      const reason = text(after, 'reason');
+      const due = dueDate ? `, due ${format(parseApiDate(dueDate), 'MMM d, yyyy')}` : '';
+      return `Cancelled ${target}${due}${reason ? `. ${reason}` : ''}`;
+    }
     case 'DEPOSIT_REFUNDED': {
       const amount = text(after, 'amount');
       return `Refunded ${amount ? formatPhp(amount) : 'a deposit'} of ${target}'s deposit`;
@@ -395,6 +405,8 @@ const FIELD_LABELS: Record<string, string> = {
   roleName: 'Role name',
   resolveNote: 'Note to tenant',
   cancelReason: 'Reason',
+  cancelledBy: 'Cancelled by',
+  dueDate: 'Due date',
   reopenNote: 'Still not fixed',
   heldBalance: 'Held after',
   refundedOn: 'Refunded on',

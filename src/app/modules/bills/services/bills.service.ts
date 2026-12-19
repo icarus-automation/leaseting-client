@@ -10,7 +10,6 @@ import type {
   BillDetail,
   BillListFilters,
   BillListItem,
-  BillResponse,
   BillsSummary,
   CreateBillPayload,
   CreateUtilityRunPayload,
@@ -138,7 +137,11 @@ export class BillsService {
     return this.http.patch<BillListItem>(`${this.base}/${id}`, { amount });
   }
 
-  delete(id: string): Observable<BillResponse> {
-    return this.http.delete<BillResponse>(`${this.base}/${id}`);
+  /**
+   * Keeps the bill on record as Cancelled. The API refuses (409) one with payment
+   * history, a late fee, or a Residence Care proof awaiting review.
+   */
+  cancel(id: string, reason: string): Observable<BillListItem> {
+    return this.http.post<BillListItem>(`${this.base}/${id}/cancel`, { reason });
   }
 }

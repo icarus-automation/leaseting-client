@@ -2,7 +2,7 @@
   <header class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <h1 class="font-heading text-2xl font-semibold text-heading">Bills</h1>
-      <p class="mt-0.5 text-sm text-muted">Rent, association dues, and utility charges: unpaid, overdue, and settled.</p>
+      <p class="mt-0.5 text-sm text-muted">Rent, association dues, and utility charges: unpaid, overdue, settled, and cancelled.</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <app-generate-menu (generate)="openGenerate($event)" />
@@ -214,6 +214,15 @@
               </td>
               <td class="px-4 py-3">
                 <app-status-badge [tone]="statusBadge(bill).tone" [label]="statusBadge(bill).label" />
+                @if (bill.status === 'CANCELLED') {
+                  <p class="mt-1 max-w-64 text-[12px] text-body [overflow-wrap:anywhere]">{{ bill.cancellationReason }}</p>
+                  <p class="max-w-64 text-[12px] text-muted">
+                    @if (bill.cancelledByName) {
+                      {{ bill.cancelledByName }} ·
+                    }
+                    {{ bill.cancelledAt | date: 'MMM d, y, h:mm a' }}
+                  </p>
+                }
               </td>
               <td class="w-px whitespace-nowrap px-2 py-3" (click)="$event.stopPropagation()">
                 <div class="flex items-center justify-end gap-1">
@@ -225,7 +234,7 @@
                     >
                       Record payment
                     </button>
-                  } @else if (canViewPayments()) {
+                  } @else if (bill.status !== 'CANCELLED' && canViewPayments()) {
                     <button
                       type="button"
                       class="rounded-base border border-border bg-background px-2 py-1 text-[12px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
@@ -234,7 +243,7 @@
                       Payments
                     </button>
                   }
-                  @if (canDelete(bill)) {
+                  @if (canCancel(bill)) {
                     <button
                       type="button"
                       class="flex h-7 w-7 items-center justify-center rounded-base text-muted transition-colors duration-150 ease-out hover:bg-surface hover:text-body motion-reduce:transition-none"
@@ -278,7 +287,14 @@
   [visible]="paymentDialogVisible()"
   (visibleChange)="paymentDialogVisible.set($event)"
   [bill]="paymentTarget()"
-  (changed)="onPaymentsChanged()"
+  (changed)="onBillChanged()"
+/>
+
+<app-cancel-bill-dialog
+  [visible]="cancelDialogVisible()"
+  (visibleChange)="cancelDialogVisible.set($event)"
+  [bill]="cancelTarget()"
+  (cancelled)="onBillChanged()"
 />
 
 <app-generate-soa-dialog

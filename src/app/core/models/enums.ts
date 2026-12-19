@@ -26,7 +26,7 @@ export const BILL_TYPE_OPTIONS = (
 /** Types staff raise by hand. A parking pass bill only comes from its pass, which it extends when paid. */
 export const MANUAL_BILL_TYPE_OPTIONS = BILL_TYPE_OPTIONS.filter((option) => option.value !== 'PARKING_PASS');
 
-export type BillStatus = 'UNPAID' | 'PAID';
+export type BillStatus = 'UNPAID' | 'PAID' | 'CANCELLED';
 
 /** How staff received a payment. ONLINE names the destination the money went to. */
 export type PaymentMethod = 'CASH' | 'CHECK' | 'ONLINE';

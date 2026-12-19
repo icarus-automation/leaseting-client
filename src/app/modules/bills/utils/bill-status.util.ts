@@ -3,13 +3,19 @@ import type { BadgeTone } from '../../../shared/ui/status-badge/status-badge';
 import { isPastDue } from '../../../shared/utils/date.util';
 
 export function billIsOverdue(bill: Pick<BillResponse, 'status' | 'dueDate'>): boolean {
-  return bill.status !== 'PAID' && isPastDue(bill.dueDate);
+  return bill.status === 'UNPAID' && isPastDue(bill.dueDate);
+}
+
+/** Nothing has been paid on it yet. The API refuses to cancel a bill with a payment. */
+export function billIsCancellable(bill: Pick<BillResponse, 'status' | 'paidAmount'>): boolean {
+  return bill.status === 'UNPAID' && Number(bill.paidAmount) === 0;
 }
 
 export function billStatusBadge(
   bill: Pick<BillResponse, 'status' | 'dueDate' | 'paidAmount'>,
 ): { label: string; tone: BadgeTone } {
   if (bill.status === 'PAID') return { label: 'Paid', tone: 'success' };
+  if (bill.status === 'CANCELLED') return { label: 'Cancelled', tone: 'neutral' };
   if (billIsOverdue(bill)) return { label: 'Overdue', tone: 'destructive' };
   return Number(bill.paidAmount) > 0
     ? { label: 'Partial', tone: 'vacant' }

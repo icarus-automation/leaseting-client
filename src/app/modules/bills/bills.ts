@@ -15,9 +15,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/models/api.types';
 import type { PageMeta } from '../../core/models/api.types';
 import type { BillListFilters, BillListItem, BillsSummary } from '../../core/models/bill.types';
-import { BILL_TYPE_LABELS, BILL_TYPE_OPTIONS, BillType } from '../../core/models/enums';
+import { BILL_TYPE_LABELS, BILL_TYPE_OPTIONS, type BillStatus, BillType } from '../../core/models/enums';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
-import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { Pagination } from '../../shared/ui/pagination/pagination';
 import { SegmentedControl } from '../../shared/ui/segmented-control/segmented-control';
@@ -37,15 +36,15 @@ import { injectPropertyOptions } from '../properties/utils/property-options.util
 import { billSourceOf } from '../../shared/utils/bill-source.util';
 import { BillFormDialog } from './components/bill-form-dialog/bill-form-dialog';
 import { BillingRunDialog, type BillingRunKind } from './components/billing-run-dialog/billing-run-dialog';
+import { CancelBillDialog } from './components/cancel-bill-dialog/cancel-bill-dialog';
 import { GenerateMenu, type GenerateAction } from './components/generate-menu/generate-menu';
 import { GenerateSoaDialog } from './components/generate-soa-dialog/generate-soa-dialog';
 import { RecordPaymentDialog } from './components/record-payment-dialog/record-payment-dialog';
 import { BillsService } from './services/bills.service';
-import { billIsOverdue, billStatusBadge } from './utils/bill-status.util';
-import { deleteBillConfirmMessage } from './utils/delete-bill-confirm.util';
+import { billIsCancellable, billIsOverdue, billStatusBadge } from './utils/bill-status.util';
 import { queriedBillToOpen } from './utils/queried-bill.util';
 
-type QuickFilter = 'all' | 'dueToday' | 'overdue' | 'unpaid' | 'paid';
+type QuickFilter = 'all' | 'dueToday' | 'overdue' | 'unpaid' | 'paid' | 'cancelled';
 
 const QUICK_FILTERS: { label: string; value: QuickFilter }[] = [
   { label: 'All', value: 'all' },
@@ -53,6 +52,7 @@ const QUICK_FILTERS: { label: string; value: QuickFilter }[] = [
   { label: 'Overdue', value: 'overdue' },
   { label: 'Unpaid', value: 'unpaid' },
   { label: 'Paid', value: 'paid' },
+  { label: 'Cancelled', value: 'cancelled' },
 ];
 
 /** The three parameters the tabs own between them. */
@@ -62,7 +62,19 @@ const QUICK_FILTER_PARAMS: Record<QuickFilter, FilterPatch> = {
   overdue: { dueToday: null, overdue: true, status: null },
   unpaid: { dueToday: null, overdue: null, status: 'UNPAID' },
   paid: { dueToday: null, overdue: null, status: 'PAID' },
+  cancelled: { dueToday: null, overdue: null, status: 'CANCELLED' },
 };
+
+const STATUS_TABS: Record<BillStatus, QuickFilter> = {
+  UNPAID: 'unpaid',
+  PAID: 'paid',
+  CANCELLED: 'cancelled',
+};
+
+/** The tab a `?status=` link asks for, or null when it names none. */
+function statusTab(status: string | null): QuickFilter | null {
+  return status !== null && Object.hasOwn(STATUS_TABS, status) ? STATUS_TABS[status as BillStatus] : null;
+}
 
 const TYPE_OPTIONS: { label: string; value: BillType | null }[] = [
   { label: 'All types', value: null },
@@ -87,6 +99,7 @@ const TYPE_OPTIONS: { label: string; value: BillType | null }[] = [
     TableFilters,
     BillFormDialog,
     BillingRunDialog,
+    CancelBillDialog,
     GenerateMenu,
     GenerateSoaDialog,
     RecordPaymentDialog,
@@ -99,11 +112,11 @@ export class Bills {
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly canManageBills = computed(() => this.auth.can('bills:manage'));
+  readonly canCancelBills = computed(() => this.auth.can('bills:cancel'));
   readonly canRecordPayments = computed(() => this.auth.can('payments:record'));
   readonly canViewPayments = computed(() => this.auth.can('payments:view'));
 
@@ -123,8 +136,7 @@ export class Bills {
     const { overdue, dueToday, status } = this.filters.values() as BillListFilters;
     if (overdue) return 'overdue';
     if (dueToday) return 'dueToday';
-    if (status === 'UNPAID') return 'unpaid';
-    return status === 'PAID' ? 'paid' : 'all';
+    return statusTab(status ?? null) ?? 'all';
   });
   readonly typeFilter = computed(() => (this.filters.values() as BillListFilters).type ?? null);
   private readonly propertyOptions = injectPropertyOptions();
@@ -153,6 +165,8 @@ export class Bills {
   readonly drawerVisible = signal(false);
   readonly paymentDialogVisible = signal(false);
   readonly paymentTarget = signal<BillListItem | null>(null);
+  readonly cancelDialogVisible = signal(false);
+  readonly cancelTarget = signal<BillListItem | null>(null);
   readonly soaDialogVisible = signal(false);
   readonly runDialogVisible = signal(false);
   readonly runKind = signal<BillingRunKind>('rent');
@@ -164,8 +178,8 @@ export class Bills {
   private listSubscription?: Subscription;
 
   constructor() {
-    const status = this.route.snapshot.queryParamMap.get('status');
-    if (status === 'UNPAID' || status === 'PAID') this.filters.patch({ status });
+    const initialTab = statusTab(this.route.snapshot.queryParamMap.get('status'));
+    if (initialTab) this.filters.patch(QUICK_FILTER_PARAMS[initialTab]);
 
     this.load(1);
     this.loadSummary();
@@ -182,9 +196,7 @@ export class Bills {
           this.billIdFilter.set(billId);
           this.load(1);
         }
-        const status = params.get('status');
-        const wanted: QuickFilter | null =
-          status === 'UNPAID' ? 'unpaid' : status === 'PAID' ? 'paid' : null;
+        const wanted = statusTab(params.get('status'));
         if (wanted && this.quickFilter() !== wanted) {
           this.filters.patch(QUICK_FILTER_PARAMS[wanted]);
           this.load(1);
@@ -320,7 +332,7 @@ export class Bills {
     this.paymentDialogVisible.set(true);
   }
 
-  onPaymentsChanged(): void {
+  onBillChanged(): void {
     this.load(this.meta()?.page ?? 1);
     this.loadSummary();
   }
@@ -343,16 +355,16 @@ export class Bills {
     return billSourceOf(bill);
   }
 
-  canDelete(bill: BillListItem): boolean {
-    return this.canManageBills() && bill.status === 'UNPAID';
+  canCancel(bill: BillListItem): boolean {
+    return this.canCancelBills() && billIsCancellable(bill);
   }
 
   openOverflow(event: Event, bill: BillListItem): void {
     const items: MenuItem[] = [
       {
-        label: 'Delete bill',
+        label: 'Cancel bill',
         styleClass: 'row-overflow-danger',
-        command: () => this.confirmDelete(bill),
+        command: () => this.openCancelDialog(bill),
       },
     ];
     this.overflowItems.set(items);
@@ -360,30 +372,8 @@ export class Bills {
     showPopupMenu(this.overflowMenu(), event, items);
   }
 
-  confirmDelete(bill: BillListItem): void {
-    this.confirm.danger({
-      header: 'Delete bill',
-      message: deleteBillConfirmMessage(bill),
-      acceptLabel: 'Delete',
-      onAccept: () => {
-        this.bills
-          .delete(bill.id)
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: () => {
-              this.toast.add({ severity: 'success', summary: 'Bill deleted' });
-              this.load(this.meta()?.page ?? 1);
-              this.loadSummary();
-            },
-            error: (error: unknown) => {
-              this.toast.add({
-                severity: 'error',
-                summary: 'Cannot delete',
-                detail: apiErrorMessage(error, 'Paid bills cannot be deleted.'),
-              });
-            },
-          });
-      },
-    });
+  openCancelDialog(bill: BillListItem): void {
+    this.cancelTarget.set(bill);
+    this.cancelDialogVisible.set(true);
   }
 }

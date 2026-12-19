@@ -212,6 +212,28 @@ describe('describeAuditEvent', () => {
     ]);
   });
 
+  it('reads a cancelled bill with its due date and reason', () => {
+    const cancelled = event({
+      action: 'BILL_CANCELLED',
+      area: 'bills',
+      target: { type: 'BILL', id: 'bill-1', label: 'Rent · Ana Cruz · 4A' },
+      before: { status: 'Unpaid' },
+      after: { status: 'Cancelled', dueDate: '2026-09-01', reason: 'Billed twice', cancelledBy: 'Parking pass billing' },
+    });
+
+    expect(auditActionLabel('BILL_CANCELLED')).toBe('Bill cancelled');
+    expect(describeAuditEvent(cancelled)).toBe('Cancelled Rent · Ana Cruz · 4A, due Sep 1, 2026. Billed twice');
+    expect(describeAuditEvent({ ...cancelled, after: null })).toBe('Cancelled Rent · Ana Cruz · 4A');
+    expect(auditFieldChanges(cancelled.before, cancelled.after)).toEqual([
+      { key: 'status', label: 'Status', kind: 'changed', before: 'Unpaid', after: 'Cancelled' },
+      { key: 'dueDate', label: 'Due date', kind: 'added', value: '2026-09-01' },
+      { key: 'reason', label: 'Reason', kind: 'added', value: 'Billed twice' },
+      { key: 'cancelledBy', label: 'Cancelled by', kind: 'added', value: 'Parking pass billing' },
+    ]);
+    // Bills deleted before cancelling replaced it stay filterable.
+    expect(AUDIT_AREA_ACTIONS.bills).toEqual(['BILL_CREATED', 'BILL_EDITED', 'BILL_CANCELLED', 'BILL_DELETED']);
+  });
+
   it('reads deposit refunds and applications, and late-fee switches on a lease', () => {
     const target = { type: 'LEASE' as const, id: 'lease-1', label: 'Ana Cruz · 101' };
     const read = (action: string, after: Record<string, unknown>) =>

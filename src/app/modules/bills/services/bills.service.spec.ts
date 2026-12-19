@@ -38,6 +38,14 @@ describe('BillsService payments', () => {
     expect(request.method).toBe('PATCH');
     expect(request.body).toEqual({ amount: 80 });
   });
+
+  it('cancels a bill with the reason instead of deleting it', () => {
+    service.cancel('bill-1', 'Billed twice').subscribe();
+
+    const { request } = http.expectOne(`${API_BASE_URL}/bills/bill-1/cancel`);
+    expect(request.method).toBe('POST');
+    expect(request.body).toEqual({ reason: 'Billed twice' });
+  });
 });
 
 describe('BillsService run previews', () => {

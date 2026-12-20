@@ -117,6 +117,7 @@ export class PropertyDetailPage {
    */
   readonly mapEditor = viewChild<FloorMapEditor>('mapEditor');
   private readonly archivedUnitsPanel = viewChild(ArchivedUnitsPanel);
+  private readonly unitPanel = viewChild(UnitPanel);
 
   readonly activeFloor = computed(() => {
     const id = this.selectedFloorId();
@@ -380,7 +381,10 @@ export class PropertyDetailPage {
   onUnitSaved(unitId: string): void {
     this.toast.add({ severity: 'success', summary: 'Unit saved' });
     this.refreshFloor();
-    if (!this.mapMode()) this.selectedUnitId.set(unitId);
+    if (this.mapMode()) return;
+    // The panel loads when its unit id changes, which saving the unit it already shows does not do.
+    if (this.selectedUnitId() === unitId) this.unitPanel()?.refetch();
+    else this.selectedUnitId.set(unitId);
   }
 
   onUnitArchived(): void {

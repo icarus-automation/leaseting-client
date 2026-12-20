@@ -125,6 +125,8 @@ export class LeaseDeposits {
   readonly applying = signal(false);
   readonly paying = signal(false);
   readonly paymentBill = signal<BillListItem | null>(null);
+  /** The payment dialog opened on its own, right after its charge was posted. */
+  readonly chargePosted = signal(false);
   readonly openingBillId = signal<string | null>(null);
 
   /** The id alone, so refreshing the lease after a payment does not load the ledger twice. */
@@ -178,7 +180,7 @@ export class LeaseDeposits {
     this.toast.add({ severity: 'success', summary: 'Deposit charge posted' });
     this.load();
     this.changed.emit();
-    this.openPayment(bill);
+    this.openPayment(bill, true);
   }
 
   recordPayment(billId: string): void {
@@ -214,8 +216,9 @@ export class LeaseDeposits {
     this.changed.emit();
   }
 
-  private openPayment(bill: BillListItem): void {
+  private openPayment(bill: BillListItem, chargePosted = false): void {
     this.paymentBill.set(bill);
+    this.chargePosted.set(chargePosted);
     this.paying.set(true);
   }
 }

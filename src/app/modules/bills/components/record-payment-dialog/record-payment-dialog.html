@@ -7,6 +7,17 @@
   [dirty]="workspace()?.dirty() ?? false"
   width="36rem"
 >
+  @if (continuesCharge() && bill(); as charge) {
+    <div
+      class="mb-4 flex items-start gap-2 rounded-base border border-[color-mix(in_oklab,var(--success)_30%,transparent)] bg-muted-success px-3 py-2.5 text-[13px] text-body"
+      role="status"
+    >
+      <svg pIcon="check-circle" class="mt-0.5 shrink-0 text-success" [size]="16" aria-hidden="true"></svg>
+      <p class="m-0 min-w-0 flex-1">
+        Deposit charge of {{ charge.amount | phpCurrency }} posted. Record the payment now, or record it later.
+      </p>
+    </div>
+  }
   @if (visible() && target(); as paymentTarget) {
     <app-payment-workspace
       [target]="paymentTarget"
@@ -22,7 +33,7 @@
       class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
       (click)="dialog.requestClose()"
     >
-      Close
+      {{ continuesCharge() ? 'Record later' : 'Close' }}
     </button>
     @if (canRecord()) {
       <button

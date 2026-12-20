@@ -39,6 +39,8 @@ export interface ResidentLeaseBillItem {
   dueDate: string;
   status: BillStatus;
   paidAt: string | null;
+  /** Confirmed payments so far, as a decimal string. Missing from an older API. */
+  paidAmount?: string;
 }
 
 export interface ResidentLeaseItem {

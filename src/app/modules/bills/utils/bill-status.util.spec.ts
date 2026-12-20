@@ -16,6 +16,10 @@ describe('billStatusBadge', () => {
     ).toEqual({ label: 'Unpaid', tone: 'warning' });
   });
 
+  it('reads a bill with no paid amount, from an older API, as Unpaid', () => {
+    expect(billStatusBadge({ status: 'UNPAID', dueDate: '2099-01-01' })).toEqual({ label: 'Unpaid', tone: 'warning' });
+  });
+
   it('never calls a cancelled bill overdue, however old its due date', () => {
     const cancelled = { status: 'CANCELLED', dueDate: '2020-01-01', paidAmount: '0' } as const;
 

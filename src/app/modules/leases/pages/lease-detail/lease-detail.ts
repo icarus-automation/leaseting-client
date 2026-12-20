@@ -10,18 +10,18 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import { BILL_TYPE_LABELS } from '../../../../core/models/enums';
 import {
   LATE_FEE_SOURCE_LABELS,
-  type LeaseBillItem,
   type LeaseDetail,
   type LeaseLateFees,
   type LeaseUtilityBilling,
 } from '../../../../core/models/lease.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
-import { StatusBadge, type BadgeTone } from '../../../../shared/ui/status-badge/status-badge';
-import { isPastDue, leaseTermLabel, ordinal } from '../../../../shared/utils/date.util';
+import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
+import { leaseTermLabel, ordinal } from '../../../../shared/utils/date.util';
 import { formatStoredPerSqmRent } from '../../../../shared/utils/per-sqm-quote';
 import { lateFeePolicyWords } from '../../../../shared/utils/late-fee.util';
 import { leaseStatus } from '../../../../shared/utils/lease-status.util';
+import { billStatusBadge } from '../../../bills/utils/bill-status.util';
 import { LeaseDeposits } from '../../components/lease-deposits/lease-deposits';
 import { LeaseLateFeesDialog } from '../../components/lease-late-fees-dialog/lease-late-fees-dialog';
 import { LeaseUtilityBillingDialog } from '../../components/lease-utility-billing-dialog/lease-utility-billing-dialog';
@@ -59,6 +59,7 @@ export class LeaseDetailPage {
 
   readonly billTypeLabels = BILL_TYPE_LABELS;
   readonly billName = billName;
+  readonly billStatus = billStatusBadge;
   readonly ordinal = ordinal;
 
   readonly status = computed(() => {
@@ -145,12 +146,5 @@ export class LeaseDetailPage {
 
   onUtilitiesSaved(billing: LeaseUtilityBilling): void {
     this.lease.update((lease) => (lease ? { ...lease, ...billing } : lease));
-  }
-
-  billStatus(bill: LeaseBillItem): { label: string; tone: BadgeTone } {
-    if (bill.status === 'PAID') return { label: 'Paid', tone: 'success' };
-    return isPastDue(bill.dueDate)
-      ? { label: 'Overdue', tone: 'destructive' }
-      : { label: 'Unpaid', tone: 'warning' };
   }
 }

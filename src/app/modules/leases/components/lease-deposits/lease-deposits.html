@@ -228,5 +228,10 @@
     <app-deposit-apply-dialog [(visible)]="applying" [lease]="lease()" [deposit]="data" (saved)="onMoved($event, 'Deposit applied')" />
   }
 
-  <app-record-payment-dialog [(visible)]="paying" [bill]="paymentBill()" (changed)="onPaymentChanged()" />
+  <app-record-payment-dialog
+    [(visible)]="paying"
+    [bill]="paymentBill()"
+    [chargePosted]="chargePosted()"
+    (changed)="onPaymentChanged()"
+  />
 </section>

@@ -101,6 +101,8 @@ export class PesoInput implements ControlValueAccessor, Validator {
   readonly readonly = input(false);
   /** Shows an × that empties the field, for optional amounts. */
   readonly showClear = input(false);
+  /** Keeps the separators (4,200.00) on focus until someone types, for a prefilled field its dialog focuses on open. */
+  readonly groupOnFocus = input(false);
 
   readonly text = signal('');
   readonly disabled = signal(false);
@@ -132,7 +134,7 @@ export class PesoInput implements ControlValueAccessor, Validator {
     if (amount === this.amount) return;
     // A new amount arriving mid-focus, like a balance prefill, is selected so typing replaces it.
     this.amount = amount;
-    const draft = formatPesoDraft(amount);
+    const draft = this.focusedText(amount);
     const element = this.field().nativeElement;
     element.value = draft;
     this.text.set(draft);
@@ -163,7 +165,7 @@ export class PesoInput implements ControlValueAccessor, Validator {
   onFocus(): void {
     this.focused = true;
     const element = this.field().nativeElement;
-    const draft = formatPesoDraft(this.amount);
+    const draft = this.focusedText(this.amount);
     element.value = draft;
     this.text.set(draft);
     element.select();
@@ -221,5 +223,9 @@ export class PesoInput implements ControlValueAccessor, Validator {
     this.onChange(null);
     this.onTouched();
     this.focus();
+  }
+
+  private focusedText(amount: number | null): string {
+    return this.groupOnFocus() ? formatPesoDisplay(amount) : formatPesoDraft(amount);
   }
 }

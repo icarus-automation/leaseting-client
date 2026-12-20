@@ -4,11 +4,14 @@ import { MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
+import { KitService } from '../../../../core/kit/kit.service';
+import type { BillListItem } from '../../../../core/models/bill.types';
 import type { DepositTransaction, LeaseDeposit } from '../../../../core/models/deposit.types';
 import type { LeaseDetail } from '../../../../core/models/lease.types';
 import { BillsService } from '../../../bills/services/bills.service';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { ChargeItemsService } from '../../../settings/services/charge-items.service';
+import { PaymentDestinationsService } from '../../../settings/services/payment-destinations.service';
 import { DepositsService } from '../../services/deposits.service';
 import { LeaseDeposits, depositHistoryRows, depositMoveSummary } from './lease-deposits';
 
@@ -101,6 +104,7 @@ describe('LeaseDeposits', () => {
     ],
   };
   const depositsApi = { forLease: vi.fn(), postCharge: vi.fn(), refund: vi.fn(), apply: vi.fn() };
+  const billsApi = { get: vi.fn(), list: vi.fn() };
   let permissions: string[];
   let fixture: ComponentFixture<LeaseDeposits>;
 
@@ -111,7 +115,9 @@ describe('LeaseDeposits', () => {
       providers: [
         provideRouter([]),
         { provide: DepositsService, useValue: depositsApi },
-        { provide: BillsService, useValue: { get: vi.fn(), list: vi.fn() } },
+        { provide: BillsService, useValue: billsApi },
+        { provide: PaymentDestinationsService, useValue: { list: () => of([]) } },
+        { provide: KitService, useValue: { celebrate: vi.fn(), load: vi.fn() } },
         { provide: ChargeItemsService, useValue: { list: vi.fn(() => of([])) } },
         { provide: AuthService, useValue: { can: (permission: string) => permissions.includes(permission) } },
         { provide: MessageService, useValue: { add: vi.fn() } },
@@ -201,6 +207,43 @@ describe('LeaseDeposits', () => {
     const summary = host.querySelector('[role="status"]')?.textContent ?? '';
     expect(summary).toContain('Refund recorded.');
     expect(summary).toContain('₱3,000.00 still held · ₱1,200.00 still owed on 2 bills.');
+  });
+
+  it('continues a posted charge in the payment dialog, and opens it the usual way from Awaiting payment', async () => {
+    const charge = {
+      id: 'dep-2',
+      type: 'OTHER',
+      chargeName: 'Key Deposit',
+      label: 'Key Deposit',
+      amount: '1000.00',
+      paidAmount: '0.00',
+      balance: '1000.00',
+      dueDate: '2026-12-10',
+      status: 'UNPAID',
+      lease: lease(),
+    } as unknown as BillListItem;
+    billsApi.get.mockReturnValue(of({ ...charge, payments: [] }));
+    const host = await render();
+    const dialogText = () => document.querySelector('.p-dialog')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    const settle = async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    fixture.componentInstance.onCharged(charge);
+    await settle();
+    expect(dialogText()).toContain('Record payment · Key Deposit');
+    expect(dialogText()).toContain('Deposit charge of ₱1,000.00 posted.');
+    expect(dialogText()).toContain('Record later');
+
+    fixture.componentInstance.paying.set(false);
+    await settle();
+    [...host.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Record payment')!.click();
+    await settle();
+    expect(dialogText()).toContain('Record payment · Key Deposit');
+    expect(dialogText()).not.toContain('posted.');
+    expect(dialogText()).not.toContain('Record later');
   });
 });
 

@@ -26,6 +26,7 @@
         <app-peso-input
           inputId="payment-amount"
           formControlName="amount"
+          [groupOnFocus]="true"
           [invalid]="!!amountError"
           [ariaDescribedBy]="amountError ? 'payment-amount-error' : undefined"
         />

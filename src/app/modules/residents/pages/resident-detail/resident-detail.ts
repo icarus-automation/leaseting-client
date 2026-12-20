@@ -22,6 +22,7 @@ import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge, BadgeTone } from '../../../../shared/ui/status-badge/status-badge';
 import { isPastDue, ordinal } from '../../../../shared/utils/date.util';
 import { isLeaseActive, leaseStatus } from '../../../../shared/utils/lease-status.util';
+import { billStatusBadge } from '../../../bills/utils/bill-status.util';
 import { ResidentAppAccountNotice } from '../../components/resident-app-account-notice/resident-app-account-notice';
 import { ResidentConsentPanel } from '../../components/resident-consent-panel/resident-consent-panel';
 import { ResidentDeposits } from '../../components/resident-deposits/resident-deposits';
@@ -87,6 +88,7 @@ export class ResidentDetailPage {
 
   readonly billTypeLabels = BILL_TYPE_LABELS;
   readonly billName = billName;
+  readonly billStatus = billStatusBadge;
   readonly acceptedDocumentTypes = ACCEPTED_DOCUMENT_TYPES;
   readonly ordinal = ordinal;
 
@@ -177,13 +179,6 @@ export class ResidentDetailPage {
 
   leaseStatus(lease: ResidentLeaseItem): { label: string; tone: BadgeTone } {
     return leaseStatus(lease);
-  }
-
-  billStatus(bill: ResidentLeaseBillItem): { label: string; tone: BadgeTone } {
-    if (bill.status === 'PAID') return { label: 'Paid', tone: 'success' };
-    return isPastDue(bill.dueDate)
-      ? { label: 'Overdue', tone: 'destructive' }
-      : { label: 'Unpaid', tone: 'warning' };
   }
 
   fileSizeLabel(bytes: number): string {

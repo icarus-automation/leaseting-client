@@ -97,6 +97,8 @@ export interface LeaseBillItem {
   dueDate: string;
   status: BillStatus;
   paidAt: string | null;
+  /** Confirmed payments so far, as a decimal string. Missing from an older API. */
+  paidAmount?: string;
   /** A refundable deposit: paid, it is held for the tenant, not earned. Missing from an older API. */
   isDeposit?: boolean;
 }

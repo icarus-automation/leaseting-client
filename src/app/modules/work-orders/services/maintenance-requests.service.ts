@@ -46,10 +46,6 @@ export class MaintenanceRequestsService {
     return this.move(id, 'reopen', withPhotos({ reopenNote: reopenNote.trim() }, photos));
   }
 
-  photo(url: string): Observable<Blob> {
-    return this.http.get(url, { responseType: 'blob', withCredentials: true });
-  }
-
   private move(id: string, step: string, body: RequestBody | null): Observable<StaffMaintenanceRequest> {
     return this.http
       .post<ApiMaintenanceRequest>(`${this.base}/${id}/${step}`, body)

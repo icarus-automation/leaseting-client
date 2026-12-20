@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -54,9 +54,10 @@ describe('peso text rules', () => {
 
 @Component({
   imports: [ReactiveFormsModule, PesoInput],
-  template: `<app-peso-input inputId="amount" [formControl]="control" [showClear]="true" />`,
+  template: `<app-peso-input inputId="amount" [formControl]="control" [showClear]="true" [groupOnFocus]="groupOnFocus()" />`,
 })
 class Host {
+  readonly groupOnFocus = signal(false);
   readonly control = new FormControl<number | null>(null, [Validators.min(0.01)]);
 }
 
@@ -197,6 +198,47 @@ describe('PesoInput', () => {
     expect(field.value).toBe('1500.00');
     expect(field.selectionStart).toBe(0);
     expect(field.selectionEnd).toBe(7);
+  });
+
+  describe('with groupOnFocus', () => {
+    beforeEach(() => {
+      fixture.componentInstance.groupOnFocus.set(true);
+      control().setValue(4200);
+      fixture.detectChanges();
+    });
+
+    it('keeps the separators on focus, selected so typing replaces the amount', () => {
+      focus();
+      expect(field.value).toBe('4,200.00');
+      expect(field.selectionStart).toBe(0);
+      expect(field.selectionEnd).toBe('4,200.00'.length);
+
+      type('3');
+      type('3500');
+      expect(field.value).toBe('3500');
+      expect(control().value).toBe(3500);
+      blur();
+      expect(field.value).toBe('3,500.00');
+    });
+
+    it('groups an amount the form sets while the field has focus', () => {
+      focus();
+      control().setValue(16600);
+      fixture.detectChanges();
+      expect(field.value).toBe('16,600.00');
+    });
+
+    it('edits inside a grouped amount without moving the caret off the digit typed', () => {
+      focus();
+      field.value = '4,2500.00';
+      field.setSelectionRange(4, 4);
+      field.dispatchEvent(new InputEvent('input', { inputType: 'insertText' }));
+      fixture.detectChanges();
+
+      expect(field.value).toBe('42500.00');
+      expect(field.selectionStart).toBe(3);
+      expect(control().value).toBe(42500);
+    });
   });
 
   it('leaves the draft alone when the form echoes what is being typed', () => {

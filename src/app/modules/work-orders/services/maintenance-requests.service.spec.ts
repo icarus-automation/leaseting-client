@@ -108,15 +108,4 @@ describe('MaintenanceRequestsService', () => {
 
     expect(http.expectOne(`${base}/req-1/resolve`).request.body).toEqual({});
   });
-
-  it('loads a private photo as a blob with the session cookie', () => {
-    const url = `${base}/req-1/photos/0`;
-    service.photo(url).subscribe();
-
-    const req = http.expectOne(url);
-    expect(req.request.method).toBe('GET');
-    expect(req.request.responseType).toBe('blob');
-    expect(req.request.withCredentials).toBe(true);
-    req.flush(new Blob(['jpeg'], { type: 'image/jpeg' }));
-  });
 });

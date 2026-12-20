@@ -54,6 +54,10 @@ const BLANK_UNIT = {
   ratePerSqmOverride: null,
 };
 
+/** The unit number is trimmed before it is sent, so spaces alone count as missing. */
+const unitNoRequired: ValidatorFn = (control) =>
+  String(control.value ?? '').trim() ? null : { required: true };
+
 @Component({
   selector: 'app-unit-form-dialog',
   imports: [ProgressSpinner, ReactiveFormsModule, InputNumber, SegmentedControl, ErrorBanner, FormDialog, PesoInput],
@@ -91,7 +95,7 @@ export class UnitFormDialog {
   };
 
   readonly form = this.fb.nonNullable.group({
-    unitNo: ['', [Validators.required, Validators.maxLength(20)]],
+    unitNo: ['', [unitNoRequired, Validators.maxLength(20)]],
     notes: ['', [Validators.maxLength(2000)]],
     pricingBasis: ['FIXED' as PricingBasis],
     monthlyRent: [null as number | null, [Validators.min(0)]],

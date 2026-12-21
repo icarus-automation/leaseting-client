@@ -55,7 +55,10 @@ export class KitChatService {
     return this.stream(`${this.base}/${id}/messages/stream`, ask);
   }
 
-  /** The @ picker: active tenants within the user's properties, filtered by name or unit. */
+  /**
+   * The @ picker, within the user's properties. Blank lists active and upcoming
+   * tenants; a name or unit lists those first, then former tenants it matches.
+   */
   searchResidents(search: string): Observable<KitMentionOption[]> {
     return this.http.get<KitMentionOption[]>(this.residents, {
       params: new HttpParams().set('search', search),

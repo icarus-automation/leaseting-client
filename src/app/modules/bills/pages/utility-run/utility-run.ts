@@ -37,6 +37,7 @@ import { PropertiesService } from '../../../properties/services/properties.servi
 import { BillsService } from '../../services/bills.service';
 import { consumedReading, deriveRate, utilityRowState, type UtilityRowState } from './utility-run-math.util';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
+import { pesoRangeMessage } from '../../../../shared/ui/peso-input/peso-text.util';
 
 type UtilityType = Extract<BillType, 'ELECTRICITY' | 'WATER'>;
 type RateMode = 'direct' | 'derived';
@@ -318,6 +319,8 @@ export class UtilityRun {
       this.setupForm.markAllAsTouched();
       return;
     }
+    // A negative or over-the-cap bill total says so under its own field.
+    if (pesoRangeMessage(this.rateForm)) return;
     if (this.effectiveRate() == null) {
       this.toast.add({
         severity: 'warn',

@@ -27,6 +27,7 @@ import {
 } from '../../../../core/models/charge-item.types';
 import { BILL_TYPE_LABELS, MANUAL_BILL_TYPE_OPTIONS, type BillType } from '../../../../core/models/enums';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { pesoRangeMessage } from '../../../../shared/ui/peso-input/peso-text.util';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
@@ -98,7 +99,7 @@ export class ChargeItemSettings {
 
   submitCreate(): void {
     if (this.createForm.invalid) {
-      this.createError.set('Use at least 2 characters.');
+      this.createError.set(pesoRangeMessage(this.createForm) ?? 'Use at least 2 characters.');
       return;
     }
 
@@ -144,7 +145,7 @@ export class ChargeItemSettings {
     const id = this.editingId();
     if (!id) return;
     if (this.editForm.invalid) {
-      this.editError.set('Use at least 2 characters.');
+      this.editError.set(pesoRangeMessage(this.editForm) ?? 'Use at least 2 characters.');
       return;
     }
 

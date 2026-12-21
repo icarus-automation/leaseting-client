@@ -209,7 +209,7 @@ describe('LeaseDeposits', () => {
     expect(summary).toContain('₱3,000.00 still held · ₱1,200.00 still owed on 2 bills.');
   });
 
-  it('continues a posted charge in the payment dialog, and opens it the usual way from Awaiting payment', async () => {
+  it('continues a posted charge in the payment dialog with no toast, and opens it the usual way from Awaiting payment', async () => {
     const charge = {
       id: 'dep-2',
       type: 'OTHER',
@@ -236,6 +236,8 @@ describe('LeaseDeposits', () => {
     expect(dialogText()).toContain('Record payment · Key Deposit');
     expect(dialogText()).toContain('Deposit charge of ₱1,000.00 posted.');
     expect(dialogText()).toContain('Record later');
+    // The dialog's banner confirms the charge; a toast would say it twice.
+    expect(TestBed.inject(MessageService).add).not.toHaveBeenCalled();
 
     fixture.componentInstance.paying.set(false);
     await settle();

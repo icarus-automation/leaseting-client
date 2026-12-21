@@ -73,7 +73,7 @@ import { DepositsService } from '../../services/deposits.service';
             <p-datepicker
               inputId="deposit-refund-date"
               formControlName="refundedOn"
-              dateFormat="yy-mm-dd"
+              dateFormat="M d, yy"
               appendTo="body"
               styleClass="w-full"
               [maxDate]="today"

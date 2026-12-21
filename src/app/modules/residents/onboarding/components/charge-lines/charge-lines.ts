@@ -31,7 +31,7 @@ import {
   type ChargeOption,
 } from './charge-line-form';
 import { PesoInput } from '../../../../../shared/ui/peso-input/peso-input';
-import { PESO_MAX_ERROR } from '../../../../../shared/ui/peso-input/peso-text.util';
+import { PESO_MAX_ERROR, PESO_NEGATIVE_ERROR } from '../../../../../shared/ui/peso-input/peso-text.util';
 
 @Component({
   selector: 'app-charge-lines',
@@ -133,11 +133,13 @@ export class ChargeLines {
     return 'Pick a charge.';
   }
 
-  /** Null over the cap too: the peso field says that itself. */
+  /** Null over the cap or below zero too: the peso field says that itself. */
   amountError(group: ChargeLineGroup): string | null {
     this.formTick();
     const { amount } = group.controls;
-    if (amount.valid || !amount.touched || amount.hasError(PESO_MAX_ERROR)) return null;
+    if (amount.valid || !amount.touched || amount.hasError(PESO_MAX_ERROR) || amount.hasError(PESO_NEGATIVE_ERROR)) {
+      return null;
+    }
     return amount.hasError('min') ? 'Use 0 or more.' : 'Enter an amount.';
   }
 

@@ -175,9 +175,11 @@ export class LeaseDeposits {
     this.load();
   }
 
-  /** A posted charge goes straight to the usual payment dialog; closing it leaves the charge owed. */
+  /**
+   * A posted charge goes straight to the usual payment dialog; closing it leaves the charge owed.
+   * The dialog's banner says the charge was posted, so no toast repeats it.
+   */
   onCharged(bill: BillListItem): void {
-    this.toast.add({ severity: 'success', summary: 'Deposit charge posted' });
     this.load();
     this.changed.emit();
     this.openPayment(bill, true);

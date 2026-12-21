@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
-import { PESO_MAX_ERROR } from '../ui/peso-input/peso-text.util';
+import { PESO_MAX_ERROR, PESO_NEGATIVE_ERROR } from '../ui/peso-input/peso-text.util';
 import { createFormErrors } from './form-errors';
 
 describe('createFormErrors', () => {
@@ -17,6 +17,13 @@ describe('createFormErrors', () => {
     form.controls.amount.setErrors({ [PESO_MAX_ERROR]: { max: 99_999_999.99 } });
 
     expect(errors.fieldError('amount')).toBeNull();
+  });
+
+  it('leaves a negative amount to the peso field, even when the form has a minimum too', () => {
+    const { form, errors } = setup();
+    form.controls.amount.setErrors({ min: { min: 0.01, actual: -100 }, [PESO_NEGATIVE_ERROR]: { actual: -100 } });
+
+    expect(errors.fieldError('amount', { min: 'Amount must be at least ₱0.01.' })).toBeNull();
   });
 
   it('still names any other problem with the field', () => {

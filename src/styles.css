@@ -277,19 +277,33 @@ p-confirmdialog > p-dialog:empty {
   z-index: var(--z-toast);
 }
 
-/* Stacks right above the Kit badge (bottom-4 right-4, sm: bottom-6 right-6,
-   3.25rem tall), on the same right edge, clear of Kit's payment pop-in beside
-   it. PrimeNG writes `bottom` and `right` inline, hence !important. */
-.p-toast.p-toast-bottom-right {
-  right: 1rem !important;
-  bottom: 5rem !important;
+/* Toasts stack bottom-center (AppToast). Below 768px a centered card is wide
+   enough to reach the Kit badge (bottom-4 right-4, sm: bottom-6 right-6,
+   3.25rem tall) or Kit's payment pop-in beside it, so the stack starts just
+   above them. PrimeNG writes `bottom` inline, hence !important. */
+@media (max-width: 639.98px) {
+  .p-toast.p-toast-bottom-center {
+    bottom: 5rem !important;
+  }
 }
 
-@media (min-width: 640px) {
-  .p-toast.p-toast-bottom-right {
-    right: 1.5rem !important;
+@media (min-width: 640px) and (max-width: 767.98px) {
+  .p-toast.p-toast-bottom-center {
     bottom: 5.5rem !important;
   }
+}
+
+/* While a modal dialog is open its mask covers the Kit badge, so the stack drops
+   to the bottom edge. The mask keeps that strip (one toast and a gap) clear and
+   centres the dialog above it, so a toast that fires with a tall dialog open,
+   like "Payment recorded" after a part payment, never sits on its buttons.
+   Wins over the lift above at every width. */
+body:has(.p-dialog-mask.p-overlay-mask) .p-toast.p-toast-bottom-center {
+  bottom: 0.5rem !important;
+}
+
+.p-dialog-mask.p-overlay-mask {
+  padding-bottom: 4.5rem;
 }
 
 /* ── Confirm dialogs (ConfirmService) ──

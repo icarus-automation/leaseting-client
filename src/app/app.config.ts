@@ -40,6 +40,9 @@ export const appConfig: ApplicationConfig = {
         menu: 1400,
         tooltip: 1500,
       },
+      // Every date field reads like "Dec 20, 2026". Pickers also say so with their own
+      // dateFormat. This default covers a new one that forgets; API payloads stay yyyy-MM-dd.
+      translation: { dateFormat: 'M d, yy' },
       theme: {
         preset: AppPreset,
         options: {

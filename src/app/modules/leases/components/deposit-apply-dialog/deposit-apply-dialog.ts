@@ -30,6 +30,7 @@ import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
+import { pesoRangeMessage } from '../../../../shared/ui/peso-input/peso-text.util';
 import { SegmentedControl, type SegmentedOption } from '../../../../shared/ui/segmented-control/segmented-control';
 import { leaseBillsType } from '../../../../shared/utils/lease-utility-billing.util';
 import { BillsService } from '../../../bills/services/bills.service';
@@ -227,6 +228,8 @@ export class DepositApplyDialog {
     this.amountError.set(null);
     const note = v.note?.trim();
     const shared = note ? { note } : {};
+    // A negative or over-the-cap amount says so under its own field.
+    if (pesoRangeMessage(this.form)) return null;
 
     const target = this.target() === 'NEW' ? this.newBillTarget() : this.existingBillTarget();
     const amount = v.amount;

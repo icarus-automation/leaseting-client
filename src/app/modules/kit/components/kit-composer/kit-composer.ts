@@ -98,7 +98,7 @@ export class KitComposer {
     if (this.limitReached()) return `You can mention up to ${MENTIONS_MAX} tenants in one message.`;
     const count = this.options().length;
     if (this.searchFailed()) return 'Tenants could not be loaded.';
-    if (count === 0) return 'No tenants match.';
+    if (count === 0) return this.query()?.query.trim() ? 'No tenants match.' : 'No active or upcoming tenants.';
     return `${count} ${count === 1 ? 'tenant' : 'tenants'} found. Use the up and down arrows, then Enter to pick.`;
   });
 

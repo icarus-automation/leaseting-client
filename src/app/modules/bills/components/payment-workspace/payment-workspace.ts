@@ -104,7 +104,7 @@ export class PaymentWorkspace {
   readonly dirty = this.errors.dirty;
   readonly paidOnMessages = {
     required: 'Pick the date received.',
-    invalidDate: 'Enter the date as YYYY-MM-DD.',
+    invalidDate: 'Enter a date like Dec 20, 2026.',
     futureDate: "The date can't be after today.",
   };
 

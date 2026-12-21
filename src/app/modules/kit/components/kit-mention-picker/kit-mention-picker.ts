@@ -1,11 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { PIcon } from '@primeicons/angular/p-icon';
 
-import { type KitMentionOption, MENTIONS_MAX } from '../../kit-mention.util';
+import { type KitMentionOption, type KitMentionStatus, MENTIONS_MAX } from '../../kit-mention.util';
+
+/** Tenants not living in their unit yet, or any more, say so beside it. */
+const STATUS_TAGS: Partial<Record<KitMentionStatus, { tag: string; description: string }>> = {
+  UPCOMING: { tag: 'Upcoming', description: 'upcoming tenant' },
+  FORMER: { tag: 'Former', description: 'former tenant' },
+};
 
 export interface KitMentionRow {
   option: KitMentionOption;
-  /** The muted label on the right: the unit, plus the property when that alone is ambiguous. */
+  /**
+   * The muted label on the right: the unit, then Upcoming or Former, then the
+   * property when the name and unit alone are ambiguous. The tag comes before
+   * the property so a long property name never cuts it off.
+   */
   place: string;
   /** Everything a screen reader needs to tell two same-name tenants apart. */
   description: string;
@@ -46,8 +56,9 @@ export class KitMentionPicker {
     return options.map((option) => {
       const unit = unitLabel(option);
       const clashes = (unitCounts.get(`${option.name.toLowerCase()}|${unit}`) ?? 0) > 1;
-      const place = clashes && option.propertyName ? `${unit} · ${option.propertyName}` : unit;
-      const description = [option.name, unit, option.propertyName].filter(Boolean).join(', ');
+      const status = STATUS_TAGS[option.status];
+      const place = [unit, status?.tag, clashes ? option.propertyName : null].filter(Boolean).join(' · ');
+      const description = [option.name, unit, option.propertyName, status?.description].filter(Boolean).join(', ');
       return { option, place, description };
     });
   });

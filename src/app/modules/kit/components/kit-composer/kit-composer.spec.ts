@@ -11,12 +11,28 @@ const BRICKSTONE_MARIA: KitMentionOption = {
   name: 'Maria Santos',
   unitNo: '102',
   propertyName: 'Brickstone Boarding House',
+  status: 'ACTIVE',
+};
+const FORMER_ANA: KitMentionOption = {
+  id: '9d1f3b5c-7e9a-4c2d-8f4b-6a8c0e2d4f17',
+  name: 'Ana Reyes',
+  unitNo: '102',
+  propertyName: 'Brickstone Boarding House',
+  status: 'FORMER',
+};
+const UPCOMING_BEN: KitMentionOption = {
+  id: '1e3a5c7d-9f1b-4d3e-a5c7-8b0d2f4a6c39',
+  name: 'Ben Cruz',
+  unitNo: 'A3',
+  propertyName: 'Lakeview Residences',
+  status: 'UPCOMING',
 };
 const LAKEVIEW_MARIA: KitMentionOption = {
   id: 'c3a9d7e1-8b42-4f6c-a0d5-2e7b9c1f4a86',
   name: 'Maria Santos',
   unitNo: 'A1',
   propertyName: 'Lakeview Residences',
+  status: 'ACTIVE',
 };
 
 describe('KitComposer mentions', () => {
@@ -171,12 +187,31 @@ describe('KitComposer mentions', () => {
     expect(submitted).toHaveBeenCalledTimes(1);
   });
 
+  it('labels upcoming and former tenants beside the unit, in the order the API ranks them', () => {
+    api.searchResidents.mockReturnValue(of([BRICKSTONE_MARIA, UPCOMING_BEN, FORMER_ANA]));
+    type('@1');
+
+    const places = options().map((option) => option.querySelectorAll('span')[2]?.textContent?.trim());
+    expect(places).toEqual(['Unit 102', 'Unit A3 · Upcoming', 'Unit 102 · Former']);
+    expect(options()[2].getAttribute('aria-label')).toBe('Ana Reyes, Unit 102, Brickstone Boarding House, former tenant');
+  });
+
   it('says so when no tenant matches', () => {
     api.searchResidents.mockReturnValue(of([]));
     type('@zzz');
 
     expect(options()).toHaveLength(0);
-    expect(fixture.nativeElement.textContent).toContain('No active tenants match “zzz”.');
+    expect(fixture.nativeElement.textContent).toContain('No tenants match “zzz”.');
+  });
+
+  it('says only active and upcoming tenants are listed before anything is typed', () => {
+    api.searchResidents.mockReturnValue(of([]));
+    type('@');
+
+    expect(api.searchResidents).toHaveBeenCalledWith('');
+    expect(fixture.nativeElement.textContent).toContain(
+      'No active or upcoming tenants yet. Type a name to find a former tenant.',
+    );
   });
 
   it('tells a failed search apart from no matches, and recovers on the next keystroke', () => {
@@ -185,7 +220,7 @@ describe('KitComposer mentions', () => {
 
     expect(options()).toHaveLength(0);
     expect(fixture.nativeElement.textContent).toContain('Tenants could not be loaded just now.');
-    expect(fixture.nativeElement.textContent).not.toContain('No active tenants');
+    expect(fixture.nativeElement.textContent).not.toContain('No tenants match');
 
     api.searchResidents.mockReturnValue(of([LAKEVIEW_MARIA]));
     type('@mari');

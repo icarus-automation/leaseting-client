@@ -15,7 +15,6 @@ import { billName } from '../../../../shared/utils/bill-name.util';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { MessageService } from 'primeng/api';
 import { Select } from 'primeng/select';
 import { ProgressSpinner } from 'primeng/progressspinner';
 
@@ -49,7 +48,6 @@ export class GenerateSoaDialog {
   private readonly auth = inject(AuthService);
   private readonly bills = inject(BillsService);
   private readonly soa = inject(SoaService);
-  private readonly toast = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly visible = model.required<boolean>();
@@ -142,8 +140,8 @@ export class GenerateSoaDialog {
         next: (statement) => {
           this.generating.set(false);
           this.result.set(statement);
+          // The dialog turns into the statement's result view, so no toast repeats it.
           this.generated.emit(statement);
-          this.toast.add({ severity: 'success', summary: `Statement ${statement.soaNo} generated` });
         },
         error: (error: unknown) => {
           this.generating.set(false);

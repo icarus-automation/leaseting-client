@@ -81,7 +81,7 @@
           inputId="run-month"
           formControlName="billingMonth"
           view="month"
-          dateFormat="yy-mm"
+          dateFormat="M yy"
           [minDate]="monthMin"
           [maxDate]="monthMax"
           appendTo="body"
@@ -125,7 +125,7 @@
         <div class="grid gap-4 border-t border-border p-4 min-[900px]:grid-cols-2">
           <div class="flex flex-col gap-1.5">
             <label class="text-[13px] font-medium text-heading" for="run-period-from">Period from</label>
-            <p-datepicker inputId="run-period-from" formControlName="periodFrom" dateFormat="yy-mm-dd" appendTo="body" styleClass="w-full" [showIcon]="true" />
+            <p-datepicker inputId="run-period-from" formControlName="periodFrom" dateFormat="M d, yy" appendTo="body" styleClass="w-full" [showIcon]="true" />
             <p class="text-[11.5px] text-muted">The first day this bill covers. It shows on the resident's receipt.</p>
             @if (setupErrors.fieldError('periodFrom'); as message) {
               <p class="text-[12.5px] text-destructive">{{ message }}</p>
@@ -133,7 +133,7 @@
           </div>
           <div class="flex flex-col gap-1.5">
             <label class="text-[13px] font-medium text-heading" for="run-period-to">Period to</label>
-            <p-datepicker inputId="run-period-to" formControlName="periodTo" dateFormat="yy-mm-dd" appendTo="body" styleClass="w-full" [showIcon]="true" />
+            <p-datepicker inputId="run-period-to" formControlName="periodTo" dateFormat="M d, yy" appendTo="body" styleClass="w-full" [showIcon]="true" />
             <p class="text-[11.5px] text-muted">The day you read the meters. Today, unless you change it.</p>
             @if (setupErrors.fieldError('periodTo'); as message) {
               <p class="text-[12.5px] text-destructive">{{ message }}</p>

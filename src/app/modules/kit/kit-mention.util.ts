@@ -18,12 +18,19 @@ const NAME_MAX = 120;
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const MENTION_TOKEN = new RegExp(`@\\[([^[\\]\\r\\n]{1,${NAME_MAX}})\\]\\(resident:(${UUID})\\)`, 'gi');
 
+/**
+ * Where a tenant stands, as the API reads their leases and ownerships: in a
+ * unit now, moving in later, moved out, or not given a unit yet.
+ */
+export type KitMentionStatus = 'ACTIVE' | 'UPCOMING' | 'FORMER' | 'NONE';
+
 /** A tenant the picker offers. */
 export interface KitMentionOption {
   id: string;
   name: string;
   unitNo: string | null;
   propertyName: string | null;
+  status: KitMentionStatus;
 }
 
 /** A mention in a draft: the `@Name` text at [start, end) stands for `residentId`. */

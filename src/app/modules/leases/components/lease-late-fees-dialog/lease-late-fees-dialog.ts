@@ -26,7 +26,7 @@ import {
   lateFeesPayload,
 } from '../../../../shared/ui/late-fee-policy-fields/late-fee-form';
 import { LateFeePolicyFields } from '../../../../shared/ui/late-fee-policy-fields/late-fee-policy-fields';
-import { PESO_MAX_MESSAGE, hasPesoOverMax } from '../../../../shared/ui/peso-input/peso-text.util';
+import { pesoRangeMessage } from '../../../../shared/ui/peso-input/peso-text.util';
 import { lateFeePolicyWords } from '../../../../shared/utils/late-fee.util';
 import { LeasesService } from '../../services/leases.service';
 
@@ -79,8 +79,9 @@ export class LeaseLateFeesDialog {
 
   onSubmit(): void {
     this.errorMessage.set(null);
-    if (hasPesoOverMax(this.form)) {
-      this.errorMessage.set(PESO_MAX_MESSAGE);
+    const pesoError = pesoRangeMessage(this.form);
+    if (pesoError) {
+      this.errorMessage.set(pesoError);
       return;
     }
     const value = this.form.getRawValue();

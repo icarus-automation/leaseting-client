@@ -16,6 +16,8 @@ import {
   MAX_PESO_AMOUNT,
   PESO_MAX_ERROR,
   PESO_MAX_MESSAGE,
+  PESO_NEGATIVE_ERROR,
+  PESO_NEGATIVE_MESSAGE,
   formatPesoDisplay,
   formatPesoDraft,
   isPesoDraft,
@@ -37,7 +39,9 @@ let nextErrorId = 0;
  * A blank field is null, never 0.00. Minimums are the host form's validators,
  * shown inline on submit, so the field never rewrites what someone typed.
  * The cap is the field's own: above ₱99,999,999.99, typed or pasted, the control
- * is invalid and the field says so under itself straight away.
+ * is invalid and the field says so under itself straight away. So is the floor:
+ * a leading minus stays visible, and the field says the amount can't be negative,
+ * instead of quietly turning -100 into 100.00.
  */
 @Component({
   selector: 'app-peso-input',
@@ -55,8 +59,8 @@ let nextErrorId = 0;
           [attr.id]="inputId() ?? null"
           [attr.aria-label]="ariaLabel() ?? null"
           [attr.aria-describedby]="describedBy()"
-          [attr.aria-invalid]="invalid() || overMax() || null"
-          [invalid]="invalid() || overMax()"
+          [attr.aria-invalid]="invalid() || !!rangeMessage() || null"
+          [invalid]="invalid() || !!rangeMessage()"
           [placeholder]="placeholder()"
           [readOnly]="readonly()"
           [disabled]="disabled()"
@@ -81,8 +85,8 @@ let nextErrorId = 0;
         </button>
       }
     </div>
-    @if (overMax()) {
-      <p class="mt-1 text-[12.5px] text-destructive" [id]="errorId">{{ maxMessage }}</p>
+    @if (rangeMessage(); as message) {
+      <p class="mt-1 text-[12.5px] text-destructive" [id]="errorId">{{ message }}</p>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,11 +113,16 @@ export class PesoInput implements ControlValueAccessor, Validator {
   readonly clearable = computed(
     () => this.showClear() && this.text() !== '' && !this.disabled() && !this.readonly(),
   );
-  readonly overMax = computed(() => (parsePesoText(this.text()) ?? 0) > MAX_PESO_AMOUNT);
-  readonly maxMessage = PESO_MAX_MESSAGE;
-  readonly errorId = `peso-max-${nextErrorId++}`;
+  /** Over the cap or below zero: the field's own error, shown under it as soon as it's typed. */
+  readonly rangeMessage = computed(() => {
+    const amount = parsePesoText(this.text()) ?? 0;
+    if (amount > MAX_PESO_AMOUNT) return PESO_MAX_MESSAGE;
+    if (amount < 0) return PESO_NEGATIVE_MESSAGE;
+    return null;
+  });
+  readonly errorId = `peso-range-${nextErrorId++}`;
   readonly describedBy = computed(
-    () => [this.ariaDescribedBy(), this.overMax() ? this.errorId : null].filter(Boolean).join(' ') || null,
+    () => [this.ariaDescribedBy(), this.rangeMessage() ? this.errorId : null].filter(Boolean).join(' ') || null,
   );
 
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
@@ -155,7 +164,10 @@ export class PesoInput implements ControlValueAccessor, Validator {
 
   validate(control: AbstractControl): ValidationErrors | null {
     const amount = toPesoAmount(control.value);
-    return amount !== null && amount > MAX_PESO_AMOUNT ? { [PESO_MAX_ERROR]: { max: MAX_PESO_AMOUNT, actual: amount } } : null;
+    if (amount === null) return null;
+    if (amount > MAX_PESO_AMOUNT) return { [PESO_MAX_ERROR]: { max: MAX_PESO_AMOUNT, actual: amount } };
+    if (amount < 0) return { [PESO_NEGATIVE_ERROR]: { actual: amount } };
+    return null;
   }
 
   focus(): void {

@@ -20,7 +20,7 @@ import {
   lateFeesPayload,
 } from '../../../../shared/ui/late-fee-policy-fields/late-fee-form';
 import { LateFeePolicyFields } from '../../../../shared/ui/late-fee-policy-fields/late-fee-policy-fields';
-import { PESO_MAX_MESSAGE, hasPesoOverMax } from '../../../../shared/ui/peso-input/peso-text.util';
+import { pesoRangeMessage } from '../../../../shared/ui/peso-input/peso-text.util';
 
 /** Whether the new lease charges automatic late fees, and by which policy. Off unless staff turn it on. */
 @Component({
@@ -57,8 +57,9 @@ export class StepLateFees {
 
   submit(): void {
     this.errorMessage.set(null);
-    if (hasPesoOverMax(this.form)) {
-      this.errorMessage.set(PESO_MAX_MESSAGE);
+    const pesoError = pesoRangeMessage(this.form);
+    if (pesoError) {
+      this.errorMessage.set(pesoError);
       return;
     }
     const value = this.form.getRawValue();

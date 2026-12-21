@@ -155,12 +155,8 @@ export class OnboardingWizard {
         .subscribe({
           next: (detail) => {
             this.saving.set(false);
+            // The page turns into its "Onboarding complete" view, so no toast repeats it.
             this.detail.set(detail);
-            this.toast.add({
-              severity: 'success',
-              summary: 'Onboarding complete',
-              detail: 'Lease created. The opening bills and payments are posted.',
-            });
           },
           error: (error: unknown) => {
             this.saving.set(false);

@@ -9,15 +9,16 @@ import {
   isPesoDraft,
   normalizePesoText,
   parsePesoText,
+  stripPesoText,
   toPesoAmount,
 } from './peso-text.util';
 
 describe('peso text rules', () => {
   it('accepts what someone could be halfway through typing', () => {
-    for (const text of ['', '1', '15', '1500', '1500.', '1500.5', '1500.50', '.5', '0']) {
+    for (const text of ['', '1', '15', '1500', '1500.', '1500.5', '1500.50', '.5', '0', '-', '-5', '-.5']) {
       expect(isPesoDraft(text)).toBe(true);
     }
-    for (const text of ['1500.505', '1.2.3', '1234567890123', '-5', '1,500']) {
+    for (const text of ['1500.505', '1.2.3', '1234567890123', '--5', '5-', '1,500']) {
       expect(isPesoDraft(text)).toBe(false);
     }
   });
@@ -28,9 +29,22 @@ describe('peso text rules', () => {
     expect(normalizePesoText('1.2.3')).toBe('1.23');
   });
 
-  it('reads blank and a bare point as no amount', () => {
+  it('keeps a minus in front of the number and drops one inside it', () => {
+    expect(stripPesoText('-100')).toBe('-100');
+    expect(stripPesoText('₱ -1,000.50')).toBe('-1000.50');
+    expect(stripPesoText('−250')).toBe('-250');
+    expect(stripPesoText('1-00')).toBe('100');
+    expect(normalizePesoText('-₱1,234.567')).toBe('-1234.56');
+    expect(normalizePesoText('-1234567890123')).toBe('-123456789012');
+  });
+
+  it('reads blank, a bare point and a bare minus as no amount', () => {
     expect(parsePesoText('')).toBeNull();
     expect(parsePesoText('.')).toBeNull();
+    expect(parsePesoText('-')).toBeNull();
+    expect(parsePesoText('-.')).toBeNull();
+    expect(parsePesoText('-100')).toBe(-100);
+    expect(Object.is(parsePesoText('-0'), 0)).toBe(true);
     expect(parsePesoText('12.')).toBe(12);
     expect(parsePesoText('.5')).toBe(0.5);
   });
@@ -39,6 +53,8 @@ describe('peso text rules', () => {
     expect(formatPesoDisplay(1500)).toBe('1,500.00');
     expect(formatPesoDisplay(0)).toBe('0.00');
     expect(formatPesoDisplay(null)).toBe('');
+    expect(formatPesoDisplay(-100)).toBe('-100.00');
+    expect(formatPesoDraft(-100)).toBe('-100.00');
     expect(formatPesoDraft(1500.5)).toBe('1500.50');
     expect(formatPesoDraft(null)).toBe('');
   });
@@ -297,6 +313,56 @@ describe('PesoInput', () => {
       fixture.detectChanges();
       expect(control().hasError('pesoMax')).toBe(true);
       expect(message()).not.toBeNull();
+    });
+  });
+
+  describe('a negative amount', () => {
+    const message = () => fixture.nativeElement.querySelector('p.text-destructive') as HTMLElement | null;
+
+    it('keeps a typed minus, marks the control invalid and says so under the field', () => {
+      focus();
+      type('-');
+      expect(field.value).toBe('-');
+      expect(control().value).toBeNull();
+
+      type('-100');
+      expect(field.value).toBe('-100');
+      expect(control().value).toBe(-100);
+      expect(control().hasError('pesoNegative')).toBe(true);
+      expect(message()?.textContent?.trim()).toBe("Amount can't be negative");
+      expect(field.getAttribute('aria-invalid')).toBe('true');
+      expect(field.getAttribute('aria-describedby')).toBe(message()?.id);
+
+      blur();
+      expect(field.value).toBe('-100.00');
+      expect(control().value).toBe(-100);
+      expect(control().invalid).toBe(true);
+    });
+
+    it('keeps the minus on a pasted amount instead of turning it positive', () => {
+      focus();
+      type('-₱1,000.00', 'insertFromPaste');
+      expect(field.value).toBe('-1000.00');
+      expect(control().value).toBe(-1000);
+      expect(control().hasError('pesoNegative')).toBe(true);
+    });
+
+    it('clears the error once the minus is deleted', () => {
+      focus();
+      type('-100');
+      type('100', 'deleteContentBackward');
+      expect(control().value).toBe(100);
+      expect(control().valid).toBe(true);
+      expect(message()).toBeNull();
+      expect(field.hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('flags a negative amount the form sets', () => {
+      control().setValue(-5);
+      fixture.detectChanges();
+      expect(field.value).toBe('-5.00');
+      expect(control().hasError('pesoNegative')).toBe(true);
+      expect(message()?.textContent?.trim()).toBe("Amount can't be negative");
     });
   });
 

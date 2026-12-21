@@ -164,6 +164,33 @@ describe('TableFilters', () => {
     expect(text()).toContain('Not applied. No property called Foo.');
   });
 
+  it('keeps a negative amount in its field with an error, and never applies it', () => {
+    render();
+    button('Filters')!.click();
+    fixture.detectChanges();
+    const amount = host().querySelector('#filter-bills-amountMin') as HTMLInputElement;
+    amount.dispatchEvent(new FocusEvent('focus'));
+
+    amount.value = '-100';
+    amount.dispatchEvent(new InputEvent('input', { inputType: 'insertText' }));
+    fixture.detectChanges();
+    vi.advanceTimersByTime(300);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.loads).toEqual([]);
+    expect(fixture.componentInstance.state.values()).toEqual({});
+    expect(amount.value).toBe('-100');
+    expect(text()).toContain("Amount can't be negative");
+
+    amount.value = '100';
+    amount.dispatchEvent(new InputEvent('input', { inputType: 'deleteContentBackward' }));
+    fixture.detectChanges();
+    vi.advanceTimersByTime(300);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.loads).toEqual([{ amountMin: 100 }]);
+  });
+
   it('clears the fields, the description and anything half typed at once, and the tab the search picked', () => {
     render();
     describeList('unpaid late fees');

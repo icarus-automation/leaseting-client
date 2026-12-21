@@ -5,8 +5,8 @@ import { KitMascot } from '../kit-mascot/kit-mascot';
 
 /**
  * Kit dances in the bottom corner for a moment after a payment is recorded
- * (`KitService.celebrate()`). It sits in the badge's row, under the toasts
- * (`.p-toast-bottom-right` starts just above the badge), and takes no clicks, so it never
+ * (`KitService.celebrate()`). It sits in the badge's row, clear of the toasts
+ * (bottom-center, lifted above this row on narrow screens), and takes no clicks, so it never
  * gets in the way of the next payment. The toast says what happened, so this
  * is decoration only.
  */

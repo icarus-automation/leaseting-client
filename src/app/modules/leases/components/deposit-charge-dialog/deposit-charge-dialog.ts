@@ -95,7 +95,7 @@ export function depositChargeItems(items: readonly ChargeItemResponse[]): Charge
             <p-datepicker
               inputId="deposit-charge-due"
               formControlName="dueDate"
-              dateFormat="yy-mm-dd"
+              dateFormat="M d, yy"
               appendTo="body"
               styleClass="w-full"
               [showIcon]="true"

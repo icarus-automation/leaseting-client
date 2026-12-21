@@ -222,7 +222,9 @@ data: ${JSON.stringify({ status: 'complete', message: assistant })}`]),
     const request = http.expectOne((candidate) => candidate.url === `${API_BASE_URL}/kit/residents`);
     expect(request.request.params.get('search')).toBe('maria');
     expect(request.request.headers.has(SKIP_CACHE_HEADER)).toBe(true);
-    request.flush([{ id: 'r1', name: 'Maria Santos', unitNo: 'A1', propertyName: 'Lakeview Residences' }]);
+    request.flush([
+      { id: 'r1', name: 'Maria Santos', unitNo: 'A1', propertyName: 'Lakeview Residences', status: 'ACTIVE' },
+    ]);
     expect(found.map((option) => option.unitNo)).toEqual(['A1']);
     http.verify();
   });

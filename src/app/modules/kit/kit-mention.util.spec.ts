@@ -19,12 +19,14 @@ const MARIA: KitMentionOption = {
   name: 'Maria Santos',
   unitNo: 'A1',
   propertyName: 'Lakeview Residences',
+  status: 'ACTIVE',
 };
 const ACE: KitMentionOption = {
   id: '9d2b4f61-7e3a-4c85-b1f0-8a6e2d5c3b47',
   name: 'Ace Gabriel Pasiliao',
   unitNo: '106',
   propertyName: 'Brickstone Boarding House',
+  status: 'ACTIVE',
 };
 
 const mention = (option: KitMentionOption, start: number): DraftMention => ({

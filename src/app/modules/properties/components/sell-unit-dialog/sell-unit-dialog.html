@@ -46,11 +46,13 @@
       <label class="text-[13px] font-medium text-heading" for="sell-date">
         {{ intent() === 'resale' ? 'Transfer date' : 'Start date' }}
       </label>
-      <input
-        id="sell-date"
-        type="date"
-        class="h-10 rounded-base border border-border bg-background px-3 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
+      <p-datepicker
+        inputId="sell-date"
         formControlName="date"
+        dateFormat="M d, yy"
+        appendTo="body"
+        styleClass="w-full"
+        [showIcon]="true"
       />
       @if (errors.fieldError('date', { required: 'Pick a date.' }); as message) {
         <p class="text-[12.5px] text-destructive">{{ message }}</p>

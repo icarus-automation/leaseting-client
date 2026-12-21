@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, model, output, signal } from '@angular/core';
+import { formatDate } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
+import { DatePicker } from 'primeng/datepicker';
 import { Select } from 'primeng/select';
 import { ProgressSpinner } from 'primeng/progressspinner';
 
@@ -14,22 +16,21 @@ import { UtilityBillingFields, utilityBillingGroup } from '../../../../shared/ui
 import { OwnershipsService } from '../../../ownerships/services/ownerships.service';
 import { ResidentsService } from '../../../residents/services/residents.service';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
+import { manilaToday, parseApiDate } from '../../../../shared/utils/date.util';
 
 interface ResidentOption {
   id: string;
   label: string;
 }
 
-function todayInput(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
+/** Today in Manila, as the date picker holds a day. */
+function today(): Date {
+  return parseApiDate(manilaToday());
 }
 
 @Component({
   selector: 'app-sell-unit-dialog',
-  imports: [ReactiveFormsModule, Select, ProgressSpinner, ErrorBanner, FormDialog, UtilityBillingFields, PesoInput],
+  imports: [ReactiveFormsModule, DatePicker, Select, ProgressSpinner, ErrorBanner, FormDialog, UtilityBillingFields, PesoInput],
   templateUrl: './sell-unit-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -48,7 +49,7 @@ export class SellUnitDialog {
 
   readonly form = this.fb.nonNullable.group({
     residentId: ['', Validators.required],
-    date: [todayInput(), Validators.required],
+    date: [today() as Date | null, Validators.required],
     price: [null as number | null],
     note: [''],
     utilities: utilityBillingGroup(),
@@ -69,7 +70,7 @@ export class SellUnitDialog {
       this.saving.set(false);
       this.form.reset({
         residentId: '',
-        date: todayInput(),
+        date: today(),
         price: null,
         note: '',
         utilities: {
@@ -111,7 +112,9 @@ export class SellUnitDialog {
       return;
     }
 
-    const { utilities, price, note, residentId, date } = this.form.getRawValue();
+    const { utilities, price, note, residentId, date: day } = this.form.getRawValue();
+    if (day === null) return;
+    const date = formatDate(day, 'yyyy-MM-dd', 'en-US');
     const shared = {
       residentId,
       ...(price === null ? {} : { price }),

@@ -259,7 +259,7 @@ export const AppPreset = definePreset(Aura, {
         }
       `,
     },
-    // p-toast (app.html): one compact card per message, under the Kit badge's column.
+    // p-toast (AppToast): one compact card per message, stacked bottom-center.
     toast: {
       root: {
         width: 'min(22rem, calc(100vw - 2rem))',

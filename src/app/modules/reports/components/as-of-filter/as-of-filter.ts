@@ -30,7 +30,7 @@ import { AS_OF_PRESETS, AsOfPreset, AsOfSelection, resolveAsOf } from '../../as-
         [inputId]="dateId()"
         [ngModel]="value().date"
         (ngModelChange)="onDateChange($event)"
-        dateFormat="d M yy"
+        dateFormat="M d, yy"
         [maxDate]="today"
         [showIcon]="true"
         appendTo="body"

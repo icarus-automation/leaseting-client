@@ -106,14 +106,14 @@
         <div class="grid grid-cols-2 gap-3">
           <div class="flex flex-col gap-1.5">
             <label class="text-[13px] font-medium text-heading" for="reading-from">Period from</label>
-            <p-datepicker inputId="reading-from" formControlName="periodFrom" dateFormat="yy-mm-dd" appendTo="body" styleClass="w-full" [showIcon]="true" />
+            <p-datepicker inputId="reading-from" formControlName="periodFrom" dateFormat="M d, yy" appendTo="body" styleClass="w-full" [showIcon]="true" />
             @if (readingErrors.fieldError('periodFrom'); as message) {
               <p class="text-[12.5px] text-destructive">{{ message }}</p>
             }
           </div>
           <div class="flex flex-col gap-1.5">
             <label class="text-[13px] font-medium text-heading" for="reading-to">Period to</label>
-            <p-datepicker inputId="reading-to" formControlName="periodTo" dateFormat="yy-mm-dd" appendTo="body" styleClass="w-full" [showIcon]="true" />
+            <p-datepicker inputId="reading-to" formControlName="periodTo" dateFormat="M d, yy" appendTo="body" styleClass="w-full" [showIcon]="true" />
             @if (readingErrors.fieldError('periodTo'); as message) {
               <p class="text-[12.5px] text-destructive">{{ message }}</p>
             }
@@ -203,7 +203,7 @@
         <p-datepicker
           inputId="bill-due"
           formControlName="dueDate"
-          dateFormat="yy-mm-dd"
+          dateFormat="M d, yy"
           appendTo="body"
           styleClass="w-full"
           [showIcon]="true"

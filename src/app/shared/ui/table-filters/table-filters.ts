@@ -28,6 +28,11 @@ const TYPING_PAUSE_MS = 300;
 /** The longest text the list routes read. */
 const TEXT_MAX = 120;
 
+/** The list routes take amounts from zero up, so a negative one is never sent. */
+function isNegativeAmount(value: FilterValue | null | undefined): boolean {
+  return typeof value === 'number' && value < 0;
+}
+
 interface FieldView {
   key: string;
   label: string;
@@ -126,9 +131,14 @@ export class TableFilters {
   }
 
   private apply(changes: FilterPatch): void {
-    const drafts = this.drafts();
+    const entries = Object.entries({ ...this.drafts(), ...changes });
     this.dropDrafts();
-    this.state().patch({ ...drafts, ...changes });
+    // A negative amount stays in its field as typed, which says it can't be negative, and is not applied.
+    const held = entries.filter(([, value]) => isNegativeAmount(value));
+    if (held.length > 0) this.drafts.set(Object.fromEntries(held));
+    const ready = entries.filter(([, value]) => !isNegativeAmount(value));
+    if (ready.length === 0) return;
+    this.state().patch(Object.fromEntries(ready));
     this.changed.emit();
   }
 

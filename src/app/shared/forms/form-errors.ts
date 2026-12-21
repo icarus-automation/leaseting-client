@@ -2,7 +2,7 @@ import { Signal, WritableSignal, computed, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormResetEvent, PristineChangeEvent, type FormGroup } from '@angular/forms';
 
-import { PESO_MAX_ERROR } from '../ui/peso-input/peso-text.util';
+import { PESO_MAX_ERROR, PESO_NEGATIVE_ERROR } from '../ui/peso-input/peso-text.util';
 
 export interface FormErrors {
   submitted: WritableSignal<boolean>;
@@ -50,6 +50,9 @@ export function createFormErrors(form: FormGroup): FormErrors {
     if (!show) return null;
 
     const errors = control.errors ?? {};
+    // A peso field says itself that an amount can't be negative. That also covers
+    // a `min` error on the same amount, so nothing is repeated here.
+    if (PESO_NEGATIVE_ERROR in errors) return null;
     // A peso field shows its own over-the-cap message, so it is not repeated here.
     const keys = Object.keys(errors).filter((key) => key !== PESO_MAX_ERROR);
     if (keys.length === 0 && PESO_MAX_ERROR in errors) return null;

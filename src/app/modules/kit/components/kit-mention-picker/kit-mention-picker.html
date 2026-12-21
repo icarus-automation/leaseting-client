@@ -33,9 +33,9 @@
           } @else if (failed()) {
             Tenants could not be loaded just now. Keep typing to try again.
           } @else if (query()) {
-            No active tenants match “{{ query() }}”.
+            No tenants match “{{ query() }}”.
           } @else {
-            No active tenants to mention yet.
+            No active or upcoming tenants yet. Type a name to find a former tenant.
           }
         </li>
       }

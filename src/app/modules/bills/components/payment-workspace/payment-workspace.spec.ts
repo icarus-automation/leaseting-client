@@ -162,6 +162,14 @@ describe('PaymentWorkspace', () => {
       expect(workspace.maxPaidOn()).toEqual(parseApiDate('2026-12-02'));
     });
 
+    it('reads like the rest of the app, while the API still gets yyyy-MM-dd', () => {
+      expect(dateInput().value).toBe('Dec 2, 2026');
+
+      submit();
+
+      expect(bills.recordPayment.mock.calls[0][1].paidOn).toBe('2026-12-02');
+    });
+
     it('refuses a later day without calling the API', () => {
       workspace.form.controls.paidOn.setValue(parseApiDate('2026-12-03'));
 
@@ -174,7 +182,7 @@ describe('PaymentWorkspace', () => {
     it('refuses a later day typed into the field, rather than keeping the old one', () => {
       const field = dateInput();
       field.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
-      field.value = '2099-01-01';
+      field.value = 'Jan 1, 2099';
       field.dispatchEvent(new Event('input'));
 
       submit();
@@ -191,7 +199,7 @@ describe('PaymentWorkspace', () => {
 
       submit();
 
-      expect(text()).toContain('Enter the date as YYYY-MM-DD.');
+      expect(text()).toContain('Enter a date like Dec 20, 2026.');
       expect(bills.recordPayment).not.toHaveBeenCalled();
     });
 

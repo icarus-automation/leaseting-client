@@ -43,7 +43,7 @@ import {
 } from '../../utils/parking-clock.util';
 import { billedHint, sortRatePlans } from '../../utils/rate-plan-order.util';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
-import { PESO_MAX_MESSAGE, hasPesoOverMax } from '../../../../shared/ui/peso-input/peso-text.util';
+import { pesoRangeMessage } from '../../../../shared/ui/peso-input/peso-text.util';
 
 interface PriceCell {
   id: string;
@@ -173,8 +173,9 @@ export class RatePlanSettings {
       this.createError.set(built.error);
       return;
     }
-    if (hasPesoOverMax(this.createForm)) {
-      this.createError.set(PESO_MAX_MESSAGE);
+    const createPesoError = pesoRangeMessage(this.createForm);
+    if (createPesoError) {
+      this.createError.set(createPesoError);
       return;
     }
 
@@ -237,8 +238,9 @@ export class RatePlanSettings {
       this.editError.set(built.error);
       return;
     }
-    if (hasPesoOverMax(this.editForm)) {
-      this.editError.set(PESO_MAX_MESSAGE);
+    const editPesoError = pesoRangeMessage(this.editForm);
+    if (editPesoError) {
+      this.editError.set(editPesoError);
       return;
     }
 

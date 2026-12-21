@@ -1,4 +1,4 @@
-import { billIsCancellable, billIsOverdue, billStatusBadge } from './bill-status.util';
+import { billIsCancellable, billIsOverdue, billPartialPayment, billStatusBadge } from './bill-status.util';
 
 describe('billStatusBadge', () => {
   it('labels Paid / Overdue / Partial / Unpaid for one concrete bill each', () => {
@@ -34,5 +34,26 @@ describe('billIsCancellable', () => {
     expect(billIsCancellable({ status: 'UNPAID', paidAmount: '0.01' })).toBe(false);
     expect(billIsCancellable({ status: 'PAID', paidAmount: '8000' })).toBe(false);
     expect(billIsCancellable({ status: 'CANCELLED', paidAmount: '0' })).toBe(false);
+  });
+});
+
+describe('billPartialPayment', () => {
+  it('splits a partly paid bill into what is paid and what is still due', () => {
+    expect(billPartialPayment({ status: 'UNPAID', amount: '16600.00', paidAmount: '5300.00' })).toEqual({
+      paid: 5300,
+      due: 11300,
+    });
+    expect(billPartialPayment({ status: 'UNPAID', amount: '0.30', paidAmount: '0.10' })).toEqual({ paid: 0.1, due: 0.2 });
+  });
+
+  it('never shows less than nothing due on an overpaid bill', () => {
+    expect(billPartialPayment({ status: 'UNPAID', amount: '1000', paidAmount: '1200' })).toEqual({ paid: 1200, due: 0 });
+  });
+
+  it('leaves unpaid, paid and cancelled bills, and older API bills, without a breakdown', () => {
+    expect(billPartialPayment({ status: 'UNPAID', amount: '3500', paidAmount: '0.00' })).toBeNull();
+    expect(billPartialPayment({ status: 'UNPAID', amount: '3500' })).toBeNull();
+    expect(billPartialPayment({ status: 'PAID', amount: '3500', paidAmount: '3500' })).toBeNull();
+    expect(billPartialPayment({ status: 'CANCELLED', amount: '3500', paidAmount: '0' })).toBeNull();
   });
 });

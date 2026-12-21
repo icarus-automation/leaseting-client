@@ -22,3 +22,18 @@ export function billStatusBadge(
     ? { label: 'Partial', tone: 'vacant' }
     : { label: 'Unpaid', tone: 'warning' };
 }
+
+/**
+ * What has been paid and what is still due on a partly paid bill, the way the Bills list
+ * shows it. Null for a bill with nothing paid yet, a paid one, a cancelled one, or one
+ * from an older API without a paid amount.
+ */
+export function billPartialPayment(
+  bill: Pick<BillResponse, 'status' | 'amount'> & Partial<Pick<BillResponse, 'paidAmount'>>,
+): { paid: number; due: number } | null {
+  if (bill.status !== 'UNPAID') return null;
+  const paidCents = Math.round(Number(bill.paidAmount ?? 0) * 100);
+  if (!(paidCents > 0)) return null;
+  const dueCents = Math.max(Math.round(Number(bill.amount) * 100) - paidCents, 0);
+  return { paid: paidCents / 100, due: dueCents / 100 };
+}

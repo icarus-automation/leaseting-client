@@ -21,7 +21,7 @@ import { leaseTermLabel, ordinal } from '../../../../shared/utils/date.util';
 import { formatStoredPerSqmRent } from '../../../../shared/utils/per-sqm-quote';
 import { lateFeePolicyWords } from '../../../../shared/utils/late-fee.util';
 import { leaseStatus } from '../../../../shared/utils/lease-status.util';
-import { billStatusBadge } from '../../../bills/utils/bill-status.util';
+import { billPartialPayment, billStatusBadge } from '../../../bills/utils/bill-status.util';
 import { LeaseDeposits } from '../../components/lease-deposits/lease-deposits';
 import { LeaseLateFeesDialog } from '../../components/lease-late-fees-dialog/lease-late-fees-dialog';
 import { LeaseUtilityBillingDialog } from '../../components/lease-utility-billing-dialog/lease-utility-billing-dialog';
@@ -60,6 +60,7 @@ export class LeaseDetailPage {
   readonly billTypeLabels = BILL_TYPE_LABELS;
   readonly billName = billName;
   readonly billStatus = billStatusBadge;
+  readonly partialPayment = billPartialPayment;
   readonly ordinal = ordinal;
 
   readonly status = computed(() => {

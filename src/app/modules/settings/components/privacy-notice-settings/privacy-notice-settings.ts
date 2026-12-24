@@ -4,7 +4,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -14,6 +13,7 @@ import {
   type PrivacyNoticeVersionDetail,
   type PrivacyNoticeVersionSummary,
 } from '../../../../core/models/privacy.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { NoticeBody } from '../../../../shared/ui/notice-body/notice-body';
@@ -55,10 +55,10 @@ export function noticeDraftProblem(draft: string, notice: PrivacyNotice): string
 @Component({
   selector: 'app-privacy-notice-settings',
   imports: [
+    Button,
     DatePipe,
     DecimalPipe,
     PIcon,
-    ProgressSpinner,
     ReactiveFormsModule,
     ErrorBanner,
     NoticeBody,

@@ -490,45 +490,15 @@ body:has(.p-dialog-mask.p-overlay-mask) .p-toast.p-toast-bottom-center {
 @layer primeng;
 
 
-.filepond--root {
-  font-family: var(--font-body);
-  font-size: 13px;
-  margin-bottom: 0;
-}
-
-.filepond--panel-root {
-  background: var(--surface);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-}
-
-.filepond--drop-label {
-  color: var(--text-body);
-  font-size: 13px;
-}
-
-.filepond--drop-label .filepond--label-action {
-  color: var(--primary);
-  font-weight: 500;
-  text-decoration-color: color-mix(in oklab, var(--primary) 45%, transparent);
-}
-
-.filepond--drop-label .image-dropzone-hint {
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.filepond--item-panel {
-  background: oklch(0.32 0.012 262);
-  border-radius: var(--radius);
-}
-
-.filepond--file-action-button {
-  cursor: pointer;
-}
-
-.filepond--image-preview {
-  background: oklch(0.22 0.01 262);
+/* ngx-image-cropper in the app's colors. Its outline is the shade over everything outside the frame. */
+image-cropper {
+  --cropper-outline-color: color-mix(in oklab, var(--text-heading) 45%, transparent);
+  --cropper-overlay-color: var(--surface);
+  --cropper-color: var(--background);
+  --cropper-border: 1px solid var(--background);
+  --cropper-focus-border: 2px solid var(--primary);
+  --cropper-resize-square-bg: var(--background);
+  --cropper-resize-square-border: 1px solid var(--primary);
 }
 
 

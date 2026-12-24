@@ -4,11 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { PIcon } from '@primeicons/angular/p-icon';
 import type { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { Role } from '../../../../core/models/role.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
@@ -29,7 +29,7 @@ import {
 
 @Component({
   selector: 'app-roles-directory',
-  imports: [ProgressSpinner, RouterLink, PIcon, Menu, EmptyState, ErrorBanner, SegmentedControl, Skeleton, StatusBadge],
+  imports: [Button, RouterLink, PIcon, Menu, EmptyState, ErrorBanner, SegmentedControl, Skeleton, StatusBadge],
   templateUrl: './roles-directory.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

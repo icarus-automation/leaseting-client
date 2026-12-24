@@ -1,5 +1,5 @@
 import type { BadgeTone } from '../ui/status-badge/status-badge';
-import { manilaToday, parseApiDate } from './date.util';
+import { manilaTodayDate, parseApiDate } from './date.util';
 
 export interface LeaseStatusLike {
   startDate: string;
@@ -14,7 +14,7 @@ export interface LeaseStatusResult {
 
 /** A lease is Active from its start date through its end date, by the Manila calendar as the API counts it. */
 export function leaseStatus(lease: LeaseStatusLike): LeaseStatusResult {
-  const today = parseApiDate(manilaToday());
+  const today = manilaTodayDate();
   if (lease.terminatedAt) return { label: 'Terminated', tone: 'destructive' };
   if (parseApiDate(lease.endDate) < today) return { label: 'Ended', tone: 'neutral' };
   if (parseApiDate(lease.startDate) > today) return { label: 'Upcoming', tone: 'warning' };

@@ -13,6 +13,7 @@ import {
   type DepositsHeldReport,
 } from '../../../../core/models/deposit.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { SegmentedControl, type SegmentedOption } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge, type BadgeTone } from '../../../../shared/ui/status-badge/status-badge';
@@ -73,6 +74,7 @@ export function depositsHeldCsvRows(report: DepositsHeldReport): (string | numbe
 @Component({
   selector: 'app-deposits-held',
   imports: [
+    Button,
     DatePipe,
     FormsModule,
     RouterLink,

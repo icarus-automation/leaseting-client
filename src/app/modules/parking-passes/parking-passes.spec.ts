@@ -7,7 +7,7 @@ import { type Observable, of } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import type { Permission } from '../../core/auth/permissions';
-import type { ParkingPass, ParkingPassBill, SellPassProperty } from '../../core/models/parking-pass.types';
+import type { ParkingPass, ParkingPassBill, ParkingPassPayment, SellPassProperty } from '../../core/models/parking-pass.types';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { PropertiesService } from '../properties/services/properties.service';
 import { ChangePlateDialog } from './components/change-plate-dialog/change-plate-dialog';
@@ -195,6 +195,15 @@ describe('ParkingPasses cards', () => {
     function filterLabels(): string[] {
       return fixture.componentInstance.propertyOptions().map((option) => option.label);
     }
+
+    it('shows the day the latest month was paid, not the day it was entered', async () => {
+      const payment = { amount: '1500.00', paidAt: '2026-12-21T00:00:00.000Z', createdAt: '2026-12-24T03:00:00.000Z' };
+      await render([pass({ payments: [payment as ParkingPassPayment] })]);
+
+      const page = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(page).toContain('paid Dec 21, 2026');
+      expect(page).not.toContain('Dec 24, 2026');
+    });
 
     it('lists every property for someone who can view them', async () => {
       held = ['parking:view', 'properties:view', 'parking_passes:sell'];

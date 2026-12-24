@@ -6,6 +6,7 @@ import { Menu } from 'primeng/menu';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import type { Permission } from '../../../../core/auth/permissions';
+import { Button } from '../../../../shared/ui/button/button';
 
 /** What the Bills page opens for a Generate item that isn't a page of its own. */
 export type GenerateAction = 'rent' | 'dues' | 'soa';
@@ -25,7 +26,7 @@ export const GENERATE_ITEMS: readonly GenerateItem[] = [
 
 @Component({
   selector: 'app-generate-menu',
-  imports: [RouterLink, PIcon, Menu],
+  imports: [Button, RouterLink, PIcon, Menu],
   templateUrl: './generate-menu.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'inline-flex items-center' },

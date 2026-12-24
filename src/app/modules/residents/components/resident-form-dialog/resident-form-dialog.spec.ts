@@ -3,6 +3,7 @@ import { of } from 'rxjs';
 
 import type { ResidentResponse } from '../../../../core/models/resident.types';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
+import { PhotoPicker } from '../../../../shared/ui/photo-picker/photo-picker';
 import { ResidentsService } from '../../services/residents.service';
 import { ResidentFormDialog } from './resident-form-dialog';
 
@@ -80,6 +81,31 @@ describe('ResidentFormDialog', () => {
     component.onPhotoChange(new File(['x'], 'me.png', { type: 'image/png' }));
 
     expect(component.canSubmit()).toBe(true);
+  });
+
+  it('keeps the photo and what was typed once a photo is picked and cropped', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:preview');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    await open('tenant', null);
+    component.form.controls.firstName.setValue('Maria');
+    const input = document.querySelector<HTMLInputElement>('app-photo-picker input[type="file"]')!;
+    const photo = new File(['x'], 'me.png', { type: 'image/png' });
+    Object.defineProperty(input, 'files', { value: [photo], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const picker = fixture.debugElement.query((node) => node.componentInstance instanceof PhotoPicker)
+      .componentInstance as PhotoPicker;
+    expect(picker.cropping()).toBe(true);
+    picker.onCropped(photo);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.form.controls.firstName.value).toBe('Maria');
+    expect(component.photoTouched()).toBe(true);
+    expect(picker.previewUrl()).toBe('blob:preview');
+    vi.restoreAllMocks();
   });
 
   it('sends the contact number as +63 once it is retyped', async () => {

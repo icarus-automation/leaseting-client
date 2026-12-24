@@ -15,7 +15,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { type Observable, catchError, map, of, switchMap } from 'rxjs';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import type { SessionUser } from '../../../core/auth/auth.types';
@@ -27,6 +26,7 @@ import type {
   InvitationPreview,
 } from '../../../core/models/invitation.types';
 import { createFormErrors } from '../../../shared/forms/form-errors';
+import { Button } from '../../../shared/ui/button/button';
 import { GoogleButton } from '../../../shared/ui/google-button/google-button';
 import { tidyNameField } from '../../../shared/utils/person-name.util';
 import { AuthLayout } from '../auth-layout/auth-layout';
@@ -46,7 +46,7 @@ const NO_PASSWORD_CODE = 'NO_PASSWORD';
 
 @Component({
   selector: 'app-accept-invite',
-  imports: [ProgressSpinner, ReactiveFormsModule, RouterLink, DatePipe, PIcon, AuthLayout, GoogleButton],
+  imports: [Button, ReactiveFormsModule, RouterLink, DatePipe, PIcon, AuthLayout, GoogleButton],
   templateUrl: './accept-invite.html',
   host: { '(window:pageshow)': 'onPageShow($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,

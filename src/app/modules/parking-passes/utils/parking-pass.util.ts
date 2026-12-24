@@ -1,3 +1,5 @@
+import { format, isValid } from 'date-fns';
+
 import { apiErrorCode, apiErrorMessage } from '../../../core/models/api.types';
 import { formatPhp } from '../../../shared/pipes/php-currency-pipe';
 import type { BadgeTone } from '../../../shared/ui/status-badge/status-badge';
@@ -41,6 +43,8 @@ export function withBillingDefaults(pass: ParkingPass): ParkingPass {
       checkNumber: payment.checkNumber ?? null,
       checkBank: payment.checkBank ?? null,
       checkDate: payment.checkDate ?? null,
+      anchorDay: payment.anchorDay ?? dayOfMonth(payment.periodEnd),
+      paidAt: payment.paidAt ?? payment.createdAt,
     })),
   };
 }
@@ -92,11 +96,100 @@ export function dueBillsLabel(bills: readonly ParkingPassBill[]): string | null 
   return bills.length === 1 ? `Unpaid bill ${owed} · due ${oldest}` : `${bills.length} unpaid bills ${owed} · oldest due ${oldest}`;
 }
 
+function addDays(iso: string, days: number): string {
+  const day = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
 /** The day after a `YYYY-MM-DD` date. */
 function dayAfter(iso: string): string {
-  const day = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
-  day.setUTCDate(day.getUTCDate() + 1);
-  return day.toISOString().slice(0, 10);
+  return addDays(iso, 1);
+}
+
+function dayOfMonth(iso: string): number {
+  return Number(iso.slice(8, 10));
+}
+
+/** The anchor day in the month after `iso`, or that month's last day when it is shorter. */
+function monthAfter(iso: string, anchorDay: number): string {
+  const [year, month] = iso.split('-').map(Number);
+  // Months here count from 1, so `month` is already the next one to Date.UTC.
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(anchorDay, lastDay))).toISOString().slice(0, 10);
+}
+
+/** The days a paid month covers, first and last included, as `YYYY-MM-DD`. */
+export interface PassCoverage {
+  periodStart: string;
+  periodEnd: string;
+}
+
+/** The month a pass bought on `startDate` covers. The API counts it the same way. */
+export function firstCoverage(startDate: string): PassCoverage {
+  return { periodStart: startDate, periodEnd: monthAfter(startDate, dayOfMonth(startDate)) };
+}
+
+/**
+ * The month a renewal paid on `paymentDate` covers. A pass that still covered that day, grace
+ * days included, continues from its paid-through date. A lapsed one starts over on that day.
+ */
+export function renewalCoverage(
+  pass: Pick<ParkingPass, 'paidUntil' | 'graceDays' | 'payments'>,
+  paymentDate: string,
+): PassCoverage {
+  const paidUntil = pass.paidUntil.slice(0, 10);
+  if (paymentDate > addDays(paidUntil, pass.graceDays)) return firstCoverage(paymentDate);
+  const latest = pass.payments.reduce<ParkingPassPayment | null>(
+    (last, payment) => (last && last.periodEnd > payment.periodEnd ? last : payment),
+    null,
+  );
+  return {
+    periodStart: dayAfter(paidUntil),
+    periodEnd: monthAfter(paidUntil, latest?.anchorDay ?? dayOfMonth(paidUntil)),
+  };
+}
+
+/** "Covers Dec 21, 2026 – Jan 21, 2027" */
+export function coverageLabel({ periodStart, periodEnd }: PassCoverage): string {
+  return `Covers ${formatPassDay(periodStart)} – ${formatPassDay(periodEnd)}`;
+}
+
+/**
+ * What to know before saving a month that is already over, or null when it is not. `billed`
+ * says the pass is linked and auto-renews, so the months due since then get bills.
+ */
+export function endedCoverageWarning(
+  { periodEnd }: PassCoverage,
+  { graceDays, billed }: { graceDays: number; billed: boolean },
+  today = manilaToday(),
+): string | null {
+  if (periodEnd >= today) return null;
+  const validUntil = addDays(periodEnd, graceDays);
+  const ended = `This coverage ended on ${formatPassDay(periodEnd)}.`;
+  const saves =
+    validUntil >= today
+      ? `The pass stays valid until ${formatPassDay(validUntil)} on its grace days.`
+      : 'The pass will save as expired, shown as Lapsed.';
+  return [ended, saves, ...(billed ? ['Overdue bills will be raised for the months due since then.'] : [])].join(' ');
+}
+
+export const PASS_DATE_MESSAGES = {
+  required: 'Pick a date.',
+  invalidDate: 'Enter a date like Dec 24, 2026.',
+  futureDate: "The date can't be after today.",
+};
+
+/** A picked day as `YYYY-MM-DD`, or null for none, unreadable text, or a day after today. */
+export function pickedPassDay(value: unknown, today = manilaToday()): string | null {
+  if (!(value instanceof Date) || !isValid(value)) return null;
+  const day = format(value, 'yyyy-MM-dd');
+  return day <= today ? day : null;
+}
+
+/** The Manila day a payment was made, shown like every other pass date. */
+export function formatPaidDay(payment: Pick<ParkingPassPayment, 'paidAt'>): string {
+  return formatPassDay(manilaToday(new Date(payment.paidAt)));
 }
 
 /**

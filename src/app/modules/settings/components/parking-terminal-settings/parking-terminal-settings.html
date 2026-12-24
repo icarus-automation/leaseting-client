@@ -21,7 +21,8 @@
         </p>
         <a
           routerLink="/properties"
-          class="mt-3 inline-flex h-8 items-center rounded-base border-none bg-primary px-3 text-[12.5px] font-semibold text-primary-foreground no-underline transition-colors duration-150 ease-out hover:bg-primary-hover motion-reduce:transition-none"
+          appButton size="sm"
+          class="mt-3"
         >
           Go to Properties
         </a>
@@ -78,17 +79,15 @@
                     <span class="flex-1"></span>
                     <button
                       type="submit"
-                      class="inline-flex h-10 items-center gap-1.5 rounded-base border-none bg-primary px-2.5 text-[12.5px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                      appButton size="lg"
+                      [loading]="saving()"
                       [disabled]="saving()"
                     >
-                      @if (saving()) {
-                        <p-progress-spinner class="h-3 w-3 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
-                      }
                       <span>Save</span>
                     </button>
                     <button
                       type="button"
-                      class="inline-flex h-10 items-center rounded-base border border-border bg-background px-2.5 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+                      appButton variant="secondary" size="lg"
                       (click)="cancelEdit()"
                     >
                       Cancel
@@ -115,7 +114,7 @@
                       <div class="flex shrink-0 items-center gap-2">
                         <button
                           type="button"
-                          class="flex h-7 w-7 items-center justify-center rounded-base border border-border bg-background text-muted transition-colors duration-150 ease-out hover:bg-surface hover:text-body motion-reduce:transition-none"
+                          appButton variant="secondary" size="icon-xs"
                           [attr.aria-label]="'Edit ' + item.name"
                           [attr.title]="'Edit ' + item.name"
                           (click)="startEdit(item)"
@@ -125,7 +124,7 @@
                         @if (item.isActive) {
                           <button
                             type="button"
-                            class="inline-flex h-7 items-center rounded-base border border-border bg-background px-2 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                            appButton variant="secondary" size="xs"
                             [attr.aria-label]="'Disable ' + item.name"
                             [disabled]="busyId() === item.id"
                             (click)="setActive(item, false)"
@@ -135,7 +134,7 @@
                         } @else {
                           <button
                             type="button"
-                            class="inline-flex h-7 items-center rounded-base border border-border bg-background px-2 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                            appButton variant="secondary" size="xs"
                             [attr.aria-label]="'Enable ' + item.name"
                             [disabled]="busyId() === item.id"
                             (click)="setActive(item, true)"
@@ -145,7 +144,7 @@
                         }
                         <button
                           type="button"
-                          class="inline-flex h-7 items-center rounded-base border border-border bg-background px-2 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:border-[color-mix(in_oklab,var(--destructive)_35%,transparent)] hover:bg-muted-destructive hover:text-destructive disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                          appButton variant="danger-quiet" size="xs"
                           [attr.aria-label]="'Delete ' + item.name"
                           [disabled]="busyId() === item.id"
                           (click)="confirmDelete(item)"
@@ -185,12 +184,10 @@
               />
               <button
                 type="submit"
-                class="inline-flex h-10 items-center gap-2 rounded-base border-none bg-primary px-3 text-[12.5px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                appButton size="lg"
+                [loading]="creating()"
                 [disabled]="creating() || createForm.invalid"
               >
-                @if (creating()) {
-                  <p-progress-spinner class="h-3 w-3 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
-                }
                 <span>Add</span>
               </button>
             </form>

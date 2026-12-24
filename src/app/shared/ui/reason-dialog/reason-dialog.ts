@@ -9,11 +9,12 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { createFormErrors } from '../../forms/form-errors';
+import { Button } from '../button/button';
 import { FormDialog } from '../form-dialog/form-dialog';
 
 @Component({
   selector: 'app-reason-dialog',
-  imports: [ReactiveFormsModule, FormDialog],
+  imports: [Button, ReactiveFormsModule, FormDialog],
   template: `
     <app-form-dialog
       #dialog
@@ -44,7 +45,7 @@ import { FormDialog } from '../form-dialog/form-dialog';
       <ng-container dialog-footer>
         <button
           type="button"
-          class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+          appButton variant="secondary"
           (click)="dialog.requestClose()"
         >
           {{ dismissLabel() }}
@@ -52,7 +53,7 @@ import { FormDialog } from '../form-dialog/form-dialog';
         <button
           type="submit"
           form="reason-form"
-          class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
+          appButton
         >
           {{ confirmLabel() }}
         </button>

@@ -7,6 +7,7 @@ import { PIcon } from '@primeicons/angular/p-icon';
 import { AuthService } from '../../../../core/auth/auth.service';
 import type { AgingBucket, CollectionsMonth, PropertyOccupancy } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { ReportHeader } from '../../components/report-header/report-header';
 import { ReportsService } from '../../services/reports.service';
@@ -15,7 +16,7 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 @Component({
   selector: 'app-portfolio-overview',
-  imports: [PIcon, PhpCurrencyPipe, Skeleton, ReportHeader],
+  imports: [Button, PIcon, PhpCurrencyPipe, Skeleton, ReportHeader],
   templateUrl: './portfolio-overview.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

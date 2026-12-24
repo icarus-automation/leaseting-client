@@ -13,6 +13,7 @@ import type {
   ArAgingDetail,
 } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { parseApiDate } from '../../../../shared/utils/date.util';
 import { AsOfSelection, asOfLabel, asOfParam, todaySelection } from '../../as-of.util';
@@ -27,7 +28,7 @@ const ALL_BUCKETS = '';
 
 @Component({
   selector: 'app-ar-aging-detail',
-  imports: [FormsModule, RouterLink, PIcon, Select, PhpCurrencyPipe, Skeleton, ReportHeader, AsOfFilter],
+  imports: [Button, FormsModule, RouterLink, PIcon, Select, PhpCurrencyPipe, Skeleton, ReportHeader, AsOfFilter],
   templateUrl: './ar-aging-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

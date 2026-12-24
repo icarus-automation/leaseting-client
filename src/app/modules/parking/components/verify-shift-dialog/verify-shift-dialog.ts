@@ -13,12 +13,12 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { ParkingOverviewShift } from '../../../../core/models/parking-overview.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
 import { ParkingOverviewService } from '../../services/parking-overview.service';
@@ -33,7 +33,7 @@ const VERIFY_NOTE_MAX_LENGTH = 2000;
  */
 @Component({
   selector: 'app-verify-shift-dialog',
-  imports: [ProgressSpinner, ReactiveFormsModule, FormDialog, PesoInput, PhpCurrencyPipe],
+  imports: [Button, ReactiveFormsModule, FormDialog, PesoInput, PhpCurrencyPipe],
   templateUrl: './verify-shift-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

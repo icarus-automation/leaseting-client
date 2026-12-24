@@ -56,7 +56,7 @@
   <ng-container dialog-footer>
     <button
       type="button"
-      class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+      appButton variant="secondary"
       (click)="dialog.requestClose()"
     >
       {{ offeringSettlement() ? (canSettle() ? 'Later' : 'Close') : 'Cancel' }}
@@ -64,19 +64,17 @@
     @if (!offeringSettlement()) {
       <button
         type="button"
-        class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-destructive px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+        appButton variant="danger"
+        [loading]="ending()"
         [disabled]="checking() || ending()"
         (click)="endLease()"
       >
-        @if (ending()) {
-          <p-progress-spinner class="m-0 h-3.5 w-3.5 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
-        }
         <span>End lease</span>
       </button>
     } @else if (canSettle()) {
       <button
         type="button"
-        class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
+        appButton
         (click)="settleDeposit()"
       >
         Settle deposit

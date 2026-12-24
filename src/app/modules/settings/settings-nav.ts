@@ -21,7 +21,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     cards: [
       {
         label: 'Account',
-        description: 'Your sign-in email and password.',
+        description: 'Your sign-in email, password, and keyboard shortcuts.',
         icon: 'user',
         route: 'account',
       },

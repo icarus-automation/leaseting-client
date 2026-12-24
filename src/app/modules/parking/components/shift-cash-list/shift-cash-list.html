@@ -22,7 +22,8 @@
           @if (canVerify()) {
             <button
               type="button"
-              class="inline-flex h-9 shrink-0 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+              appButton
+              class="shrink-0"
               [disabled]="busyId() === shift.id"
               [attr.aria-label]="'Verify the cash ' + shift.attendantName + ' declared at ' + shift.terminalName"
               (click)="verifyRequested.emit(shift)"

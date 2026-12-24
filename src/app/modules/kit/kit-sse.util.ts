@@ -1,3 +1,4 @@
+import { readActionProposals } from './kit-action-proposal.util';
 import type { KitChatMessage, KitDocument } from './kit-chat.types';
 import { readEntities } from './kit-entity.util';
 import { readSources } from './kit-sources.util';
@@ -154,6 +155,8 @@ function readMessage(value: unknown): KitChatMessage | null {
   if (sources.length > 0) read.sources = sources;
   const entities = readEntities(message['entities']);
   if (entities.length > 0) read.entities = entities;
+  const proposals = readActionProposals(message['actionProposals']);
+  if (proposals.length > 0) read.actionProposals = proposals;
   return read;
 }
 

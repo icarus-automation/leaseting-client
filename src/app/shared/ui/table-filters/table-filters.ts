@@ -19,6 +19,7 @@ import { Select } from 'primeng/select';
 import type { FilterValue, GridFilters, GridId } from '../../../core/models/grid-query.types';
 import { parseApiDate } from '../../utils/date.util';
 import type { FilterPatch, TableFilterState } from '../../utils/table-filter-state';
+import { Button } from '../button/button';
 import { NlFilterBar } from '../nl-filter-bar/nl-filter-bar';
 import { PesoInput } from '../peso-input/peso-input';
 import type { FilterField, FilterOption } from './table-filters.types';
@@ -52,7 +53,7 @@ interface FieldView {
  */
 @Component({
   selector: 'app-table-filters',
-  imports: [FormsModule, PIcon, DatePicker, InputText, Select, NlFilterBar, PesoInput],
+  imports: [Button, FormsModule, PIcon, DatePicker, InputText, Select, NlFilterBar, PesoInput],
   templateUrl: './table-filters.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },

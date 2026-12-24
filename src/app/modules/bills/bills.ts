@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import type { Subscription } from 'rxjs';
+import { Button } from '../../shared/ui/button/button';
 import { billName } from '../../shared/utils/bill-name.util';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -84,6 +85,7 @@ const TYPE_OPTIONS: { label: string; value: BillType | null }[] = [
 @Component({
   selector: 'app-bills',
   imports: [
+    Button,
     DatePipe,
     FormsModule,
     RouterLink,

@@ -17,6 +17,15 @@ export function manilaToday(now = new Date()): string {
   return new Date(now.getTime() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
+/**
+ * Today in Manila as local midnight, the way `parseApiDate` and the date
+ * pickers hold a day. Business rules (overdue, days left, report periods)
+ * count from this rather than `new Date()`, which is the browser's day.
+ */
+export function manilaTodayDate(now = new Date()): Date {
+  return parseApiDate(manilaToday(now));
+}
+
 export function ordinal(day: number): string {
   const rem10 = day % 10;
   const rem100 = day % 100;
@@ -26,8 +35,9 @@ export function ordinal(day: number): string {
   return `${day}th`;
 }
 
+/** Days from today in Manila to a date-only API value; negative once it has passed. */
 export function daysUntil(isoDate: string): number {
-  return differenceInCalendarDays(new Date(isoDate), startOfDay(new Date()));
+  return differenceInCalendarDays(parseApiDate(isoDate), manilaTodayDate());
 }
 
 export function isPastDue(isoDate: string): boolean {
@@ -45,7 +55,7 @@ export function leaseTermLabel(startIso: string, endIso: string): string {
   return parts.join(' ');
 }
 
-export function nextDueDate(dueDay: number, from = new Date()): Date {
+export function nextDueDate(dueDay: number, from = manilaTodayDate()): Date {
   const today = startOfDay(from);
   const clamp = (base: Date) => setDate(base, Math.min(dueDay, daysInMonth(base)));
   const candidate = clamp(today);

@@ -1,6 +1,6 @@
 import { endOfMonth, endOfQuarter, endOfYear, format, subMonths, subQuarters, subYears } from 'date-fns';
 
-import { parseApiDate } from '../../shared/utils/date.util';
+import { manilaTodayDate, parseApiDate } from '../../shared/utils/date.util';
 
 
 export type AsOfPreset = 'today' | 'last-month-end' | 'last-quarter-end' | 'last-year-end' | 'custom';
@@ -18,7 +18,7 @@ export interface AsOfSelection {
   date: Date;
 }
 
-export function resolveAsOf(preset: AsOfPreset, today = new Date()): Date | null {
+export function resolveAsOf(preset: AsOfPreset, today = manilaTodayDate()): Date | null {
   switch (preset) {
     case 'today':
       return today;
@@ -33,7 +33,7 @@ export function resolveAsOf(preset: AsOfPreset, today = new Date()): Date | null
   }
 }
 
-export function todaySelection(today = new Date()): AsOfSelection {
+export function todaySelection(today = manilaTodayDate()): AsOfSelection {
   return { preset: 'today', date: today };
 }
 

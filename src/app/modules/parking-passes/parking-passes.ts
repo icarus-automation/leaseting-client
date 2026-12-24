@@ -10,8 +10,9 @@ import { Select } from 'primeng/select';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/models/api.types';
-import type { ParkingPass, SellPassProperty } from '../../core/models/parking-pass.types';
+import type { ParkingPass, ParkingPassPayment, SellPassProperty } from '../../core/models/parking-pass.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
+import { Button } from '../../shared/ui/button/button';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorBanner } from '../../shared/ui/error-banner/error-banner';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
@@ -30,6 +31,7 @@ import {
   canBillByHand,
   dueBills,
   dueBillsLabel,
+  formatPaidDay,
   formatPassDay,
   isLinked,
   passStatus,
@@ -41,6 +43,7 @@ import {
 @Component({
   selector: 'app-parking-passes',
   imports: [
+    Button,
     ReactiveFormsModule,
     RouterLink,
     PIcon,
@@ -151,10 +154,11 @@ export class ParkingPasses {
     return passStatus(pass);
   }
 
-  latestAmount(pass: ParkingPass): string | null {
-    const payment = pass.payments.at(-1);
-    return payment?.amount ?? null;
+  latestPayment(pass: ParkingPass): ParkingPassPayment | null {
+    return pass.payments.at(-1) ?? null;
   }
+
+  readonly paidDay = formatPaidDay;
 
   linked(pass: ParkingPass): boolean {
     return isLinked(pass);

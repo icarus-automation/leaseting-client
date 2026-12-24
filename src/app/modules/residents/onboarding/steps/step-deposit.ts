@@ -21,6 +21,7 @@ import type {
   OnboardingDetail,
 } from '../../../../core/models/onboarding.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { PESO_MAX_MESSAGE } from '../../../../shared/ui/peso-input/peso-text.util';
 import { ChargeLines } from '../components/charge-lines/charge-lines';
 import {
@@ -34,7 +35,7 @@ const DEFAULT_DEPOSIT_MONTHS = 2;
 
 @Component({
   selector: 'app-step-deposit',
-  imports: [ReactiveFormsModule, PIcon, InputNumber, PhpCurrencyPipe, ChargeLines],
+  imports: [Button, ReactiveFormsModule, PIcon, InputNumber, PhpCurrencyPipe, ChargeLines],
   templateUrl: './step-deposit.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

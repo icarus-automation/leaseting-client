@@ -10,7 +10,8 @@
     </div>
     <a
       routerLink="/login"
-      class="mt-8 inline-flex h-11 w-full items-center justify-center rounded-base bg-primary text-sm font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
+      appButton size="xl"
+      class="mt-8 w-full"
     >
       Sign in
     </a>
@@ -23,7 +24,8 @@
       @if (issue.retryable) {
         <button
           type="button"
-          class="inline-flex h-11 w-full items-center justify-center rounded-base border-none bg-primary text-sm font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
+          appButton size="xl"
+          class="w-full"
           (click)="loadPreview()"
         >
           Try again
@@ -32,7 +34,8 @@
       @if (issue.offerSignIn) {
         <a
           routerLink="/login"
-          class="inline-flex h-11 w-full items-center justify-center rounded-base border border-border bg-background text-sm font-medium text-heading transition-colors duration-150 ease-out hover:border-border-strong hover:bg-surface motion-reduce:transition-none"
+          appButton variant="secondary" size="xl"
+          class="w-full hover:border-border-strong"
         >
           Go to sign in
         </a>
@@ -170,7 +173,8 @@
             />
             <button
               type="button"
-              class="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-base border-none bg-transparent p-0 text-muted transition-colors duration-150 ease-out [--focus-outline-offset:0px] hover:bg-surface hover:text-body motion-reduce:transition-none"
+              appButton variant="ghost" size="icon-md"
+              class="absolute right-1 top-1 [--focus-outline-offset:0px]"
               aria-label="Show password"
               aria-controls="invite-password"
               [attr.aria-pressed]="showPassword()"
@@ -202,12 +206,13 @@
       @if (mode() !== 'google') {
         <button
           type="submit"
-          class="mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-base border-none bg-primary text-sm font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:bg-primary-active motion-reduce:transition-none"
+          appButton size="xl"
+          class="mt-1 w-full"
+          [loading]="submitting()"
           [disabled]="submitting() || googleLoading()"
           [attr.aria-busy]="submitting() ? 'true' : null"
         >
           @if (submitting()) {
-            <p-progress-spinner class="h-[15px] w-[15px] m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
             <span>Joining…</span>
           } @else {
             @switch (mode()) {

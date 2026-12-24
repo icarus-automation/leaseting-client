@@ -16,6 +16,7 @@ import {
 import { PhpCurrencyPipe } from '../../../../../shared/pipes/php-currency-pipe';
 import { Skeleton } from '../../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../../../../shared/ui/status-badge/status-badge';
+import { manilaTodayDate } from '../../../../../shared/utils/date.util';
 import { DepositsService } from '../../../../leases/services/deposits.service';
 import { downloadCsv, toCsv } from '../../../csv-export.util';
 import {
@@ -69,7 +70,7 @@ export function depositTransactionsCsvRows(report: DepositTransactionsReport): (
 }
 
 function todayOnly(): DateRange {
-  const today = new Date();
+  const today = manilaTodayDate();
   return { from: today, to: today };
 }
 

@@ -5,13 +5,14 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { ParkingPass } from '../../../../core/models/parking-pass.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { ParkingPassesService } from '../../services/parking-passes.service';
 
 @Component({
   selector: 'app-change-plate-dialog',
-  imports: [ReactiveFormsModule, ErrorBanner, FormDialog],
+  imports: [Button, ReactiveFormsModule, ErrorBanner, FormDialog],
   templateUrl: './change-plate-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Chart } from '@tanstack/charts/angular';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import type { Permission } from '../../core/auth/permissions';
@@ -111,5 +111,118 @@ describe('Dashboard parking overview', () => {
 
     expect(overview.revenueTrends).toHaveBeenLastCalledWith({ granularity: 'weekly' });
     expect(overview.peakHours).toHaveBeenLastCalledWith({ granularity: 'weekly' });
+  });
+});
+
+describe('Dashboard property overview', () => {
+  const property = (index: number, unitSummary = { total: 4, settled: 2, overdue: 1, vacant: 1 }) => ({
+    id: `property-${index}`,
+    name: `Tower ${index}`,
+    addressLine: '1 Main St',
+    city: 'Makati',
+    unitSummary,
+  });
+  const summary = {
+    unpaid: { count: 60, amountDue: '61000.00' },
+    overdue: { count: 12, amountDue: '1000.00' },
+    dueToday: { count: 0, amountDue: '0.00' },
+  };
+  const properties = { list: vi.fn(), listAll: vi.fn() };
+  const leases = { list: vi.fn() };
+  const bills = { list: vi.fn(), summary: vi.fn() };
+  let fixture: ComponentFixture<Home>;
+
+  async function open(): Promise<string> {
+    const held: readonly Permission[] = ['properties:view', 'leases:view', 'bills:view'];
+    await TestBed.configureTestingModule({
+      imports: [Home],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            can: (code: Permission) => held.includes(code),
+            canAll: (codes: readonly Permission[]) => codes.every((code) => held.includes(code)),
+            hasEveryProperty: () => true,
+            currentUser: signal({ name: 'Ana Cruz' }),
+          },
+        },
+        { provide: PropertiesService, useValue: properties },
+        { provide: LeasesService, useValue: leases },
+        { provide: BillsService, useValue: bills },
+        { provide: PrivacyNoticeService, useValue: { get: vi.fn() } },
+        { provide: ParkingOverviewService, useValue: {} },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(Home);
+    await fixture.whenStable();
+    return text();
+  }
+
+  /** The page's words, with a space wherever one element ends. */
+  const text = () => (fixture.nativeElement as HTMLElement).innerHTML.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T02:00:00Z') });
+    properties.listAll.mockReturnValue(of([property(1)]));
+    leases.list.mockReturnValue(of({ data: [], meta: { total: 0, page: 1, lastPage: 1, limit: 50 } }));
+    bills.summary.mockReturnValue(of(summary));
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    vi.useRealTimers();
+    vi.resetAllMocks();
+  });
+
+  it("shows the server's unpaid and overdue totals, without reading a page of bills", async () => {
+    const page = await open();
+
+    expect(page).toContain('Unpaid bills 60 ₱61,000.00 outstanding');
+    expect(page).toContain('Overdue 12 ₱1,000.00 past due');
+    expect(bills.list).not.toHaveBeenCalled();
+  });
+
+  it('says nothing is past due when the server counts no overdue bills', async () => {
+    bills.summary.mockReturnValue(of({ ...summary, overdue: { count: 0, amountDue: '0.00' } }));
+
+    expect(await open()).toContain('Overdue 0 Nothing past due');
+  });
+
+  it('counts every property in the totals and lists the first 50', async () => {
+    properties.listAll.mockReturnValue(of(Array.from({ length: 60 }, (_, index) => property(index + 1))));
+    const page = await open();
+
+    expect(page).toContain('Properties 60 240 units across the portfolio');
+    expect(page).toContain('180 occupied · 60 vacant');
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('[aria-label="Portfolio"] li')).toHaveLength(50);
+  });
+
+  it('asks for leases ending within 60 days and tells Kit the soonest', async () => {
+    leases.list.mockReturnValue(
+      of({
+        data: [
+          { id: 'later', endDate: '2027-01-20T00:00:00.000Z' },
+          { id: 'sooner', endDate: '2026-12-29T00:00:00.000Z' },
+        ],
+      }),
+    );
+    await open();
+
+    expect(leases.list).toHaveBeenCalledWith({ active: true, expiringInDays: 60, limit: 50 });
+    expect(fixture.componentInstance.kitSummary()).toBe(
+      '3 of 4 units occupied · next renewal in 5 days · 60 bills still open',
+    );
+  });
+
+  it('keeps the other cards when one read fails, and offers Retry when all do', async () => {
+    bills.summary.mockReturnValue(throwError(() => new Error('down')));
+    expect(await open()).toContain('Properties 1 4 units');
+
+    properties.listAll.mockReturnValue(throwError(() => new Error('down')));
+    leases.list.mockReturnValue(throwError(() => new Error('down')));
+    fixture.componentInstance.load();
+    await fixture.whenStable();
+    expect(text()).toContain('Could not reach the server. Retry');
   });
 });

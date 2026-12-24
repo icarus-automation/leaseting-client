@@ -4,7 +4,7 @@
       <div class="flex items-center gap-2">
         <a
           routerLink="/bills"
-          class="flex h-7 w-7 items-center justify-center rounded-base border border-border bg-background text-muted transition-colors duration-150 ease-out hover:bg-surface hover:text-body motion-reduce:transition-none"
+          appButton variant="secondary" size="icon-xs"
           aria-label="Back to bills"
         >
           <svg pIcon="arrow-left" [size]="13" aria-hidden="true"></svg>
@@ -18,7 +18,7 @@
     @if (canManage()) {
       <button
         type="button"
-        class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
+        appButton
         (click)="dialogVisible.set(true)"
       >
         <svg pIcon="file-excel" [size]="14" aria-hidden="true"></svg>
@@ -111,7 +111,7 @@
                 <div class="flex items-center justify-end gap-1">
                   <button
                     type="button"
-                    class="rounded-base border border-border bg-background px-2 py-1 text-[12px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+                    appButton variant="secondary" size="xs"
                     [attr.aria-expanded]="expandedId() === statement.id"
                     [attr.aria-controls]="'soa-lines-' + statement.id"
                     (click)="toggleDetails(statement.id)"
@@ -120,7 +120,7 @@
                   </button>
                   <a
                     [href]="downloadUrl(statement)"
-                    class="inline-flex items-center gap-1.5 rounded-base border border-border bg-background px-2 py-1 text-[12px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+                    appButton variant="secondary" size="xs"
                   >
                     <svg pIcon="download" [size]="12" aria-hidden="true"></svg>
                     <span>Download</span>
@@ -128,7 +128,7 @@
                   @if (smsAvailable().sms && canManage()) {
                     <button
                       type="button"
-                      class="rounded-base border border-border bg-background px-2 py-1 text-[12px] font-medium text-body transition-colors duration-150 ease-out enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
+                      appButton variant="secondary" size="xs"
                       [disabled]="resendingId() === statement.id"
                       (click)="resendSms(statement)"
                     >

@@ -128,6 +128,18 @@
       />
     </div>
 
+    @if (canBackdate()) {
+      <app-pass-date-field
+        [control]="form.controls.startDate"
+        inputId="pass-start-date"
+        label="Start / purchase date"
+        [maxDate]="maxStartDate()"
+        [error]="errors.fieldError('startDate', dateMessages)"
+        [coverage]="coverageText()"
+        [warning]="coverageWarning()"
+      />
+    }
+
     <app-payment-method-fields
       [group]="form.controls.payment"
       [destinations]="propertyDestinations()"
@@ -142,7 +154,7 @@
   <ng-container dialog-footer>
     <button
       type="button"
-      class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+      appButton variant="secondary"
       (click)="dialog.requestClose()"
     >
       Cancel
@@ -150,7 +162,7 @@
     <button
       type="submit"
       form="sell-pass-form"
-      class="inline-flex h-9 items-center gap-1.5 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      appButton
       [disabled]="saving()"
     >
       {{ saving() ? 'Selling...' : 'Sell pass' }}

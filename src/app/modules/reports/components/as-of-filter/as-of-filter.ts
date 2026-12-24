@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { DatePicker } from 'primeng/datepicker';
 import { Select } from 'primeng/select';
 
+import { manilaTodayDate } from '../../../../shared/utils/date.util';
 import { AS_OF_PRESETS, AsOfPreset, AsOfSelection, resolveAsOf } from '../../as-of.util';
 
 @Component({
@@ -46,7 +47,7 @@ export class AsOfFilter {
   readonly valueChange = output<AsOfSelection>();
 
   readonly presets = AS_OF_PRESETS;
-  readonly today = new Date();
+  readonly today = manilaTodayDate();
 
   readonly presetId = computed(() => `${this.idPrefix()}-as-of-preset`);
   readonly dateId = computed(() => `${this.idPrefix()}-as-of-date`);

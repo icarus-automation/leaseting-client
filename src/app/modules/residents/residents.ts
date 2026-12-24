@@ -14,6 +14,7 @@ import { ONBOARDING_STEP_LABELS, ONBOARDING_STEP_ORDER } from '../../core/models
 import type { OnboardingListItem } from '../../core/models/onboarding.types';
 import type { ResidentListFilters, ResidentListItem, ResidentResponse } from '../../core/models/resident.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
+import { Button } from '../../shared/ui/button/button';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { Pagination } from '../../shared/ui/pagination/pagination';
@@ -34,6 +35,7 @@ type ResidentListScope = NonNullable<ResidentListFilters['scope']>;
 @Component({
   selector: 'app-residents',
   imports: [
+    Button,
     DatePipe,
     RouterLink,
     PIcon,

@@ -9,7 +9,7 @@
       @if (canManageBills()) {
         <button
           type="button"
-          class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
+          appButton
           (click)="drawerVisible.set(true)"
         >
           <svg pIcon="plus" [size]="14" aria-hidden="true"></svg>
@@ -229,7 +229,7 @@
                   @if (bill.status === 'UNPAID' && canRecordPayments()) {
                     <button
                       type="button"
-                      class="rounded-base border border-border bg-background px-2 py-1 text-[12px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+                      appButton variant="secondary" size="xs"
                       (click)="openPaymentDialog(bill)"
                     >
                       Record payment
@@ -237,7 +237,7 @@
                   } @else if (bill.status !== 'CANCELLED' && canViewPayments()) {
                     <button
                       type="button"
-                      class="rounded-base border border-border bg-background px-2 py-1 text-[12px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+                      appButton variant="secondary" size="xs"
                       (click)="openPaymentDialog(bill)"
                     >
                       Payments
@@ -246,7 +246,7 @@
                   @if (canCancel(bill)) {
                     <button
                       type="button"
-                      class="flex h-7 w-7 items-center justify-center rounded-base text-muted transition-colors duration-150 ease-out hover:bg-surface hover:text-body motion-reduce:transition-none"
+                      appButton variant="ghost" size="icon-xs"
                       [attr.aria-label]="'More actions for ' + billName(bill) + ' bill, ' + source.resident.firstName + ' ' + source.resident.lastName + ', unit ' + source.unit.unitNo"
                       aria-haspopup="menu"
                       [attr.aria-expanded]="overflowForId() === bill.id"

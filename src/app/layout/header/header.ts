@@ -5,7 +5,7 @@ import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { NavDrawerService } from '../nav-drawer.service';
-import { CommandPaletteService } from '../../shared/ui/command-palette/command-palette.service';
+import { CommandPaletteService } from '../command-palette/command-palette.service';
 import { BrandLogo } from '../../shared/ui/brand-logo/brand-logo';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { ImageCropper } from '../image-cropper/image-cropper';
 import { PhotoPicker } from './photo-picker';
 
 describe('PhotoPicker', () => {
@@ -25,6 +26,8 @@ describe('PhotoPicker', () => {
   const root = () => fixture.nativeElement as HTMLElement;
   const buttons = () => [...root().querySelectorAll('button:not([aria-hidden])')].map((button) => button.textContent!.trim());
 
+  const cropper = () => fixture.debugElement.query((node) => node.componentInstance instanceof ImageCropper);
+
   function pick(file: File): void {
     const input = root().querySelector<HTMLInputElement>('input[type="file"]')!;
     Object.defineProperty(input, 'files', { value: [file], configurable: true });
@@ -37,12 +40,42 @@ describe('PhotoPicker', () => {
     expect(buttons()).toEqual(['Change profile photo', 'Remove']);
   });
 
-  it('previews a picked image straight away and hands it over', () => {
+  it('crops a picked image first, then previews it and hands it over', () => {
     const file = new File(['x'], 'me.png', { type: 'image/png' });
+    const cropped = new File(['y'], 'me.png', { type: 'image/png' });
     pick(file);
 
+    expect(component.cropping()).toBe(true);
+    expect((cropper().componentInstance as ImageCropper).file()).toBe(file);
+    expect(emitted).toEqual([]);
+
+    (cropper().componentInstance as ImageCropper).cropped.emit(cropped);
+    fixture.detectChanges();
+
+    expect(component.cropping()).toBe(false);
     expect(root().querySelector('img')!.getAttribute('src')).toBe('blob:preview');
-    expect(emitted).toEqual([file]);
+    expect(emitted).toEqual([cropped]);
+  });
+
+  it('keeps the saved photo when the crop is cancelled', () => {
+    pick(new File(['x'], 'me.png', { type: 'image/png' }));
+    (cropper().componentInstance as ImageCropper).cancelled.emit();
+    fixture.detectChanges();
+
+    expect(component.cropping()).toBe(false);
+    expect(root().querySelector('img')!.getAttribute('src')).toBe('https://cdn.example/photo.jpg');
+    expect(emitted).toEqual([]);
+  });
+
+  it('frames people round and square, and places in landscape', () => {
+    fixture.componentRef.setInput('shape', 'circle');
+    pick(new File(['x'], 'me.png', { type: 'image/png' }));
+    const crop = cropper().componentInstance as ImageCropper;
+    expect([crop.aspect(), crop.round()]).toEqual([1, true]);
+
+    fixture.componentRef.setInput('shape', 'rect');
+    fixture.detectChanges();
+    expect([crop.aspect(), crop.round()]).toEqual([16 / 9, false]);
   });
 
   it('refuses a file that is not an image, and says why', () => {

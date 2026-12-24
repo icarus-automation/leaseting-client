@@ -7,6 +7,7 @@ import { Select } from 'primeng/select';
 import type { ParkingPass } from '../../../../core/models/parking-pass.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { formatPhp } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { ParkingPassesService } from '../../services/parking-passes.service';
@@ -21,7 +22,7 @@ import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
 
 @Component({
   selector: 'app-refund-pass-dialog',
-  imports: [ReactiveFormsModule, PIcon, Select, ErrorBanner, FormDialog, PesoInput],
+  imports: [Button, ReactiveFormsModule, PIcon, Select, ErrorBanner, FormDialog, PesoInput],
   templateUrl: './refund-pass-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

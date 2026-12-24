@@ -16,7 +16,6 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { startWith, switchMap } from 'rxjs';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../../core/models/api.types';
@@ -30,12 +29,13 @@ import {
   type ChargeLineGroup,
   type ChargeOption,
 } from './charge-line-form';
+import { Button } from '../../../../../shared/ui/button/button';
 import { PesoInput } from '../../../../../shared/ui/peso-input/peso-input';
 import { PESO_MAX_ERROR, PESO_NEGATIVE_ERROR } from '../../../../../shared/ui/peso-input/peso-text.util';
 
 @Component({
   selector: 'app-charge-lines',
-  imports: [ProgressSpinner, ReactiveFormsModule, PIcon, Select, PesoInput],
+  imports: [Button, ReactiveFormsModule, PIcon, Select, PesoInput],
   templateUrl: './charge-lines.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

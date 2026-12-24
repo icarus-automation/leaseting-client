@@ -12,11 +12,12 @@ import {
 import { Dialog } from 'primeng/dialog';
 import { PIcon } from '@primeicons/angular/p-icon';
 
+import { Button } from '../button/button';
 import { ConfirmService } from '../confirm/confirm.service';
 
 @Component({
   selector: 'app-form-dialog',
-  imports: [Dialog, PIcon],
+  imports: [Button, Dialog, PIcon],
   template: `
     <p-dialog
       [visible]="visible()"
@@ -57,7 +58,8 @@ import { ConfirmService } from '../confirm/confirm.service';
           </div>
           <button
             type="button"
-            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-base border-none bg-transparent text-muted transition-colors duration-150 ease-out hover:bg-surface hover:text-body motion-reduce:transition-none"
+            appButton variant="ghost" size="icon-xs"
+            class="shrink-0"
             aria-label="Close"
             (click)="requestClose()"
           >

@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { Button } from '../../../../shared/ui/button/button';
 import { billName } from '../../../../shared/utils/bill-name.util';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -39,7 +40,7 @@ import { SellUnitDialog } from '../sell-unit-dialog/sell-unit-dialog';
 
 @Component({
   selector: 'app-unit-panel',
-  imports: [DatePipe, PIcon, PhpCurrencyPipe, Skeleton, StatusBadge, EndLeaseDialog, RecordPaymentDialog, SellUnitDialog],
+  imports: [Button, DatePipe, PIcon, PhpCurrencyPipe, Skeleton, StatusBadge, EndLeaseDialog, RecordPaymentDialog, SellUnitDialog],
   templateUrl: './unit-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

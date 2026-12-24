@@ -11,6 +11,7 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PageMeta } from '../../../../core/models/api.types';
 import type { SoaListFilters, SoaResponse } from '../../../../core/models/soa.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { Pagination } from '../../../../shared/ui/pagination/pagination';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
@@ -30,6 +31,7 @@ import { SoaService } from '../../services/soa.service';
 @Component({
   selector: 'app-soa-list',
   imports: [
+    Button,
     DatePipe,
     RouterLink,
     PIcon,

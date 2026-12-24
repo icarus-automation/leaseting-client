@@ -4,12 +4,13 @@ import { PIcon } from '@primeicons/angular/p-icon';
 
 import type { ParkingOverviewShift } from '../../../../core/models/parking-overview.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { varianceLabel, varianceState } from '../../utils/parking-overview.util';
 
 @Component({
   selector: 'app-shift-cash-list',
-  imports: [DatePipe, PIcon, PhpCurrencyPipe, EmptyState],
+  imports: [Button, DatePipe, PIcon, PhpCurrencyPipe, EmptyState],
   templateUrl: './shift-cash-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

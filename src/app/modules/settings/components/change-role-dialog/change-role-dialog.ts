@@ -14,13 +14,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { catchError, forkJoin, of } from 'rxjs';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import type { AccessCatalog } from '../../../../core/models/access-catalog.types';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { Member } from '../../../../core/models/member.types';
 import type { Role } from '../../../../core/models/role.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { AccessCatalogService } from '../../services/access-catalog.service';
@@ -49,7 +49,7 @@ function summarize(labels: readonly string[]): ChangeSummary {
 
 @Component({
   selector: 'app-change-role-dialog',
-  imports: [ProgressSpinner, PIcon, ErrorBanner, FormDialog],
+  imports: [Button, PIcon, ErrorBanner, FormDialog],
   templateUrl: './change-role-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

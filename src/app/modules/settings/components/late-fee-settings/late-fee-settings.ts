@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { InputNumber } from 'primeng/inputnumber';
 import { forkJoin } from 'rxjs';
-import { ProgressSpinner } from 'primeng/progressspinner';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -16,6 +16,7 @@ import {
   type LateFeeRuleResponse,
   type UpdateLateFeeRulePayload,
 } from '../../../../core/models/late-fee-rule.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { ChargeItemsService } from '../../services/charge-items.service';
@@ -25,7 +26,7 @@ import { pesoRangeMessage } from '../../../../shared/ui/peso-input/peso-text.uti
 
 @Component({
   selector: 'app-late-fee-settings',
-  imports: [ProgressSpinner, ReactiveFormsModule, PIcon, InputNumber, SegmentedControl, Skeleton, PesoInput],
+  imports: [Button, FormsModule, ReactiveFormsModule, ToggleSwitch, PIcon, InputNumber, SegmentedControl, Skeleton, PesoInput],
   templateUrl: './late-fee-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

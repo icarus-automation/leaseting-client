@@ -41,8 +41,12 @@ export interface ParkingPassPayment {
   shiftId: string | null;
   /** The PARKING_PASS bill this month was paid through. Such a month cannot be refunded here. */
   billId: string | null;
+  /** The day of the month this run of months ends on, or the last day of a shorter month. */
+  anchorDay: number;
   refundedAmount: string;
   refunds: ParkingPassRefund[];
+  /** When the money was taken. Earlier than `createdAt` when the payment was entered late. */
+  paidAt: string;
   createdAt: string;
 }
 
@@ -106,7 +110,12 @@ export interface SellParkingPassPayload extends PaymentMethodPayload {
   holderName?: string;
   holderContact?: string;
   leaseId?: string;
+  /** yyyy-MM-dd, before today. Left out, the pass starts today. */
+  startDate?: string;
 }
 
 /** A sale or renewal says how the month was paid, with the same rules as a bill payment. */
-export type RenewParkingPassPayload = PaymentMethodPayload;
+export interface RenewParkingPassPayload extends PaymentMethodPayload {
+  /** yyyy-MM-dd, before today. Left out, the renewal is paid today. */
+  paymentDate?: string;
+}

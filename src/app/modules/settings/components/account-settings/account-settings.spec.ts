@@ -123,4 +123,23 @@ describe('AccountSettings', () => {
     expect(text()).toContain('Check your email. The link works for one hour.');
     expect(resetButton()).toBeUndefined();
   });
+
+  it('turns letter shortcuts off and on, and remembers the choice', async () => {
+    localStorage.clear();
+    open(true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const toggle = page().querySelector<HTMLInputElement>('[role="switch"]')!;
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(localStorage.getItem('ll.letter-shortcuts')).toBe('false');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem('ll.letter-shortcuts')).toBe('true');
+  });
 });

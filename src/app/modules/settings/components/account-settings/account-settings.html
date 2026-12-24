@@ -27,13 +27,14 @@
       @if (!sent()) {
         <button
           type="button"
-          class="inline-flex h-9 items-center justify-center gap-2 self-start rounded-base border border-border bg-background px-4 text-[13px] font-medium text-heading transition-colors duration-150 ease-out enabled:hover:border-border-strong enabled:hover:bg-surface disabled:cursor-not-allowed motion-reduce:transition-none"
+          appButton variant="secondary"
+          class="self-start hover:border-border-strong"
+          [loading]="sending()"
           [disabled]="sending()"
           [attr.aria-busy]="sending() ? 'true' : null"
           (click)="sendResetLink()"
         >
           @if (sending()) {
-            <p-progress-spinner class="m-0 h-[14px] w-[14px] text-primary" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
             <span>Sending…</span>
           } @else {
             <span>Email reset link</span>
@@ -56,5 +57,22 @@
         (chosen)="addPassword($event)"
       />
     }
+  </div>
+
+  <div class="flex items-start justify-between gap-3 rounded-base border border-border bg-background px-4 py-4">
+    <div class="flex min-w-0 flex-col gap-1">
+      <h2 id="letter-shortcuts-heading" class="font-heading text-[14px] font-semibold text-heading">Letter shortcuts</h2>
+      <p id="letter-shortcuts-help" class="max-w-[62ch] text-[12.5px] leading-relaxed text-muted">
+        Press two letters in turn to start something, like N then P for a new property. Search (Ctrl+K) shows the
+        letters beside each action, and keeps working with this off. Saved in this browser.
+      </p>
+    </div>
+    <p-toggleswitch
+      class="shrink-0"
+      ariaLabelledBy="letter-shortcuts-heading"
+      [pt]="{ input: { 'aria-describedby': 'letter-shortcuts-help' } }"
+      [ngModel]="letterShortcuts.enabled()"
+      (ngModelChange)="letterShortcuts.setEnabled($event)"
+    />
   </div>
 </section>

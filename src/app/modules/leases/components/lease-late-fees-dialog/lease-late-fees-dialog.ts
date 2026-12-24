@@ -13,10 +13,11 @@ import {
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ProgressSpinner } from 'primeng/progressspinner';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { LeaseDetail, LeaseLateFees } from '../../../../core/models/lease.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import {
@@ -33,7 +34,7 @@ import { LeasesService } from '../../services/leases.service';
 /** Turns automatic late fees on or off for one lease, locking the policy it charges. */
 @Component({
   selector: 'app-lease-late-fees-dialog',
-  imports: [ReactiveFormsModule, ProgressSpinner, ErrorBanner, FormDialog, LateFeePolicyFields],
+  imports: [Button, ReactiveFormsModule, ToggleSwitch, ErrorBanner, FormDialog, LateFeePolicyFields],
   templateUrl: './lease-late-fees-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -70,11 +71,6 @@ export class LeaseLateFeesDialog {
       const current = this.lateFees();
       untracked(() => this.reset(current));
     });
-  }
-
-  setEnabled(enabled: boolean): void {
-    this.form.controls.enabled.setValue(enabled);
-    this.form.controls.enabled.markAsDirty();
   }
 
   onSubmit(): void {

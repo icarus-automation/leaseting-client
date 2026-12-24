@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import type {
   DepositStepData,
@@ -12,6 +11,7 @@ import type {
   TurnoverStepData,
 } from '../../../../core/models/onboarding.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { ordinal } from '../../../../shared/utils/date.util';
 
 type TurnoverKey = keyof TurnoverStepData;
@@ -24,7 +24,7 @@ const CHECKLIST: { key: TurnoverKey; label: string; hint: string }[] = [
 
 @Component({
   selector: 'app-step-turnover',
-  imports: [ProgressSpinner, DatePipe, PIcon, PhpCurrencyPipe],
+  imports: [Button, DatePipe, PIcon, PhpCurrencyPipe],
   templateUrl: './step-turnover.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

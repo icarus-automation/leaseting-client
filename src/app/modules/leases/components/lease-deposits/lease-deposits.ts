@@ -15,9 +15,10 @@ import {
 } from '../../../../core/models/deposit.types';
 import type { LeaseDetail } from '../../../../core/models/lease.types';
 import { PhpCurrencyPipe, formatPhp } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
-import { isPastDue } from '../../../../shared/utils/date.util';
+import { isLeaseOver } from '../../../../shared/utils/lease-status.util';
 import { RecordPaymentDialog } from '../../../bills/components/record-payment-dialog/record-payment-dialog';
 import { BillsService } from '../../../bills/services/bills.service';
 import { DepositsService } from '../../services/deposits.service';
@@ -91,6 +92,7 @@ export function depositHistoryRows(transactions: readonly DepositTransaction[]):
 @Component({
   selector: 'app-lease-deposits',
   imports: [
+    Button,
     DatePipe,
     RouterLink,
     PIcon,
@@ -134,10 +136,7 @@ export class LeaseDeposits {
   readonly history = computed(() => depositHistoryRows(this.deposit()?.transactions ?? []));
   readonly holds = computed(() => Number(this.deposit()?.heldBalance ?? 0) > 0);
   /** The lease has ended or been terminated: the tenant moved out. */
-  readonly movedOut = computed(() => {
-    const lease = this.lease();
-    return lease.terminatedAt !== null || isPastDue(lease.endDate);
-  });
+  readonly movedOut = computed(() => isLeaseOver(this.lease()));
   /** Money still held after move-out: apply it to bills or refund it, down to ₱0. */
   readonly needsSettlement = computed(() => this.movedOut() && this.holds());
   /** What the last apply or refund left, shown until dismissed or the next one. */

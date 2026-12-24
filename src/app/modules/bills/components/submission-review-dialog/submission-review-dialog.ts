@@ -23,6 +23,7 @@ import type { PaymentSubmissionResponse } from '../../../../core/models/payment-
 import { BILL_TYPE_LABELS } from '../../../../core/models/enums';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { PrivateImage } from '../../../../shared/ui/private-image/private-image';
@@ -32,7 +33,7 @@ import { submissionStatusBadge } from '../../utils/submission-status.util';
 
 @Component({
   selector: 'app-submission-review-dialog',
-  imports: [DatePipe, ReactiveFormsModule, PhpCurrencyPipe, ErrorBanner, FormDialog, PrivateImage, StatusBadge],
+  imports: [Button, DatePipe, ReactiveFormsModule, PhpCurrencyPipe, ErrorBanner, FormDialog, PrivateImage, StatusBadge],
   templateUrl: './submission-review-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

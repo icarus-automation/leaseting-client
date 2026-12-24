@@ -25,6 +25,7 @@ import {
   type TurnoverStepData,
 } from '../../../core/models/onboarding.types';
 import { PhpCurrencyPipe } from '../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../shared/ui/button/button';
 import { ConfirmService } from '../../../shared/ui/confirm/confirm.service';
 import { ErrorBanner } from '../../../shared/ui/error-banner/error-banner';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
@@ -45,6 +46,7 @@ import { StepTurnover } from './steps/step-turnover';
 @Component({
   selector: 'app-onboarding-wizard',
   imports: [
+    Button,
     RouterLink,
     PIcon,
     PhpCurrencyPipe,

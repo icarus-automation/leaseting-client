@@ -10,6 +10,7 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PropertyListItem } from '../../../../core/models/property.types';
 import type { VehicleTypeResponse } from '../../../../core/models/vehicle-type.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { PropertiesService } from '../../../properties/services/properties.service';
@@ -19,7 +20,7 @@ import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
 
 @Component({
   selector: 'app-parking-pass-price-settings',
-  imports: [ReactiveFormsModule, RouterLink, Select, ErrorBanner, Skeleton, PesoInput],
+  imports: [Button, ReactiveFormsModule, RouterLink, Select, ErrorBanner, Skeleton, PesoInput],
   templateUrl: './parking-pass-price-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

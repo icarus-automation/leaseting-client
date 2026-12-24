@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model, output, viewChild } from '@angular/core';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import type { BillListItem } from '../../../../core/models/bill.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { billName } from '../../../../shared/utils/bill-name.util';
 import { billSourceOf } from '../../../../shared/utils/bill-source.util';
@@ -13,7 +13,7 @@ import { PaymentWorkspace } from '../payment-workspace/payment-workspace';
 
 @Component({
   selector: 'app-record-payment-dialog',
-  imports: [PIcon, ProgressSpinner, FormDialog, PaymentWorkspace, PhpCurrencyPipe],
+  imports: [Button, PIcon, FormDialog, PaymentWorkspace, PhpCurrencyPipe],
   templateUrl: './record-payment-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

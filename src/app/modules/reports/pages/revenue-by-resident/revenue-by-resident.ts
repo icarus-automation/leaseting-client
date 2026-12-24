@@ -13,7 +13,9 @@ import type {
   RevenueResidentGroup,
 } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
+import { manilaTodayDate } from '../../../../shared/utils/date.util';
 import { ReportHeader } from '../../components/report-header/report-header';
 import { downloadCsv, toCsv } from '../../csv-export.util';
 import {
@@ -34,7 +36,7 @@ const BASIS_OPTIONS: { value: RevenueBasis; label: string; hint: string }[] = [
 
 @Component({
   selector: 'app-revenue-by-resident',
-  imports: [FormsModule, PIcon, DatePicker, Select, PhpCurrencyPipe, Skeleton, ReportHeader],
+  imports: [Button, FormsModule, PIcon, DatePicker, Select, PhpCurrencyPipe, Skeleton, ReportHeader],
   templateUrl: './revenue-by-resident.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -210,6 +212,6 @@ export class RevenueByResident {
 }
 
 function todayOnly(): DateRange {
-  const today = new Date();
+  const today = manilaTodayDate();
   return { from: today, to: today };
 }

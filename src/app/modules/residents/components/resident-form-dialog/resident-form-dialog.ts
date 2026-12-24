@@ -9,14 +9,15 @@ import {
   model,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { ResidentResponse } from '../../../../core/models/resident.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { PhoneInput } from '../../../../shared/ui/phone-input/phone-input';
@@ -30,7 +31,7 @@ export type ResidentKind = 'tenant' | 'owner';
 
 @Component({
   selector: 'app-resident-form-dialog',
-  imports: [ProgressSpinner, ReactiveFormsModule, ErrorBanner, FormDialog, PhoneInput, PhotoPicker],
+  imports: [Button, ReactiveFormsModule, ErrorBanner, FormDialog, PhoneInput, PhotoPicker],
   templateUrl: './resident-form-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -77,27 +78,33 @@ export class ResidentFormDialog {
   );
 
   constructor() {
+    // Reset when the dialog opens on a target, and only then. Untracked because the
+    // picker's reset reads its own state, so picking a photo would run this again.
     effect(() => {
       if (!this.visible()) return;
       const resident = this.resident();
-      this.errors.reset();
-      this.errorMessage.set(null);
-      this.saving.set(false);
-      this.photoFile.set(null);
-      this.photoTouched.set(false);
-      this.photoPicker()?.reset();
-      this.form.reset(
-        resident
-          ? {
-              firstName: resident.firstName,
-              lastName: resident.lastName,
-              contactNo: resident.contactNo,
-              email: resident.email ?? '',
-              notes: resident.notes ?? '',
-            }
-          : { firstName: '', lastName: '', contactNo: '', email: '', notes: '' },
-      );
+      untracked(() => this.open(resident));
     });
+  }
+
+  private open(resident: ResidentResponse | null): void {
+    this.errors.reset();
+    this.errorMessage.set(null);
+    this.saving.set(false);
+    this.photoFile.set(null);
+    this.photoTouched.set(false);
+    this.photoPicker()?.reset();
+    this.form.reset(
+      resident
+        ? {
+            firstName: resident.firstName,
+            lastName: resident.lastName,
+            contactNo: resident.contactNo,
+            email: resident.email ?? '',
+            notes: resident.notes ?? '',
+          }
+        : { firstName: '', lastName: '', contactNo: '', email: '', notes: '' },
+    );
   }
 
   onPhotoChange(file: File | null): void {
@@ -111,6 +118,10 @@ export class ResidentFormDialog {
     this.errorMessage.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      return;
+    }
+    if (this.photoPicker()?.cropping()) {
+      this.errorMessage.set('Finish cropping the profile photo first.');
       return;
     }
 

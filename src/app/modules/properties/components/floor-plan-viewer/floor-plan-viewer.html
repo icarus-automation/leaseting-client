@@ -15,7 +15,7 @@
         @if (canAddUnits()) {
           <button
             type="button"
-            class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
+            appButton
             (click)="addUnitRequested.emit()"
           >
             <svg pIcon="plus" [size]="12" aria-hidden="true"></svg>
@@ -25,7 +25,7 @@
         @if (canEditFloor()) {
           <button
             type="button"
-            class="inline-flex h-9 items-center gap-2 rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+            appButton variant="secondary"
             (click)="uploadPlanRequested.emit()"
           >
             <svg pIcon="image" [size]="12" aria-hidden="true"></svg>

@@ -24,6 +24,7 @@ import type {
 } from '../../../../core/models/payment-destination.types';
 import type { PropertyListItem } from '../../../../core/models/property.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { PrivateImage } from '../../../../shared/ui/private-image/private-image';
@@ -91,7 +92,7 @@ function requiredFor(...types: PaymentDestinationType[]) {
 /** Add and Edit share this modal: the type first, then the fields that type needs. */
 @Component({
   selector: 'app-payment-destination-dialog',
-  imports: [ReactiveFormsModule, PIcon, Select, ErrorBanner, FormDialog, PrivateImage],
+  imports: [Button, ReactiveFormsModule, PIcon, Select, ErrorBanner, FormDialog, PrivateImage],
   templateUrl: './payment-destination-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

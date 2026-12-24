@@ -15,6 +15,7 @@ import { MessageService } from 'primeng/api';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { UnitPickerItem } from '../../../../core/models/property.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { UnitsService } from '../../services/units.service';
@@ -22,7 +23,7 @@ import { UnitsService } from '../../services/units.service';
 /** The units archived in one property, each with Restore. Shown to someone holding `units:manage`. */
 @Component({
   selector: 'app-archived-units-panel',
-  imports: [PIcon, Skeleton],
+  imports: [Button, PIcon, Skeleton],
   templateUrl: './archived-units-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

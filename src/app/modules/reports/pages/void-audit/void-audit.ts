@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { ParkingVoidReport, ParkingVoidRow } from '../../../../core/models/report.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { ParkingScopeFilter } from '../../components/parking-scope-filter/parking-scope-filter';
 import { ReportHeader } from '../../components/report-header/report-header';
@@ -21,7 +22,7 @@ import { ReportsService } from '../../services/reports.service';
 
 @Component({
   selector: 'app-void-audit',
-  imports: [PIcon, Skeleton, ParkingScopeFilter, ReportHeader],
+  imports: [Button, PIcon, Skeleton, ParkingScopeFilter, ReportHeader],
   templateUrl: './void-audit.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

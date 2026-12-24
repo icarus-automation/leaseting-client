@@ -5,6 +5,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import type { Subscription } from 'rxjs';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { BillsService } from '../../services/bills.service';
@@ -46,7 +47,7 @@ const COPY: Record<BillingRunKind, RunCopy> = {
  */
 @Component({
   selector: 'app-billing-run-dialog',
-  imports: [ErrorBanner, FormDialog, ProgressSpinner],
+  imports: [Button, ErrorBanner, FormDialog, ProgressSpinner],
   templateUrl: './billing-run-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -37,7 +37,7 @@ const STATUSES: Record<string, { label: string; tone: BadgeTone }> = {
 };
 
 /** An id is one path segment: never a path of its own. */
-const ID = /^[\w-]+$/;
+export const RECORD_ID = /^[\w-]+$/;
 
 /**
  * A message's records as the API sent them. Missing before the API had them,
@@ -77,11 +77,11 @@ function readEntity(entry: unknown): KitEntity | null {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
   const { type, id, label, sublabel, status, propertyId } = entry as Record<string, unknown>;
   if (typeof type !== 'string' || !Object.hasOwn(OPENABLE, type)) return null;
-  if (typeof id !== 'string' || !ID.test(id) || typeof label !== 'string' || !label) return null;
+  if (typeof id !== 'string' || !RECORD_ID.test(id) || typeof label !== 'string' || !label) return null;
 
   const read: KitEntity = { type: type as KitEntityType, id, label };
   if (typeof sublabel === 'string' && sublabel) read.sublabel = sublabel;
   if (typeof status === 'string' && status) read.status = status;
-  if (typeof propertyId === 'string' && ID.test(propertyId)) read.propertyId = propertyId;
+  if (typeof propertyId === 'string' && RECORD_ID.test(propertyId)) read.propertyId = propertyId;
   return read;
 }

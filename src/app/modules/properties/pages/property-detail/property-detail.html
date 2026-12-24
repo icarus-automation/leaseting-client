@@ -33,7 +33,8 @@
             @if (canManageProperty()) {
               <button
                 type="button"
-                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-base border border-border bg-background text-muted transition-colors duration-150 ease-out hover:bg-surface hover:text-body motion-reduce:transition-none"
+                appButton variant="secondary" size="icon-sm"
+                class="shrink-0"
                 aria-label="Edit property details and photo"
                 (click)="propertyDrawerVisible.set(true)"
               >
@@ -88,7 +89,7 @@
           @if (canManageUnits()) {
             <button
               type="button"
-              class="inline-flex h-8 items-center gap-1.5 rounded-base border border-border bg-background px-2.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+              appButton variant="secondary" size="sm"
               (click)="openCreateUnit()"
             >
               <svg pIcon="plus" [size]="12" aria-hidden="true"></svg>
@@ -124,7 +125,7 @@
           @if (canManageProperty()) {
             <button
               type="button"
-              class="flex h-8 w-8 items-center justify-center rounded-base border border-border bg-background text-muted transition-colors duration-150 ease-out hover:bg-surface hover:text-body motion-reduce:transition-none"
+              appButton variant="secondary" size="icon-sm"
               aria-label="Edit this floor"
               (click)="openEditFloor()"
             >
@@ -132,7 +133,7 @@
             </button>
             <button
               type="button"
-              class="flex h-8 w-8 items-center justify-center rounded-base border border-border bg-background text-muted transition-colors duration-150 ease-out hover:border-[color-mix(in_oklab,var(--destructive)_35%,transparent)] hover:bg-muted-destructive hover:text-destructive motion-reduce:transition-none"
+              appButton variant="danger-quiet" size="icon-sm"
               aria-label="Delete this floor"
               (click)="confirmDeleteFloor()"
             >
@@ -172,7 +173,7 @@
               </button>
               <button
                 type="button"
-                class="rounded-base border border-border bg-background px-2 py-1 text-[12px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
+                appButton variant="secondary" size="xs"
                 [disabled]="!(mapEditor()?.canUndo())"
                 (click)="undoPoint()"
               >
@@ -180,7 +181,7 @@
               </button>
               <button
                 type="button"
-                class="rounded-base border border-border bg-background px-2 py-1 text-[12px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
+                appButton variant="secondary" size="xs"
                 [disabled]="!(mapEditor()?.canRedo())"
                 (click)="redoPoint()"
               >
@@ -188,7 +189,7 @@
               </button>
               <button
                 type="button"
-                class="rounded-base border border-border bg-background px-2 py-1 text-[12px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
+                appButton variant="secondary" size="xs"
                 [disabled]="(mapEditor()?.points()?.length ?? 0) === 0"
                 (click)="resetDraft()"
               >
@@ -197,7 +198,7 @@
               @if ((target.mapCoordinates?.points?.length ?? 0) >= 3) {
                 <button
                   type="button"
-                  class="rounded-base border border-border bg-background px-2 py-1 text-[12px] font-medium text-muted transition-colors duration-150 ease-out hover:border-[color-mix(in_oklab,var(--destructive)_35%,transparent)] hover:bg-muted-destructive hover:text-destructive disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
+                  appButton variant="danger-quiet" size="xs"
                   [disabled]="savingCoordinates()"
                   (click)="clearMapping()"
                 >
@@ -206,13 +207,11 @@
               }
               <button
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-base border-none bg-primary px-2.5 py-1 text-[12px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                appButton size="xs"
+                [loading]="savingCoordinates()"
                 [disabled]="!(mapEditor()?.canSave()) || savingCoordinates()"
                 (click)="saveMapping()"
               >
-                @if (savingCoordinates()) {
-                  <p-progress-spinner class="h-3 w-3 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
-                }
                 <span>Save shape</span>
               </button>
             </div>

@@ -11,11 +11,11 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { VehicleTypeResponse } from '../../../../core/models/vehicle-type.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
@@ -25,7 +25,7 @@ import { VehicleTypesService } from '../../services/vehicle-types.service';
 
 @Component({
   selector: 'app-vehicle-type-settings',
-  imports: [ProgressSpinner, PIcon, SegmentedControl, Skeleton],
+  imports: [Button, PIcon, SegmentedControl, Skeleton],
   templateUrl: './vehicle-type-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

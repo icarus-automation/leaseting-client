@@ -19,6 +19,7 @@
       placeholderIcon="building"
       [currentUrl]="property()?.imageUrl ?? null"
       (fileChange)="onImageChange($event)"
+      (cropClosed)="errorMessage.set(null)"
     />
 
     <section class="flex flex-col gap-4 border-t border-border py-5" aria-labelledby="property-info-heading">
@@ -165,20 +166,19 @@
               />
               <button
                 type="button"
-                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-base border-none bg-primary text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                appButton size="icon-sm"
+                class="shrink-0"
+                [loading]="creatingType()"
                 aria-label="Add type"
                 [disabled]="creatingType()"
                 (click)="submitNewType()"
               >
-                @if (creatingType()) {
-                  <p-progress-spinner class="h-3 w-3 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
-                } @else {
-                  <svg pIcon="check" [size]="13" aria-hidden="true"></svg>
-                }
+                <svg pIcon="check" [size]="13" aria-hidden="true"></svg>
               </button>
               <button
                 type="button"
-                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-base border border-border bg-background text-muted transition-colors duration-150 ease-out hover:bg-surface hover:text-body motion-reduce:transition-none"
+                appButton variant="secondary" size="icon-sm"
+                class="shrink-0"
                 aria-label="Cancel new type"
                 (click)="closeNewType()"
               >
@@ -415,7 +415,7 @@
   <ng-container dialog-footer>
     <button
       type="button"
-      class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+      appButton variant="secondary"
       (click)="dialog.requestClose()"
     >
       Cancel
@@ -423,12 +423,10 @@
     <button
       type="submit"
       form="property-form"
-      class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      appButton
+      [loading]="saving()"
       [disabled]="!canSubmit()"
     >
-      @if (saving()) {
-        <p-progress-spinner class="h-3.5 w-3.5 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
-      }
       <span>{{ isEdit() ? 'Save changes' : 'Create property' }}</span>
     </button>
   </ng-container>

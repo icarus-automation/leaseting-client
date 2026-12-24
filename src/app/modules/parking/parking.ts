@@ -23,6 +23,7 @@ import type {
 import type { ParkingTerminalResponse } from '../../core/models/parking-terminal.types';
 import type { PropertyListItem } from '../../core/models/property.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
+import { Button } from '../../shared/ui/button/button';
 import { ErrorBanner } from '../../shared/ui/error-banner/error-banner';
 import { ReasonDialog } from '../../shared/ui/reason-dialog/reason-dialog';
 import { SegmentedControl } from '../../shared/ui/segmented-control/segmented-control';
@@ -51,6 +52,7 @@ const ACTIVITY_LIMIT = 50;
 @Component({
   selector: 'app-parking',
   imports: [
+    Button,
     FormsModule,
     PIcon,
     Select,

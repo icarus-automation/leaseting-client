@@ -12,6 +12,7 @@ import type { PageMeta } from '../../core/models/api.types';
 import type { MaintenanceRequestFilters, StaffMaintenanceRequest } from '../../core/models/maintenance-request.types';
 import type { PropertyListItem } from '../../core/models/property.types';
 import { OpenRequestsService } from '../../core/work-orders/open-requests.service';
+import { Button } from '../../shared/ui/button/button';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorBanner } from '../../shared/ui/error-banner/error-banner';
 import { Pagination } from '../../shared/ui/pagination/pagination';
@@ -47,6 +48,7 @@ const NO_MATCH = {
 @Component({
   selector: 'app-work-orders',
   imports: [
+    Button,
     DatePipe,
     FormsModule,
     RouterLink,

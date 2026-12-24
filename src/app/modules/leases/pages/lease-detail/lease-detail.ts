@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Button } from '../../../../shared/ui/button/button';
 import { billName } from '../../../../shared/utils/bill-name.util';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -30,6 +31,7 @@ import { LeasesService } from '../../services/leases.service';
 @Component({
   selector: 'app-lease-detail',
   imports: [
+    Button,
     DatePipe,
     RouterLink,
     PIcon,

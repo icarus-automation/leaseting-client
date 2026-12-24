@@ -15,10 +15,11 @@ import {
   type KitSeverity,
   kitEventLink,
 } from '../../../core/kit/kit.model';
+import { Button } from '../button/button';
 
 @Component({
   selector: 'app-kit-card',
-  imports: [DatePipe, RouterLink, PIcon, KitMascot, KitSetAside],
+  imports: [Button, DatePipe, RouterLink, PIcon, KitMascot, KitSetAside],
   templateUrl: './kit-card.html',
   styleUrl: './kit-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

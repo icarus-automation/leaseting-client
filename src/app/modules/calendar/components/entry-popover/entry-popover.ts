@@ -8,6 +8,7 @@ import { PIcon } from '@primeicons/angular/p-icon';
 
 import type { CalendarEntry } from '../../../../core/models/calendar.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { TONE_FILLS, entrySource, entryTone } from '../../calendar-state';
 import { placePopover, relativeDay } from './popover-placement';
@@ -25,7 +26,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-entry-popover',
-  imports: [DatePipe, RouterLink, PIcon, PhpCurrencyPipe, StatusBadge],
+  imports: [Button, DatePipe, RouterLink, PIcon, PhpCurrencyPipe, StatusBadge],
   templateUrl: './entry-popover.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

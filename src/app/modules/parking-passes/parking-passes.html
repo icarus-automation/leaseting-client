@@ -7,7 +7,7 @@
     @if (canSell()) {
       <button
         type="button"
-        class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active motion-reduce:transition-none"
+        appButton
         (click)="sellVisible.set(true)"
       >
         <svg pIcon="plus" [size]="14" aria-hidden="true"></svg>
@@ -105,8 +105,10 @@
               <td class="px-4 py-3 text-[13px] text-body">{{ pass.propertyName }}</td>
               <td class="px-4 py-3">
                 <p class="text-[13px] text-body">{{ day(pass.paidUntil) }}</p>
-                @if (latestAmount(pass); as amount) {
-                  <p class="text-[12px] text-muted tabular-nums">{{ amount | phpCurrency }}</p>
+                @if (latestPayment(pass); as payment) {
+                  <p class="text-[12px] text-muted tabular-nums">
+                    {{ payment.amount | phpCurrency }} · paid {{ paidDay(payment) }}
+                  </p>
                 }
               </td>
               <td class="px-4 py-3">
@@ -172,7 +174,7 @@
                   <div class="flex items-center justify-end">
                   <button
                     type="button"
-                    class="flex h-7 w-7 items-center justify-center rounded-base text-muted transition-colors duration-150 ease-out hover:bg-surface hover:text-body motion-reduce:transition-none"
+                    appButton variant="ghost" size="icon-xs"
                     [attr.aria-label]="'Actions for ' + pass.plateDisplay"
                     aria-haspopup="menu"
                     [attr.aria-expanded]="overflowForId() === pass.id"

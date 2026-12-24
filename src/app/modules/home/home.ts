@@ -6,15 +6,16 @@ import { catchError } from 'rxjs/operators';
 import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../core/auth/auth.service';
-import type { BillListItem } from '../../core/models/bill.types';
+import type { BillsSummary } from '../../core/models/bill.types';
 import type { LeaseListItem } from '../../core/models/lease.types';
 import type { ParkingRevenueGranularity } from '../../core/models/parking-overview.types';
 import type { PropertyListItem } from '../../core/models/property.types';
 import { PrivacyNoticeService } from '../../core/privacy/privacy-notice.service';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
+import { Button } from '../../shared/ui/button/button';
 import { KitCard } from '../../shared/ui/kit/kit-card';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
-import { daysUntil, isPastDue } from '../../shared/utils/date.util';
+import { daysUntil } from '../../shared/utils/date.util';
 import { greetingName } from '../../shared/utils/greeting-name.util';
 import { BillsService } from '../bills/services/bills.service';
 import { LeasesService } from '../leases/services/leases.service';
@@ -24,10 +25,17 @@ import { RevenueTrends } from './components/revenue-trends/revenue-trends';
 import { MorningBriefCard } from './morning-brief/morning-brief-card/morning-brief-card';
 
 const EXPIRY_WINDOW_DAYS = 60;
+/** Rows in the Portfolio list. The totals above it count every property. */
+const PORTFOLIO_ROWS = 50;
+const NO_BILLS: BillsSummary = {
+  unpaid: { count: 0, amountDue: '0' },
+  overdue: { count: 0, amountDue: '0' },
+  dueToday: { count: 0, amountDue: '0' },
+};
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, PIcon, PhpCurrencyPipe, KitCard, Skeleton, MorningBriefCard, RevenueTrends, PeakHours],
+  imports: [Button, RouterLink, PIcon, PhpCurrencyPipe, KitCard, Skeleton, MorningBriefCard, RevenueTrends, PeakHours],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -63,10 +71,12 @@ export class Home {
 
   readonly loading = signal(true);
   readonly propertyItems = signal<PropertyListItem[]>([]);
-  readonly propertiesTotal = signal(0);
-  readonly activeLeases = signal<LeaseListItem[]>([]);
-  readonly unpaidBills = signal<BillListItem[]>([]);
-  readonly unpaidBillsTotal = signal(0);
+  readonly propertiesTotal = computed(() => this.propertyItems().length);
+  readonly portfolioRows = computed(() => this.propertyItems().slice(0, PORTFOLIO_ROWS));
+  /** Active leases ending within the expiry window. */
+  readonly endingLeases = signal<LeaseListItem[]>([]);
+  /** The server's own totals, the same ones the Bills page shows. */
+  readonly billTotals = signal<BillsSummary>(NO_BILLS);
   readonly loadFailed = signal(false);
 
   readonly occupancy = computed(() => {
@@ -84,22 +94,8 @@ export class Home {
     return { ...summary, occupied, pct };
   });
 
-  readonly overdueBills = computed(() =>
-    this.unpaidBills()
-      .filter((bill) => isPastDue(bill.dueDate))
-      .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
-  );
-
-  readonly overdueTotal = computed(() =>
-    this.overdueBills().reduce((sum, bill) => sum + Number(bill.amount || 0), 0),
-  );
-
-  readonly unpaidTotal = computed(() =>
-    this.unpaidBills().reduce((sum, bill) => sum + Number(bill.amount || 0), 0),
-  );
-
   readonly expiringLeases = computed(() =>
-    this.activeLeases()
+    this.endingLeases()
       .map((lease) => ({ lease, daysLeft: daysUntil(lease.endDate) }))
       .filter(({ daysLeft }) => daysLeft >= 0 && daysLeft <= EXPIRY_WINDOW_DAYS)
       .sort((a, b) => a.daysLeft - b.daysLeft)
@@ -118,7 +114,7 @@ export class Home {
       parts.push(next.daysLeft === 0 ? 'a lease ends today' : `next renewal in ${next.daysLeft} days`);
     }
 
-    const open = this.unpaidBillsTotal();
+    const open = this.billTotals().unpaid.count;
     if (open > 0) parts.push(`${open} bill${open === 1 ? '' : 's'} still open`);
 
     return parts.join(' · ');
@@ -149,23 +145,19 @@ export class Home {
     this.loading.set(true);
     this.loadFailed.set(false);
     forkJoin({
-      properties: this.properties.list(1, 50).pipe(catchError(() => of(null))),
-      leases: this.leases.list({ active: true, limit: 50 }).pipe(catchError(() => of(null))),
-      bills: this.bills.list({ status: 'UNPAID', limit: 50 }).pipe(catchError(() => of(null))),
+      properties: this.properties.listAll().pipe(catchError(() => of(null))),
+      leases: this.leases
+        .list({ active: true, expiringInDays: EXPIRY_WINDOW_DAYS, limit: 50 })
+        .pipe(catchError(() => of(null))),
+      bills: this.bills.summary().pipe(catchError(() => of(null))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(({ properties, leases, bills }) => {
         this.loading.set(false);
         this.loadFailed.set(!properties && !leases && !bills);
-        if (properties) {
-          this.propertyItems.set(properties.data);
-          this.propertiesTotal.set(properties.meta.total);
-        }
-        if (leases) this.activeLeases.set(leases.data);
-        if (bills) {
-          this.unpaidBills.set(bills.data);
-          this.unpaidBillsTotal.set(bills.meta.total);
-        }
+        if (properties) this.propertyItems.set(properties);
+        if (leases) this.endingLeases.set(leases.data);
+        if (bills) this.billTotals.set(bills);
       });
   }
 

@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { PIcon } from '@primeicons/angular/p-icon';
 
+import { Button } from '../../../../shared/ui/button/button';
 import { REQUEST_PHOTO_MAX } from '../../utils/maintenance-request.util';
 
 const ACCEPTED_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
@@ -30,7 +31,7 @@ interface Preview {
 /** Up to three photos to send with a work order step. Images only; the host uploads them. */
 @Component({
   selector: 'app-photo-attachments',
-  imports: [PIcon],
+  imports: [Button, PIcon],
   host: { class: 'block' },
   template: `
     <div
@@ -76,7 +77,8 @@ interface Preview {
       @if (canAdd()) {
         <button
           type="button"
-          class="inline-flex h-9 w-fit items-center gap-2 rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+          appButton variant="secondary"
+          class="w-fit"
           [disabled]="disabled()"
           (click)="browse()"
         >

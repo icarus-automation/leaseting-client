@@ -15,7 +15,6 @@ import { MessageService } from 'primeng/api';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { InputNumber } from 'primeng/inputnumber';
 import { forkJoin } from 'rxjs';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -27,6 +26,7 @@ import {
 import type { RatePlanAmountResponse, RatePlanResponse } from '../../../../core/models/rate-plan.types';
 import type { VehicleTypeResponse } from '../../../../core/models/vehicle-type.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
@@ -54,7 +54,7 @@ interface PriceCell {
 @Component({
   selector: 'app-rate-plan-settings',
   imports: [
-    ProgressSpinner,
+    Button,
     ReactiveFormsModule,
     RouterLink,
     PIcon,

@@ -6,6 +6,7 @@ import { PIcon } from '@primeicons/angular/p-icon';
 
 import { MorningBriefService } from '../../../../core/morning-brief/morning-brief.service';
 import type { MorningBriefList } from '../../../../core/morning-brief/morning-brief.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { BriefGlance } from '../brief-glance/brief-glance';
 import { BriefPropertySelect } from '../brief-property-select/brief-property-select';
 import { attentionSummary, briefByline, briefDay, glanceStats, isUnopenedToday, pickBrief } from '../morning-brief.util';
@@ -23,7 +24,7 @@ type CardState =
  */
 @Component({
   selector: 'app-morning-brief-card',
-  imports: [RouterLink, PIcon, BriefGlance, BriefPropertySelect],
+  imports: [Button, RouterLink, PIcon, BriefGlance, BriefPropertySelect],
   templateUrl: './morning-brief-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

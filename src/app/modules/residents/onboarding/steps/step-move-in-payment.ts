@@ -29,6 +29,7 @@ import type {
 } from '../../../../core/models/onboarding.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { PaymentMethodFields } from '../../../../shared/ui/payment-method-fields/payment-method-fields';
 import {
   createPaymentMethodGroup,
@@ -45,7 +46,7 @@ const RECEIPT_LABEL = 'Onboarding · Payment receipt';
 
 @Component({
   selector: 'app-step-move-in-payment',
-  imports: [ReactiveFormsModule, PIcon, DatePicker, PaymentMethodFields, PhpCurrencyPipe, PesoInput],
+  imports: [Button, ReactiveFormsModule, PIcon, DatePicker, PaymentMethodFields, PhpCurrencyPipe, PesoInput],
   templateUrl: './step-move-in-payment.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

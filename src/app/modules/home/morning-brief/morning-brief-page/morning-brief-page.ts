@@ -9,6 +9,7 @@ import type { Permission } from '../../../../core/auth/permissions';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import { MorningBriefService } from '../../../../core/morning-brief/morning-brief.service';
 import type { MorningBrief, MorningBriefList } from '../../../../core/morning-brief/morning-brief.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { BriefGlance } from '../brief-glance/brief-glance';
@@ -37,7 +38,7 @@ type PageState =
  */
 @Component({
   selector: 'app-morning-brief-page',
-  imports: [RouterLink, PIcon, ErrorBanner, Skeleton, BriefGlance, BriefPropertySelect],
+  imports: [Button, RouterLink, PIcon, ErrorBanner, Skeleton, BriefGlance, BriefPropertySelect],
   templateUrl: './morning-brief-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

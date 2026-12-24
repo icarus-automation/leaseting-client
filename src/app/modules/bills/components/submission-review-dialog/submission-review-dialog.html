@@ -127,7 +127,7 @@
   <ng-container dialog-footer>
     <button
       type="button"
-      class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+      appButton variant="secondary"
       (click)="dialog.requestClose()"
     >
       Close
@@ -136,14 +136,14 @@
       <button
         type="submit"
         form="submission-reject-form"
-        class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-destructive transition-colors duration-150 ease-out hover:bg-muted-destructive disabled:opacity-45 motion-reduce:transition-none"
+        appButton variant="danger-outline"
         [disabled]="busy()"
       >
         {{ busy() ? 'Rejecting…' : 'Reject' }}
       </button>
       <button
         type="button"
-        class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover disabled:opacity-[0.65] motion-reduce:transition-none"
+        appButton
         [disabled]="busy()"
         (click)="approve()"
       >

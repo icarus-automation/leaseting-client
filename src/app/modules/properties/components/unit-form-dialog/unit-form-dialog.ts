@@ -14,11 +14,11 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl, type ValidatorFn } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { InputNumber } from 'primeng/inputnumber';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import { PRICING_BASIS_LABELS, type PricingBasis } from '../../../../core/models/enums';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { SegmentedControl, type SegmentedOption } from '../../../../shared/ui/segmented-control/segmented-control';
@@ -60,7 +60,7 @@ const unitNoRequired: ValidatorFn = (control) =>
 
 @Component({
   selector: 'app-unit-form-dialog',
-  imports: [ProgressSpinner, ReactiveFormsModule, InputNumber, SegmentedControl, ErrorBanner, FormDialog, PesoInput],
+  imports: [Button, ReactiveFormsModule, InputNumber, SegmentedControl, ErrorBanner, FormDialog, PesoInput],
   templateUrl: './unit-form-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

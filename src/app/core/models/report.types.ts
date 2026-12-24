@@ -324,6 +324,8 @@ export interface PassPaymentRow {
   kind: 'payment' | 'refund';
   at: string;
   day: string;
+  /** When it was entered, on a later day than `day` for a backdated payment. An older API leaves it out. */
+  recordedAt?: string;
   /** Signed: a refund is negative. */
   amount: string;
   method: string;

@@ -6,7 +6,7 @@
   >
     <button
       type="button"
-      class="inline-flex h-9 items-center gap-2 rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      appButton variant="secondary"
       [disabled]="loading() || isEmpty()"
       (click)="exportCsv()"
     >
@@ -15,7 +15,7 @@
     </button>
     <button
       type="button"
-      class="inline-flex h-9 items-center gap-2 rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      appButton variant="secondary"
       [disabled]="loading() || isEmpty()"
       (click)="print()"
     >
@@ -155,8 +155,11 @@
             @for (row of data.rows; track row.kind + row.id) {
               <tr class="border-b border-border align-top transition-colors duration-150 ease-out last:border-b-0 hover:bg-surface motion-reduce:transition-none">
                 <td class="whitespace-nowrap px-4 py-2.5 text-[13px] text-body">
-                  <span class="block tabular-nums">{{ stamp(row.at) }}</span>
+                  <span class="block tabular-nums">{{ stamp(row) }}</span>
                   <span class="block text-[12px] text-muted">{{ isRefund(row) ? 'Refund' : 'Payment' }}</span>
+                  @if (recordedLate(row); as recordedOn) {
+                    <span class="block text-[12px] text-muted">Recorded {{ recordedOn }}</span>
+                  }
                 </td>
                 <th scope="row" class="px-4 py-2.5 text-left font-normal">
                   <span class="block text-[13.5px] font-medium tracking-wide text-body">{{ row.plateDisplay }}</span>
@@ -191,7 +194,7 @@
       </div>
 
       <p class="text-[12.5px] leading-relaxed text-muted print:hidden">
-        A payment shows on the day it was taken. A month paid through a bill shows on the day the bill was settled,
+        A payment shows on the day it was taken, even if it was recorded later. A month paid through a bill shows on the day the bill was settled,
         and the bill's own payment is in the bill's history too. A refund comes out of the payment it names.
       </p>
     }

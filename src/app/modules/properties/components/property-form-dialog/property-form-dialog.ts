@@ -10,6 +10,7 @@ import {
   model,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,7 +18,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { InputNumber } from 'primeng/inputnumber';
 import { Select } from 'primeng/select';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tooltip } from 'primeng/tooltip';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -25,6 +25,7 @@ import type { PricingBasis, PropertyMode } from '../../../../core/models/enums';
 import type { PropertyResponse } from '../../../../core/models/property.types';
 import type { PropertyTypeResponse } from '../../../../core/models/property-type.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { PhotoPicker } from '../../../../shared/ui/photo-picker/photo-picker';
@@ -51,7 +52,7 @@ function defaultRateOnCreate(rate: number | null): number | undefined {
 @Component({
   selector: 'app-property-form-dialog',
   imports: [
-    ProgressSpinner,
+    Button,
     ReactiveFormsModule,
     PIcon,
     InputNumber,
@@ -156,33 +157,39 @@ export class PropertyFormDialog {
   readonly useSelect = computed(() => this.pickerOptions().length > MAX_CHIP_OPTIONS);
 
   constructor() {
+    // Reset when the dialog opens on a target, and only then. Untracked because the
+    // picker's reset reads its own state, so picking a photo would run this again.
     effect(() => {
       if (!this.visible()) return;
       const property = this.property();
-      this.resetState();
-      this.loadTypes();
-      if (property) {
-        this.form.reset({
-          name: property.name,
-          propertyTypeId: property.type.id,
-          addressLine: property.addressLine,
-          city: property.city,
-          mode: property.mode,
-          defaultRatePerSqm: property.defaultRatePerSqm,
-          duesPricingBasis: property.duesPricingBasis,
-          duesAmount: property.duesAmount,
-          duesRatePerSqm: property.duesRatePerSqm,
-          duesDueDay: property.duesDueDay,
-          utilities: {
-            billsElectricity: property.billsElectricityByDefault,
-            billsWater: property.billsWaterByDefault,
-          },
-          ...propertyLateFeeFormValue(property),
-        });
-      } else {
-        this.form.reset();
-      }
+      untracked(() => this.open(property));
     });
+  }
+
+  private open(property: PropertyResponse | null): void {
+    this.resetState();
+    this.loadTypes();
+    if (property) {
+      this.form.reset({
+        name: property.name,
+        propertyTypeId: property.type.id,
+        addressLine: property.addressLine,
+        city: property.city,
+        mode: property.mode,
+        defaultRatePerSqm: property.defaultRatePerSqm,
+        duesPricingBasis: property.duesPricingBasis,
+        duesAmount: property.duesAmount,
+        duesRatePerSqm: property.duesRatePerSqm,
+        duesDueDay: property.duesDueDay,
+        utilities: {
+          billsElectricity: property.billsElectricityByDefault,
+          billsWater: property.billsWaterByDefault,
+        },
+        ...propertyLateFeeFormValue(property),
+      });
+    } else {
+      this.form.reset();
+    }
   }
 
   loadTypes(): void {
@@ -259,6 +266,10 @@ export class PropertyFormDialog {
     this.errorMessage.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      return;
+    }
+    if (this.photoPicker()?.cropping()) {
+      this.errorMessage.set('Finish cropping the property photo first.');
       return;
     }
 

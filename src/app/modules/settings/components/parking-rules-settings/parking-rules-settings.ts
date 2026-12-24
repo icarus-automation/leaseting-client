@@ -7,7 +7,6 @@ import { PIcon } from '@primeicons/angular/p-icon';
 import { InputNumber } from 'primeng/inputnumber';
 import { Select } from 'primeng/select';
 import { forkJoin } from 'rxjs';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -17,6 +16,7 @@ import {
 } from '../../../../core/models/enums';
 import type { ParkingRulesResponse } from '../../../../core/models/parking-rules.types';
 import type { RatePlanResponse } from '../../../../core/models/rate-plan.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { ParkingRulesService } from '../../services/parking-rules.service';
@@ -25,7 +25,7 @@ import { billedHint } from '../../utils/rate-plan-order.util';
 
 @Component({
   selector: 'app-parking-rules-settings',
-  imports: [ProgressSpinner, ReactiveFormsModule, RouterLink, PIcon, InputNumber, Select, SegmentedControl, Skeleton],
+  imports: [Button, ReactiveFormsModule, RouterLink, PIcon, InputNumber, Select, SegmentedControl, Skeleton],
   templateUrl: './parking-rules-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

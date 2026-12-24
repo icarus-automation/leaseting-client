@@ -13,7 +13,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -27,6 +26,7 @@ import {
 } from '../../../../core/models/charge-item.types';
 import { BILL_TYPE_LABELS, MANUAL_BILL_TYPE_OPTIONS, type BillType } from '../../../../core/models/enums';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { pesoRangeMessage } from '../../../../shared/ui/peso-input/peso-text.util';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
@@ -38,7 +38,7 @@ import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
 
 @Component({
   selector: 'app-charge-item-settings',
-  imports: [ProgressSpinner, ReactiveFormsModule, PIcon, Select, PhpCurrencyPipe, SegmentedControl, Skeleton, PesoInput],
+  imports: [Button, ReactiveFormsModule, PIcon, Select, PhpCurrencyPipe, SegmentedControl, Skeleton, PesoInput],
   templateUrl: './charge-item-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

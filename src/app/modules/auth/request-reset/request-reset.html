@@ -46,12 +46,13 @@
 
     <button
       type="submit"
-      class="mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-base border-none bg-primary text-sm font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:bg-primary-active motion-reduce:transition-none"
+      appButton size="xl"
+      class="mt-1 w-full"
+      [loading]="submitting()"
       [disabled]="submitting()"
       [attr.aria-busy]="submitting() ? 'true' : null"
     >
       @if (submitting()) {
-        <p-progress-spinner class="h-[15px] w-[15px] m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
         <span>Sending…</span>
       } @else {
         <span>{{ submitLabel() }}</span>

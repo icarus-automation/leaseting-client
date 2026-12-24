@@ -13,13 +13,13 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Select } from 'primeng/select';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { Invitation } from '../../../../core/models/invitation.types';
 import type { Role } from '../../../../core/models/role.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { InvitationsService } from '../../services/invitations.service';
@@ -37,7 +37,7 @@ const DEFAULT_ROLE = 'member';
 
 @Component({
   selector: 'app-invite-staff-dialog',
-  imports: [ProgressSpinner, ReactiveFormsModule, Select, ErrorBanner, FormDialog, PropertyAccessPicker],
+  imports: [Button, ReactiveFormsModule, Select, ErrorBanner, FormDialog, PropertyAccessPicker],
   templateUrl: './invite-staff-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

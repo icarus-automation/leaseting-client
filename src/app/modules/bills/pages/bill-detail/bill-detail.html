@@ -43,7 +43,8 @@
         @if (canCancel()) {
           <button
             type="button"
-            class="ml-auto inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-destructive transition-colors duration-150 ease-out hover:bg-muted-destructive motion-reduce:transition-none"
+            appButton variant="danger-outline"
+            class="ml-auto"
             (click)="cancelOpen.set(true)"
           >
             Cancel bill
@@ -124,7 +125,7 @@
               @if (canEditAmount()) {
                 <button
                   type="button"
-                  class="rounded-base border border-border bg-background px-2 py-1 text-[12px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+                  appButton variant="secondary" size="xs"
                   (click)="editAmountOpen.set(true)"
                 >
                   Edit amount

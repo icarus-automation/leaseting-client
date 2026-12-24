@@ -1,0 +1,106 @@
+@let cancelled = proposal().status === 'CANCELLED';
+
+<div
+  role="group"
+  [attr.aria-labelledby]="labelIds()"
+  class="rounded-base border border-border"
+  [class]="cancelled ? 'bg-background' : 'bg-surface'"
+>
+  <div class="flex items-start gap-3 px-3 pt-2.5">
+    <svg
+      pIcon="wallet"
+      [size]="18"
+      class="mt-0.5 shrink-0"
+      [class]="cancelled ? 'text-muted' : 'text-primary'"
+      aria-hidden="true"
+    ></svg>
+    <!-- The amount goes under the name when the two do not fit on one line. -->
+    <div class="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1">
+      <div class="min-w-0 flex-auto">
+        <p
+          [id]="partId('name')"
+          class="m-0 text-[13px] font-medium break-words"
+          [class]="cancelled ? 'text-muted' : 'text-heading'"
+        >{{ bill().label }}</p>
+        <p class="m-0 text-[11.5px] text-muted">{{ kindLabel() }}</p>
+      </div>
+      <p
+        [id]="partId('amount')"
+        class="m-0 shrink-0 text-[15px] font-semibold tabular-nums"
+        [class]="cancelled ? 'text-muted line-through' : 'text-heading'"
+      >{{ bill().amount | phpCurrency }}</p>
+    </div>
+  </div>
+
+  <dl
+    class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 py-2.5 pr-3 pl-10 text-[12.5px] leading-snug"
+    [class]="cancelled ? 'text-muted' : 'text-body'"
+  >
+    <dt class="text-muted">Due</dt>
+    <dd class="m-0">{{ bill().dueDate | date: 'MMM d, y' }}</dd>
+    <dt class="text-muted">{{ bill().kind === 'OWNERSHIP' ? 'Owner' : 'Tenant' }}</dt>
+    <dd [id]="partId('tenant')" class="m-0 break-words">{{ bill().tenant.name }}</dd>
+    <dt class="text-muted">Unit</dt>
+    <dd class="m-0 break-words">{{ bill().unit.unitNo }} · {{ bill().property.name }}</dd>
+    @if (bill().notes; as notes) {
+      <dt class="text-muted">Notes</dt>
+      <dd class="m-0 break-words whitespace-pre-line">{{ notes }}</dd>
+    }
+  </dl>
+
+  <div class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-3 py-1.5 text-[12px]">
+    @switch (proposal().status) {
+      @case ('PENDING') {
+        @if (canAnswer()) {
+          <p class="m-0 text-muted">Nothing is billed until you confirm.</p>
+          <div class="ml-auto flex shrink-0 gap-2">
+            <button
+              type="button"
+              appButton
+              variant="secondary"
+              size="sm"
+              [loading]="answering() === 'cancel'"
+              [disabled]="answering() !== null"
+              (click)="answer('cancel')"
+            >
+              {{ answering() === 'cancel' ? 'Cancelling…' : 'Cancel' }}
+            </button>
+            <button
+              type="button"
+              appButton
+              size="sm"
+              [loading]="answering() === 'confirm'"
+              [disabled]="answering() !== null"
+              (click)="answer('confirm')"
+            >
+              {{ answering() === 'confirm' ? 'Confirming…' : 'Confirm' }}
+            </button>
+          </div>
+        } @else {
+          <p class="m-0 text-muted">Not billed. Confirming it needs the Manage bills permission.</p>
+        }
+      }
+      @case ('CONFIRMED') {
+        <p #outcome tabindex="-1" class="m-0 inline-flex items-center gap-1.5 font-medium text-body">
+          <svg pIcon="check-circle" [size]="14" class="shrink-0 text-success" aria-hidden="true"></svg>
+          Confirmed, bill created
+        </p>
+        @if (proposal().billId; as billId) {
+          <a
+            [routerLink]="['/bills', billId]"
+            class="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-[2px] text-[12.5px] font-medium text-primary hover:underline"
+          >
+            View bill
+            <svg pIcon="arrow-right" [size]="11" aria-hidden="true"></svg>
+          </a>
+        }
+      }
+      @case ('CANCELLED') {
+        <p #outcome tabindex="-1" class="m-0 inline-flex items-center gap-1.5 text-muted">
+          <svg pIcon="ban" [size]="13" class="shrink-0" aria-hidden="true"></svg>
+          Cancelled, nothing was billed
+        </p>
+      }
+    }
+  </div>
+</div>

@@ -24,12 +24,19 @@ import { apiErrorMessage } from '../../core/models/api.types';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { KitHead } from '../../shared/ui/kit/kit-head';
 import { KitMascot } from '../../shared/ui/kit/kit-mascot/kit-mascot';
+import { KitBillProposalCard } from './components/kit-bill-proposal-card/kit-bill-proposal-card';
 import { KitDocumentCard } from './components/kit-document-card/kit-document-card';
 import { KitEntityChips } from './components/kit-entity-chips/kit-entity-chips';
 import { KitHistory } from './components/kit-history/kit-history';
 import { KitMarkdown } from './components/kit-markdown/kit-markdown';
 import { KitComposer } from './components/kit-composer/kit-composer';
-import type { KitChatMessage, KitConversationSummary, KitDocumentTurn } from './kit-chat.types';
+import { readActionProposals } from './kit-action-proposal.util';
+import type {
+  KitActionProposal,
+  KitChatMessage,
+  KitConversationSummary,
+  KitDocumentTurn,
+} from './kit-chat.types';
 import { kitChatHeading } from './kit-heading.util';
 import { type DraftMention, type KitTextSegment, serializeDraft, trimDraft } from './kit-mention.util';
 import { toMessageView } from './kit-message-view.util';
@@ -94,6 +101,7 @@ const OPENING_GREETING = /^Hey(?:, [^\n]+|\sthere)\.\n\n$/;
     KitHead,
     KitMascot,
     KitComposer,
+    KitBillProposalCard,
     KitDocumentCard,
     KitEntityChips,
     KitHistory,
@@ -165,6 +173,19 @@ export class KitChat {
     const last = this.messages().at(-1);
     return last?.role === 'ASSISTANT' && last.content.trim().length > 0;
   });
+
+  /**
+   * Proposals confirmed or cancelled since their message was read, by id. A
+   * settled proposal never changes again, so one here always beats the copy on
+   * its message. Kept apart from `messages`, so settling a card further up does
+   * not scroll the conversation to its end.
+   */
+  private readonly settledProposals = signal<ReadonlyMap<string, KitActionProposal>>(new Map());
+  private readonly hasOpenProposal = computed(() =>
+    this.view().some((message) =>
+      message.proposals.some((proposal) => this.latestProposal(proposal).status === 'PENDING'),
+    ),
+  );
 
   private readonly watched = new Set<string>();
   /** A new conversation's first delta may be its greeting, from an API that does not mark it. */
@@ -378,6 +399,33 @@ export class KitChat {
     this.watchPendingDocuments();
   }
 
+  latestProposal(proposal: KitActionProposal): KitActionProposal {
+    return this.settledProposals().get(proposal.id) ?? proposal;
+  }
+
+  keepSettled(proposals: KitActionProposal[]): void {
+    const settled = proposals.filter((proposal) => proposal.status !== 'PENDING');
+    if (settled.length === 0) return;
+    this.settledProposals.update(
+      (known) => new Map([...known, ...settled.map((proposal) => [proposal.id, proposal] as const)]),
+    );
+  }
+
+  /** Reads the conversation again for where its proposals stand now. */
+  syncProposals(): void {
+    const id = this.activeId();
+    if (!id) return;
+    this.chat
+      .get(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ messages }) =>
+          this.keepSettled(messages.flatMap((message) => readActionProposals(message.actionProposals))),
+        // An open card stays as it was: the API still refuses to settle it twice.
+        error: () => undefined,
+      });
+  }
+
   private applyDocumentTurn(turn: KitDocumentTurn): void {
     this.messages.update((messages) =>
       messages.map((message) =>
@@ -413,6 +461,9 @@ export class KitChat {
     }
 
     this.bindConversation(event.conversationId);
+    // Asked to change a bill it proposed, Kit cancels that card and puts a new
+    // one on this reply. The reply does not say which card, or whether it did.
+    if (this.hasOpenProposal()) this.syncProposals();
     this.takeServerReplies(event.messages?.length ? event.messages : [event.message]);
     this.pending.set(false);
     this.clearInFlight();

@@ -7,6 +7,8 @@ import { firstValueFrom, toArray } from 'rxjs';
 
 import { API_BASE_URL } from '../../../core/config/api';
 import { SKIP_CACHE_HEADER } from '../../../core/http/cache.interceptor';
+import { PROPOSAL_ID, cancelledProposal, confirmedProposal, pendingProposal } from '../kit-action-proposal.fixture';
+import type { KitActionProposal } from '../kit-chat.types';
 import type { KitMentionOption } from '../kit-mention.util';
 import type { KitStreamEvent } from '../kit-stream.types';
 import { KitChatService } from './kit-chat.service';
@@ -164,6 +166,39 @@ describe('KitChatService streams', () => {
     const [done] = await firstValueFrom(service.streamStart({ content: 'Who?', mentions: [] }).pipe(toArray()));
 
     expect(done.type === 'done' && done.message.entities).toEqual([tenant]);
+  });
+
+  it('keeps a reply’s proposals from the done event of a first message and of a follow-up', async () => {
+    const reply = { ...assistant, actionProposals: [pendingProposal()] };
+    const question = { ...assistant, id: 'u1', role: 'USER', actionProposals: [] };
+    const conversation = { id: 'c1', title: 'Rent', updatedAt: assistant.createdAt, messages: [question, reply] };
+    const done = (body: object) =>
+      sseResponse([`event: done\ndata: ${JSON.stringify({ status: 'complete', ...body })}`]);
+    fetchMock.mockResolvedValueOnce(done({ conversation })).mockResolvedValueOnce(done({ message: reply, messages: [reply] }));
+    const ask = { content: 'Bill Maria', mentions: [] };
+
+    for (const stream$ of [service.streamStart(ask), service.streamFollowUp('c1', ask)]) {
+      const [event] = await firstValueFrom(stream$.pipe(toArray()));
+      if (event.type !== 'done') throw new Error('expected done');
+      expect(event.message.actionProposals).toEqual([pendingProposal()]);
+      expect(event.messages?.[0].actionProposals).toEqual([pendingProposal()]);
+    }
+  });
+
+  it.each([
+    ['confirm', confirmedProposal()],
+    ['cancel', cancelledProposal()],
+  ] as const)('sends %s for a proposal with no body and returns it settled', (action, settled) => {
+    const http = TestBed.inject(HttpTestingController);
+    const returned: KitActionProposal[] = [];
+    const request$ = action === 'confirm' ? service.confirmProposal(PROPOSAL_ID) : service.cancelProposal(PROPOSAL_ID);
+    request$.subscribe((proposal) => returned.push(proposal));
+
+    const sent = http.expectOne(`${API_BASE_URL}/kit/action-proposals/${PROPOSAL_ID}/${action}`);
+    expect(sent.request.method).toBe('POST');
+    expect(sent.request.body).toBeNull();
+    sent.flush(settled);
+    expect(returned).toEqual([settled]);
   });
 
   it('never reads a thread or the history from the cache', () => {

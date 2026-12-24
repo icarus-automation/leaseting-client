@@ -20,13 +20,14 @@ import {
   type KitSeverity,
   kitEventLink,
 } from '../../../core/kit/kit.model';
+import { Button } from '../button/button';
 import { KitHead } from './kit-head';
 import { KitMascot } from './kit-mascot/kit-mascot';
 import { KitSetAside } from './kit-set-aside/kit-set-aside';
 
 @Component({
   selector: 'app-kit-badge',
-  imports: [RouterLink, PIcon, KitHead, KitMascot, KitSetAside],
+  imports: [Button, RouterLink, PIcon, KitHead, KitMascot, KitSetAside],
   templateUrl: './kit-badge.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

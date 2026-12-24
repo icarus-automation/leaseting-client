@@ -3,13 +3,14 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Select } from 'primeng/select';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import { MorningBriefService } from '../../../../core/morning-brief/morning-brief.service';
 import type { MorningBriefSettings as BriefSettings } from '../../../../core/morning-brief/morning-brief.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 
@@ -35,7 +36,7 @@ function timeZoneOptions(current: string): { label: string; value: string }[] {
  */
 @Component({
   selector: 'app-morning-brief-settings',
-  imports: [FormsModule, ProgressSpinner, Select, ErrorBanner, Skeleton],
+  imports: [Button, FormsModule, Select, ToggleSwitch, ErrorBanner, Skeleton],
   templateUrl: './morning-brief-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

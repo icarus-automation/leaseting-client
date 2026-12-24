@@ -16,6 +16,7 @@ import type {
 import { BILL_TYPE_LABELS, BILL_TYPE_OPTIONS } from '../../../../core/models/enums';
 import { PendingPaymentSubmissionsService } from '../../../../core/payment-submissions/pending-payment-submissions.service';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { Pagination } from '../../../../shared/ui/pagination/pagination';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
@@ -43,6 +44,7 @@ type QueueFilter = PaymentSubmissionStatus | 'ALL';
 @Component({
   selector: 'app-payment-submissions',
   imports: [
+    Button,
     DatePipe,
     RouterLink,
     PIcon,

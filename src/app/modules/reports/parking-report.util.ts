@@ -7,6 +7,7 @@ import type {
   ShiftVarianceState,
 } from '../../core/models/report.types';
 import type { BadgeTone } from '../../shared/ui/status-badge/status-badge';
+import { manilaTodayDate } from '../../shared/utils/date.util';
 import { DateRange, DateRangePreset, resolvePreset, toIsoDate } from './date-range.util';
 
 export interface ParkingReportScope {
@@ -17,7 +18,7 @@ export interface ParkingReportScope {
 }
 
 export function defaultScope(): ParkingReportScope {
-  const today = new Date();
+  const today = manilaTodayDate();
   return {
     preset: 'this-month',
     range: resolvePreset('this-month', today) ?? { from: today, to: today },

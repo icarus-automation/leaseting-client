@@ -20,7 +20,6 @@ import { MessageService } from 'primeng/api';
 import { DatePicker } from 'primeng/datepicker';
 import { InputNumber } from 'primeng/inputnumber';
 import { Select } from 'primeng/select';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { UTILITY_BILLING_GUIDE_URL } from '../../../../core/config/docs';
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -28,6 +27,7 @@ import type { ReceiptScanResult, UtilityRunPreviewRow, UtilityTaxBasis } from '.
 import type { BillType } from '../../../../core/models/enums';
 import type { PropertyListItem } from '../../../../core/models/property.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { SegmentedControl, type SegmentedOption } from '../../../../shared/ui/segmented-control/segmented-control';
 import { UTILITY_TAX_BASIS_LABELS } from '../../../../shared/utils/utility-breakdown.util';
@@ -67,7 +67,7 @@ function addMonths(date: Date, months: number): Date {
 @Component({
   selector: 'app-utility-run',
   imports: [
-    ProgressSpinner,
+    Button,
     ReactiveFormsModule,
     FormsModule,
     RouterLink,

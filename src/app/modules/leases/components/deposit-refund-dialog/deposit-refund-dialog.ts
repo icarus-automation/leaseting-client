@@ -15,23 +15,23 @@ import { formatDate } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePicker } from 'primeng/datepicker';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { LeaseDeposit } from '../../../../core/models/deposit.types';
 import type { LeaseDetail } from '../../../../core/models/lease.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { formatPhp } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
-import { manilaToday, parseApiDate } from '../../../../shared/utils/date.util';
+import { manilaTodayDate } from '../../../../shared/utils/date.util';
 import { DepositsService } from '../../services/deposits.service';
 
 /** Pays held deposit money back to the tenant, up to what the lease holds. */
 @Component({
   selector: 'app-deposit-refund-dialog',
-  imports: [ReactiveFormsModule, DatePicker, ProgressSpinner, ErrorBanner, FormDialog, PesoInput],
+  imports: [Button, ReactiveFormsModule, DatePicker, ErrorBanner, FormDialog, PesoInput],
   template: `
     <app-form-dialog
       #dialog
@@ -116,7 +116,7 @@ import { DepositsService } from '../../services/deposits.service';
       <ng-container dialog-footer>
         <button
           type="button"
-          class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+          appButton variant="secondary"
           (click)="dialog.requestClose()"
         >
           Cancel
@@ -124,12 +124,10 @@ import { DepositsService } from '../../services/deposits.service';
         <button
           type="submit"
           form="deposit-refund-form"
-          class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+          appButton
+          [loading]="saving()"
           [disabled]="saving()"
         >
-          @if (saving()) {
-            <p-progress-spinner class="h-3.5 w-3.5 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
-          }
           <span>Record refund</span>
         </button>
       </ng-container>
@@ -147,7 +145,7 @@ export class DepositRefundDialog {
   readonly deposit = input.required<LeaseDeposit>();
   readonly saved = output<LeaseDeposit>();
 
-  readonly today = parseApiDate(manilaToday());
+  readonly today = manilaTodayDate();
 
   readonly form = this.fb.group({
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],

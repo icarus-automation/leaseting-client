@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { BillDetail, BillListItem } from '../../../../core/models/bill.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { BillsService } from '../../services/bills.service';
 import { cancelBillMessage } from '../../utils/cancel-bill-message.util';
@@ -17,7 +17,7 @@ const MAX_REASON_LENGTH = 500;
 /** Cancels an unpaid bill with a required reason. A refusal shows on the field, and the reason stays typed. */
 @Component({
   selector: 'app-cancel-bill-dialog',
-  imports: [ProgressSpinner, ReactiveFormsModule, FormDialog],
+  imports: [Button, ReactiveFormsModule, FormDialog],
   templateUrl: './cancel-bill-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

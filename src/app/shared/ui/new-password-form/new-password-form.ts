@@ -10,16 +10,16 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { createFormErrors } from '../../forms/form-errors';
+import { Button } from '../button/button';
 
 const MIN_PASSWORD_LENGTH = 8;
 
 /** The one field the set-password and reset-password pages share, under the API's length rule. */
 @Component({
   selector: 'app-new-password-form',
-  imports: [ProgressSpinner, ReactiveFormsModule, PIcon],
+  imports: [Button, ReactiveFormsModule, PIcon],
   templateUrl: './new-password-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

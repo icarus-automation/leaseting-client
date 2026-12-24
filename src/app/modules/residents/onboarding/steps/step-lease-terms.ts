@@ -19,6 +19,7 @@ import { InputNumber } from 'primeng/inputnumber';
 import type { ChargeLine } from '../../../../core/models/charge-item.types';
 import type { LeaseTermsStepData, OnboardingDetail, OverviewStepData } from '../../../../core/models/onboarding.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { pesoRangeMessage } from '../../../../shared/ui/peso-input/peso-text.util';
 import { UtilityBillingFields, utilityBillingGroup } from '../../../../shared/ui/utility-billing-fields/utility-billing-fields';
 import { ordinal } from '../../../../shared/utils/date.util';
@@ -37,7 +38,7 @@ const STARTER_CHARGE: Partial<ChargeLine> = { name: 'Monthly Rent', billType: 'R
 
 @Component({
   selector: 'app-step-lease-terms',
-  imports: [ReactiveFormsModule, PIcon, InputNumber, PhpCurrencyPipe, ChargeLines, UtilityBillingFields],
+  imports: [Button, ReactiveFormsModule, PIcon, InputNumber, PhpCurrencyPipe, ChargeLines, UtilityBillingFields],
   templateUrl: './step-lease-terms.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

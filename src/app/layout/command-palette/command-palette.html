@@ -14,7 +14,8 @@
     (keydown)="onKeydown($event)"
     (animationend)="onOpenAnimationEnd($event)"
   >
-    <div class="field-host flex h-12 items-center gap-2.5 border-b border-border px-4">
+    <!-- The caret and this line mark focus: the full ring reads as an error on a field that is always focused. -->
+    <div class="field-host flex h-12 items-center gap-2.5 rounded-t-base border-b border-border px-4 outline-hidden! transition-[border-color,box-shadow] duration-150 ease-out focus-within:border-primary focus-within:shadow-[inset_0_-1px_0_var(--primary)]! motion-reduce:transition-none">
       <svg pIcon="search" class="shrink-0 text-muted" [size]="15" aria-hidden="true"></svg>
       <input
         #searchInput
@@ -32,7 +33,7 @@
       <kbd class="rounded-[3px] border border-border bg-surface px-1.5 py-0.5 text-[11px] font-medium text-muted">Esc</kbd>
     </div>
 
-    <ul id="palette-results" role="listbox" aria-label="Results" class="max-h-[46vh] overflow-y-auto py-1.5">
+    <ul #resultList id="palette-results" role="listbox" aria-label="Results" class="max-h-[46vh] overflow-y-auto py-1.5">
       @for (item of items(); track item.id; let index = $index) {
         @if (showGroupHeader(index)) {
           <li aria-hidden="true" class="px-4 pb-1 pt-2.5 text-[11.5px] font-medium text-muted">{{ item.group }}</li>
@@ -40,19 +41,27 @@
         <!-- Options are not focused: the search input drives them with aria-activedescendant and Enter. -->
         <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
         <li
+          #option
           [id]="'palette-item-' + index"
           role="option"
           [attr.aria-selected]="index === activeIndex()"
-          class="mx-1.5 flex cursor-pointer items-center gap-2.5 rounded-base px-2.5 py-2 text-[13.5px] text-body aria-selected:bg-surface aria-selected:text-heading"
-          (mouseenter)="activeIndex.set(index)"
+          class="mx-1.5 flex scroll-mb-1.5 scroll-mt-9 cursor-pointer items-center gap-2.5 rounded-base px-2.5 py-2 text-[13.5px] text-body aria-selected:bg-surface aria-selected:text-heading"
+          (mousemove)="onPointerMove($event, index)"
           (click)="execute(item)"
         >
           <svg [pIcon]="item.icon" class="shrink-0 text-muted" [size]="14" aria-hidden="true"></svg>
           <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
-          @if (item.hint; as hint) {
+          @if (item.keys; as keys) {
+            <span class="flex shrink-0 items-center gap-1" aria-hidden="true">
+              @for (key of keys; track $index) {
+                <kbd class="min-w-5 rounded-[3px] border border-border bg-background px-1 py-px text-center text-[11px] font-medium text-muted">{{ key }}</kbd>
+              }
+            </span>
+            <span class="sr-only">, press {{ keys[0] }} then {{ keys[1] }}</span>
+          } @else if (item.hint; as hint) {
             <span class="shrink-0 text-[12px] text-muted">{{ hint }}</span>
           }
-          @if (index === activeIndex()) {
+          @if (index === activeIndex() && !item.keys) {
             <svg pIcon="arrow-right" class="shrink-0 text-muted" [size]="12" aria-hidden="true"></svg>
           }
         </li>

@@ -20,6 +20,7 @@ import { PIcon } from '@primeicons/angular/p-icon';
 import type { FloorDetail, FloorUnitItem } from '../../../../core/models/property.types';
 import { PLAN_MIN_HEIGHT_PX, PLAN_VIEWPORT_RESERVE_PX } from '../../floor-plan.constants';
 import { createPlanBoardLoad, PLAN_IMAGE_CROSS_ORIGIN } from '../../plan-board-load';
+import { Button } from '../../../../shared/ui/button/button';
 import { unitTone } from '../../../../shared/utils/unit-tone.util';
 import { readPlanLuminance, type PlanLuminance } from '../../plan-trace/plan-luminance.util';
 import {
@@ -51,7 +52,7 @@ const TOKEN_FALLBACKS: Record<string, string> = {
 
 @Component({
   selector: 'app-floor-map-editor',
-  imports: [PIcon],
+  imports: [Button, PIcon],
   template: `
     <div
       #container
@@ -82,7 +83,7 @@ const TOKEN_FALLBACKS: Record<string, string> = {
               <p class="text-[13px] font-medium text-body">Couldn't load the floor plan.</p>
               <button
                 type="button"
-                class="inline-flex h-8 items-center rounded-base border border-border bg-background px-3 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+                appButton variant="secondary" size="sm"
                 (click)="retryLoad()"
               >
                 Retry

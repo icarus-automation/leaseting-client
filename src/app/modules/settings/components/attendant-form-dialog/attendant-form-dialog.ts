@@ -12,12 +12,12 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { ParkingAttendantResponse } from '../../../../core/models/parking-attendant.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { tidyNameField } from '../../../../shared/utils/person-name.util';
@@ -37,7 +37,7 @@ import { PropertyAccessPicker } from '../property-access-picker/property-access-
 
 @Component({
   selector: 'app-attendant-form-dialog',
-  imports: [ProgressSpinner, ReactiveFormsModule, PIcon, ErrorBanner, FormDialog, PropertyAccessPicker],
+  imports: [Button, ReactiveFormsModule, PIcon, ErrorBanner, FormDialog, PropertyAccessPicker],
   templateUrl: './attendant-form-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

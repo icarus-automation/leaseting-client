@@ -46,7 +46,7 @@
             <p class="m-0 text-[12.5px] text-muted">{{ byline() }}</p>
             <button
               type="button"
-              class="inline-flex h-8 items-center gap-1.5 rounded-base border border-border bg-background px-2.5 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+              appButton variant="secondary" size="sm"
               [disabled]="refreshing()"
               (click)="refresh()"
             >
@@ -185,7 +185,8 @@
           @if (!settings.enabled && canManageSettings()) {
             <a
               routerLink="/settings/organization"
-              class="mt-1 inline-flex h-8 w-fit items-center gap-1.5 rounded-base border border-border bg-background px-3 text-[12.5px] font-medium text-body no-underline transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+              appButton variant="secondary" size="sm"
+              class="mt-1 w-fit"
             >
               <span>Open Organization settings</span>
               <svg pIcon="arrow-right" [size]="11" aria-hidden="true"></svg>

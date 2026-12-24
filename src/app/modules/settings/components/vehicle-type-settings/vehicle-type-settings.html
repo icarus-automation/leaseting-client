@@ -52,18 +52,16 @@
                 />
                 <button
                   type="button"
-                  class="inline-flex h-8 items-center gap-1.5 rounded-base border-none bg-primary px-2.5 text-[12.5px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                  appButton size="sm"
+                  [loading]="renaming()"
                   [disabled]="renaming()"
                   (click)="submitRename()"
                 >
-                  @if (renaming()) {
-                    <p-progress-spinner class="h-3 w-3 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
-                  }
                   <span>Save</span>
                 </button>
                 <button
                   type="button"
-                  class="inline-flex h-8 items-center rounded-base border border-border bg-background px-2.5 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+                  appButton variant="secondary" size="sm"
                   (click)="cancelRename()"
                 >
                   Cancel
@@ -86,7 +84,7 @@
               @if (canManage() && editingId() !== item.id) {
                 <button
                   type="button"
-                  class="flex h-7 w-7 items-center justify-center rounded-base border border-border bg-background text-muted transition-colors duration-150 ease-out hover:bg-surface hover:text-body motion-reduce:transition-none"
+                  appButton variant="secondary" size="icon-xs"
                   [attr.aria-label]="'Rename ' + item.name"
                   [attr.title]="'Rename ' + item.name"
                   (click)="startRename(item)"
@@ -96,7 +94,7 @@
                 @if (item.isArchived) {
                   <button
                     type="button"
-                    class="inline-flex h-7 items-center gap-1.5 rounded-base border border-border bg-background px-2 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                    appButton variant="secondary" size="xs"
                     [attr.aria-label]="'Restore ' + item.name"
                     [disabled]="busyId() === item.id"
                     (click)="restore(item)"
@@ -107,7 +105,7 @@
                 } @else {
                   <button
                     type="button"
-                    class="inline-flex h-7 items-center rounded-base border border-border bg-background px-2 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:border-[color-mix(in_oklab,var(--destructive)_35%,transparent)] hover:bg-muted-destructive hover:text-destructive disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                    appButton variant="danger-quiet" size="xs"
                     [attr.aria-label]="'Archive ' + item.name"
                     [disabled]="busyId() === item.id"
                     (click)="confirmArchive(item)"
@@ -118,7 +116,7 @@
                 @if (item.deletable) {
                   <button
                     type="button"
-                    class="inline-flex h-7 items-center rounded-base border border-border bg-background px-2 text-[12.5px] font-medium text-body transition-colors duration-150 ease-out hover:border-[color-mix(in_oklab,var(--destructive)_35%,transparent)] hover:bg-muted-destructive hover:text-destructive disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+                    appButton variant="danger-quiet" size="xs"
                     [attr.aria-label]="'Delete ' + item.name"
                     [disabled]="busyId() === item.id"
                     (click)="confirmDelete(item)"
@@ -147,13 +145,11 @@
             />
             <button
               type="button"
-              class="inline-flex h-8 items-center gap-2 rounded-base border-none bg-primary px-3 text-[12.5px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+              appButton size="sm"
+              [loading]="creating()"
               [disabled]="creating() || newName().trim().length === 0"
               (click)="submitCreate()"
             >
-              @if (creating()) {
-                <p-progress-spinner class="h-3 w-3 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
-              }
               <span>Add</span>
             </button>
           </div>

@@ -4,10 +4,10 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { combineLatest, map, of, switchMap } from 'rxjs';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
@@ -33,7 +33,7 @@ type WorkspaceState =
 
 @Component({
   selector: 'app-role-workspace',
-  imports: [ProgressSpinner, ReactiveFormsModule, PIcon, ErrorBanner, Skeleton],
+  imports: [Button, ReactiveFormsModule, PIcon, ErrorBanner, Skeleton],
   templateUrl: './role-workspace.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

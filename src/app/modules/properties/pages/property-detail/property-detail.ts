@@ -12,7 +12,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -22,6 +21,7 @@ import type {
   PropertyDetail,
   PropertyFloorItem,
 } from '../../../../core/models/property.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
@@ -46,7 +46,7 @@ import { UnitsService } from '../../services/units.service';
 @Component({
   selector: 'app-property-detail',
   imports: [
-    ProgressSpinner,
+    Button,
     RouterLink,
     PIcon,
     EmptyState,

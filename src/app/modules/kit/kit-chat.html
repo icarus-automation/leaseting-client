@@ -109,7 +109,7 @@
                     message.createdAt | date: 'MMM d, h:mm a'
                   }}</time>
                 </div>
-              } @else if (message.blocks.length > 0 || message.document || message.chips.length > 0) {
+              } @else if (message.blocks.length > 0 || message.document || message.proposals.length > 0 || message.chips.length > 0) {
                 <div class="group/message flex items-start gap-3">
                   <app-kit-head variant="avatar" [mood]="kitAvatarMood" class="shrink-0" />
                   <div
@@ -121,6 +121,13 @@
                     }
                     @if (message.document; as document) {
                       <app-kit-document-card [document]="document" (refined)="onRefined($event)" />
+                    }
+                    @for (proposal of message.proposals; track proposal.id) {
+                      <app-kit-bill-proposal-card
+                        [proposal]="latestProposal(proposal)"
+                        (settled)="keepSettled([$event])"
+                        (outdated)="syncProposals()"
+                      />
                     }
                     @if (message.chips.length > 0) {
                       <app-kit-entity-chips [chips]="message.chips" />

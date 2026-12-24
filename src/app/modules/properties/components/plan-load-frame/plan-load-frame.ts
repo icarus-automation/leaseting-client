@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, untracked } from '@angular/core';
 import { PIcon } from '@primeicons/angular/p-icon';
 
+import { Button } from '../../../../shared/ui/button/button';
 import { createPlanBoardLoad, PLAN_IMAGE_CROSS_ORIGIN } from '../../plan-board-load';
 
 @Component({
   selector: 'app-plan-load-frame',
-  imports: [PIcon],
+  imports: [Button, PIcon],
   template: `
     @switch (status()) {
       @case ('loading') {
@@ -22,7 +23,7 @@ import { createPlanBoardLoad, PLAN_IMAGE_CROSS_ORIGIN } from '../../plan-board-l
           <p class="text-[13px] font-medium text-body">Couldn't load the floor plan.</p>
           <button
             type="button"
-            class="inline-flex h-8 items-center rounded-base border border-border bg-background px-3 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+            appButton variant="secondary" size="sm"
             (click)="retry()"
           >
             Retry

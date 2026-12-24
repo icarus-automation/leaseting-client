@@ -49,7 +49,7 @@ describe('LeaseLateFeesDialog', () => {
   });
 
   it('shows the default and the legal confirmation once turned on', async () => {
-    component.setEnabled(true);
+    component.form.controls.enabled.setValue(true);
     fixture.detectChanges();
     await fixture.whenStable();
     const text = document.body.textContent ?? '';
@@ -59,7 +59,7 @@ describe('LeaseLateFeesDialog', () => {
   });
 
   it('saves nothing until the confirmation is checked', () => {
-    component.setEnabled(true);
+    component.form.controls.enabled.setValue(true);
     component.onSubmit();
 
     expect(leasesApi.updateLateFees).not.toHaveBeenCalled();
@@ -72,7 +72,7 @@ describe('LeaseLateFeesDialog', () => {
     const emitted: LeaseLateFees[] = [];
     component.saved.subscribe((value) => emitted.push(value));
 
-    component.setEnabled(true);
+    component.form.controls.enabled.setValue(true);
     component.form.controls.confirmLegal.setValue(true);
     component.onSubmit();
 

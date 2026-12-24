@@ -10,7 +10,9 @@ import type { LeaseListItem } from '../../../../core/models/lease.types';
 import type { ParkingPassPrice, SellPassProperty } from '../../../../core/models/parking-pass.types';
 import type { PaymentDestinationChoice } from '../../../../core/models/payment-destination.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { notAfterManilaToday } from '../../../../shared/forms/manila-date.validator';
 import { formatPhp } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { PaymentMethodFields } from '../../../../shared/ui/payment-method-fields/payment-method-fields';
@@ -19,11 +21,22 @@ import {
   emptyPaymentMethodValue,
   paymentMethodPayload,
 } from '../../../../shared/ui/payment-method-fields/payment-method-form';
+import { manilaToday, manilaTodayDate } from '../../../../shared/utils/date.util';
 import { effectiveDestinationsForProperty } from '../../../../shared/utils/payment-destination.util';
 import { tidyNameField } from '../../../../shared/utils/person-name.util';
 import { LeasesService } from '../../../leases/services/leases.service';
 import { ParkingPassesService } from '../../services/parking-passes.service';
-import { type PassLookupFailure, passLookupFailure, passLookupFailureText } from '../../utils/parking-pass.util';
+import {
+  PASS_DATE_MESSAGES,
+  type PassLookupFailure,
+  coverageLabel,
+  endedCoverageWarning,
+  firstCoverage,
+  passLookupFailure,
+  passLookupFailureText,
+  pickedPassDay,
+} from '../../utils/parking-pass.util';
+import { PassDateField } from '../pass-date-field/pass-date-field';
 import { PassLookupError } from '../pass-lookup-error/pass-lookup-error';
 
 const LEASE_PAGE_SIZE = 50;
@@ -32,11 +45,12 @@ const LEASE_PAGE_SIZE = 50;
  * Sells a pass. Its lists load on their own: properties and destinations when it
  * opens, prices and leases for the picked property. One that fails says so under
  * its field and the rest keep working. Selling needs only Sell parking passes;
- * linking a lease also needs View leases.
+ * linking a lease also needs View leases, and a start date before today needs
+ * Administer parking passes.
  */
 @Component({
   selector: 'app-sell-pass-dialog',
-  imports: [ReactiveFormsModule, RouterLink, Select, ErrorBanner, FormDialog, PassLookupError, PaymentMethodFields],
+  imports: [Button, ReactiveFormsModule, RouterLink, Select, ErrorBanner, FormDialog, PassDateField, PassLookupError, PaymentMethodFields],
   templateUrl: './sell-pass-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -51,6 +65,9 @@ export class SellPassDialog {
   readonly saved = output<void>();
 
   readonly canLinkLease = computed(() => this.auth.can('leases:view'));
+  readonly canBackdate = computed(() => this.auth.can('parking_passes:administer'));
+  readonly maxStartDate = signal(manilaTodayDate());
+  private readonly graceDays = signal(0);
   readonly properties = signal<SellPassProperty[]>([]);
   readonly destinations = signal<PaymentDestinationChoice[]>([]);
   readonly prices = signal<ParkingPassPrice[]>([]);
@@ -82,12 +99,31 @@ export class SellPassDialog {
     ],
     holderContact: ['', Validators.maxLength(120)],
     leaseId: [''],
+    startDate: this.fb.control<Date | null>(manilaTodayDate(), [Validators.required, notAfterManilaToday]),
     payment: createPaymentMethodGroup(),
   });
   readonly errors = createFormErrors(this.form);
   /** Shows a name in its saved form as its field is left. */
   protected readonly tidyName = tidyNameField;
+  protected readonly dateMessages = PASS_DATE_MESSAGES;
   private readonly propertyId = toSignal(this.form.controls.propertyId.valueChanges, { initialValue: '' });
+  private readonly leaseId = toSignal(this.form.controls.leaseId.valueChanges, { initialValue: '' });
+  private readonly startDate = toSignal(this.form.controls.startDate.valueChanges, {
+    initialValue: this.form.controls.startDate.value,
+  });
+  private readonly coverage = computed(() => {
+    const day = pickedPassDay(this.startDate());
+    return day ? firstCoverage(day) : null;
+  });
+  readonly coverageText = computed(() => {
+    const coverage = this.coverage();
+    return coverage ? coverageLabel(coverage) : null;
+  });
+  /** A pass sold on a lease starts with auto-renew on, so its overdue months are billed at once. */
+  readonly coverageWarning = computed(() => {
+    const coverage = this.coverage();
+    return coverage ? endedCoverageWarning(coverage, { graceDays: this.graceDays(), billed: !!this.leaseId() }) : null;
+  });
 
   readonly propertyOptions = computed(() => this.properties().map((property) => ({ label: property.name, value: property.id })));
   readonly typeOptions = computed(() =>
@@ -139,6 +175,7 @@ export class SellPassDialog {
       return;
     }
     const raw = this.form.getRawValue();
+    const startDate = pickedPassDay(raw.startDate);
     this.saving.set(true);
     this.error.set(null);
     this.passes
@@ -149,6 +186,7 @@ export class SellPassDialog {
         holderName: name || undefined,
         holderContact: raw.holderContact.trim() || undefined,
         leaseId: raw.leaseId || undefined,
+        ...(this.canBackdate() && startDate && startDate < manilaToday() ? { startDate } : {}),
         ...paymentMethodPayload(raw.payment),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -194,6 +232,8 @@ export class SellPassDialog {
   }
 
   private prepare(): void {
+    const today = manilaTodayDate();
+    this.maxStartDate.set(today);
     this.form.reset({
       propertyId: '',
       vehicleTypeId: '',
@@ -201,6 +241,7 @@ export class SellPassDialog {
       holderName: '',
       holderContact: '',
       leaseId: '',
+      startDate: today,
       payment: emptyPaymentMethodValue(),
     });
     this.error.set(null);
@@ -225,6 +266,7 @@ export class SellPassDialog {
 
   private loadPrices(propertyId: string): void {
     this.prices.set([]);
+    this.graceDays.set(0);
     this.pricesFailure.set(null);
     this.loadingPrices.set(!!propertyId);
     if (!propertyId) return;
@@ -232,9 +274,10 @@ export class SellPassDialog {
       .prices(propertyId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ prices }) => {
+        next: ({ prices, graceDays }) => {
           if (this.form.controls.propertyId.value !== propertyId) return;
           this.prices.set(prices);
+          this.graceDays.set(graceDays);
           this.loadingPrices.set(false);
         },
         error: (error: unknown) => {

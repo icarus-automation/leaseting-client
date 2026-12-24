@@ -8,6 +8,7 @@ import { Select } from 'primeng/select';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { AgingBucketKey, ArAgingSummary } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { AsOfSelection, asOfLabel, asOfParam, todaySelection } from '../../as-of.util';
 import { AsOfFilter } from '../../components/as-of-filter/as-of-filter';
@@ -27,7 +28,7 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 
 @Component({
   selector: 'app-ar-aging-summary',
-  imports: [FormsModule, RouterLink, PIcon, Select, PhpCurrencyPipe, Skeleton, ReportHeader, AsOfFilter],
+  imports: [Button, FormsModule, RouterLink, PIcon, Select, PhpCurrencyPipe, Skeleton, ReportHeader, AsOfFilter],
   templateUrl: './ar-aging-summary.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

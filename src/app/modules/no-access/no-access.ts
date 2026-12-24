@@ -3,10 +3,11 @@ import { RouterLink } from '@angular/router';
 import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { Button } from '../../shared/ui/button/button';
 
 @Component({
   selector: 'app-no-access',
-  imports: [RouterLink, PIcon],
+  imports: [Button, RouterLink, PIcon],
   template: `
     <section
       class="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-6 py-12 text-center"
@@ -28,7 +29,8 @@ import { AuthService } from '../../core/auth/auth.service';
       </p>
       <a
         routerLink="/dashboard"
-        class="mt-2 inline-flex h-9 items-center rounded-base bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground no-underline transition-colors duration-150 ease-out hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none"
+        appButton
+        class="mt-2"
       >
         Go to Dashboard
       </a>

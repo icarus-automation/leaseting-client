@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, input, model } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { DatePicker } from 'primeng/datepicker';
 import { type Observable, of, throwError } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -170,6 +172,107 @@ describe('SellPassDialog', () => {
     expect(text()).toContain("Your role can't load pass prices. Ask an admin to check its permissions.");
     expect(tryAgainButtons()).toHaveLength(0);
     expect(leases.list).toHaveBeenCalledWith(expect.objectContaining({ propertyId: 'p-1' }));
+  });
+
+  describe('start date', () => {
+    const picker = () => fixture.debugElement.query(By.directive(DatePicker))?.componentInstance as DatePicker | undefined;
+    const pick = (year: number, month: number, day: number) => {
+      component.form.controls.startDate.setValue(new Date(year, month - 1, day));
+      fixture.detectChanges();
+    };
+    const fillSale = () => {
+      component.form.controls.propertyId.setValue('p-1');
+      component.form.patchValue({ vehicleTypeId: 'v-1', plate: 'ABC-123', holderName: 'Ada Santos' });
+      fixture.detectChanges();
+    };
+    const sentPayload = () => passes.sell.mock.calls[0][0] as Record<string, unknown>;
+
+    beforeEach(() => {
+      // 1am on Dec 24 in Manila, still Dec 23 in UTC.
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T17:00:00.000Z') });
+      held = ['parking_passes:sell', 'parking_passes:administer'];
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('hides the picker from a role that only sells, and sells for today', async () => {
+      held = ['parking_passes:sell'];
+      await open();
+      fillSale();
+
+      expect(picker()).toBeUndefined();
+      expect(text()).not.toContain('Start / purchase date');
+      component.submit();
+      expect(sentPayload()).not.toHaveProperty('startDate');
+    });
+
+    it('starts on Manila today, allows no later day, and sends no date for today', async () => {
+      await open();
+      fillSale();
+
+      const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#pass-start-date');
+      expect(input?.value).toBe('Dec 24, 2026');
+      expect(picker()?.maxDate).toEqual(new Date(2026, 11, 24));
+      expect(picker()?.minDate).toBeFalsy();
+      expect(text()).toContain('Covers Dec 24, 2026 – Jan 24, 2027');
+      expect(component.coverageWarning()).toBeNull();
+      component.submit();
+      // An API from before backdating refuses the field, so a sale for today leaves it out.
+      expect(sentPayload()).not.toHaveProperty('startDate');
+    });
+
+    it('previews and sends the picked day', async () => {
+      await open();
+      fillSale();
+      pick(2026, 12, 21);
+
+      expect(text()).toContain('Covers Dec 21, 2026 – Jan 21, 2027');
+      expect(component.coverageWarning()).toBeNull();
+      component.submit();
+      expect(sentPayload()).toMatchObject({ startDate: '2026-12-21', plate: 'ABC-123' });
+    });
+
+    it('warns that an ended month saves as expired, and that a linked pass gets overdue bills', async () => {
+      await open();
+      fillSale();
+      pick(2026, 10, 31);
+
+      expect(text()).toContain('Covers Oct 31, 2026 – Nov 30, 2026');
+      expect(text()).toContain('This coverage ended on Nov 30, 2026. The pass will save as expired, shown as Lapsed.');
+      expect(text()).not.toContain('Overdue bills');
+
+      component.form.controls.leaseId.setValue('lease-1');
+      fixture.detectChanges();
+      expect(text()).toContain('Overdue bills will be raised for the months due since then.');
+      component.submit();
+      expect(sentPayload()).toMatchObject({ startDate: '2026-10-31', leaseId: 'lease-1' });
+    });
+
+    it('says a month within the property grace days keeps the pass valid', async () => {
+      passes.prices.mockReturnValue(of({ ...PRICES, graceDays: 5 }));
+      await open();
+      fillSale();
+      pick(2026, 11, 20);
+
+      expect(text()).toContain('This coverage ended on Dec 20, 2026. The pass stays valid until Dec 25, 2026 on its grace days.');
+    });
+
+    it('refuses a later day or no day, and shows no coverage for it', async () => {
+      await open();
+      fillSale();
+      pick(2026, 12, 25);
+      component.submit();
+      fixture.detectChanges();
+
+      expect(text()).toContain("The date can't be after today.");
+      expect(text()).not.toContain('Covers');
+
+      component.form.controls.startDate.setValue(null);
+      component.submit();
+      fixture.detectChanges();
+      expect(text()).toContain('Pick a date.');
+      expect(passes.sell).not.toHaveBeenCalled();
+    });
   });
 
   it('says when the seller has no property to sell at', async () => {

@@ -8,7 +8,7 @@ import { contentWidthFromSnapshot } from '../content-width';
 import { Sidebar } from '../sidebar/sidebar';
 import { Header } from '../header/header';
 import { NavDrawerService } from '../nav-drawer.service';
-import { CommandPalette } from '../../shared/ui/command-palette/command-palette';
+import { CommandPalette } from '../command-palette/command-palette';
 import { KitBadge } from '../../shared/ui/kit/kit-badge';
 import { KitCelebration } from '../../shared/ui/kit/kit-celebration/kit-celebration';
 

@@ -12,10 +12,10 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { createFormErrors } from '../../../shared/forms/form-errors';
 import { PasswordService } from '../../../core/auth/password.service';
+import { Button } from '../../../shared/ui/button/button';
 
 /**
  * Asks for a password reset email. The confirmation reads the same for every
@@ -25,7 +25,7 @@ import { PasswordService } from '../../../core/auth/password.service';
  */
 @Component({
   selector: 'app-request-reset',
-  imports: [ProgressSpinner, ReactiveFormsModule, PIcon],
+  imports: [Button, ReactiveFormsModule, PIcon],
   templateUrl: './request-reset.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

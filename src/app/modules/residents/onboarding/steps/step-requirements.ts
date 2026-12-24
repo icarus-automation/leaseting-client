@@ -14,12 +14,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { OnboardingDetail, RequirementsStepData } from '../../../../core/models/onboarding.types';
 import type { ResidentDocumentItem } from '../../../../core/models/resident.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { ResidentsService } from '../../services/residents.service';
 import { documentFileError } from '../../utils/document-file-error';
@@ -73,7 +73,7 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 @Component({
   selector: 'app-step-requirements',
-  imports: [ProgressSpinner, PIcon],
+  imports: [Button, PIcon],
   templateUrl: './step-requirements.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

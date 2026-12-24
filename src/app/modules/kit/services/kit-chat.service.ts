@@ -6,6 +6,7 @@ import { Observable, Subscriber } from 'rxjs';
 import { API_BASE_URL } from '../../../core/config/api';
 import { SKIP_CACHE_HEADER } from '../../../core/http/cache.interceptor';
 import type {
+  KitActionProposal,
   KitChatMessage,
   KitConversationDetail,
   KitConversationSummary,
@@ -28,6 +29,7 @@ export class KitChatService {
   private readonly base = `${API_BASE_URL}/kit/conversations`;
   private readonly documents = `${API_BASE_URL}/kit/documents`;
   private readonly residents = `${API_BASE_URL}/kit/residents`;
+  private readonly proposals = `${API_BASE_URL}/kit/action-proposals`;
 
   /** Never cached: a streamed reply goes out by `fetch`, which the cache does not see. */
   list(): Observable<KitConversationSummary[]> {
@@ -78,6 +80,16 @@ export class KitChatService {
     return this.http.get<KitDocumentTurn>(`${this.documents}/${id}`, {
       headers: fresh(),
     });
+  }
+
+  /** Does what Kit proposed, as the signed-in user. Confirming again returns the same proposal. */
+  confirmProposal(id: string): Observable<KitActionProposal> {
+    return this.http.post<KitActionProposal>(`${this.proposals}/${id}/confirm`, null);
+  }
+
+  /** Drops a proposal without doing it. Cancelling again returns the same proposal. */
+  cancelProposal(id: string): Observable<KitActionProposal> {
+    return this.http.post<KitActionProposal>(`${this.proposals}/${id}/cancel`, null);
   }
 
   downloadUrl(id: string): string {

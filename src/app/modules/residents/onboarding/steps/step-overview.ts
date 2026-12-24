@@ -21,6 +21,7 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { OnboardingDetail, OverviewStepData } from '../../../../core/models/onboarding.types';
 import type { UnitPickerItem, UnitQuote } from '../../../../core/models/property.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { leaseTermLabel } from '../../../../shared/utils/date.util';
 import { vacantPlaceholder } from '../../../../shared/utils/per-sqm-quote';
 import { UnitsService } from '../../../properties/services/units.service';
@@ -38,7 +39,7 @@ interface UnitOption {
 
 @Component({
   selector: 'app-step-overview',
-  imports: [ReactiveFormsModule, PIcon, DatePicker, Select, PhpCurrencyPipe],
+  imports: [Button, ReactiveFormsModule, PIcon, DatePicker, Select, PhpCurrencyPipe],
   templateUrl: './step-overview.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

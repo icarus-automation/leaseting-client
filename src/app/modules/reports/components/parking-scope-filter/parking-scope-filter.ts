@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { DatePicker } from 'primeng/datepicker';
 import { Select } from 'primeng/select';
 
+import { manilaTodayDate } from '../../../../shared/utils/date.util';
 import { DATE_RANGE_PRESETS, DateRangePreset, resolvePreset } from '../../date-range.util';
 import { ParkingReportScope } from '../../parking-report.util';
 import { ReportFiltersService } from '../../services/report-filters.service';
@@ -92,7 +93,7 @@ export class ParkingScopeFilter {
   readonly valueChange = output<ParkingReportScope>();
 
   readonly presets = DATE_RANGE_PRESETS;
-  readonly today = new Date();
+  readonly today = manilaTodayDate();
 
   readonly propertyOptions = this.filters.propertyOptions;
 

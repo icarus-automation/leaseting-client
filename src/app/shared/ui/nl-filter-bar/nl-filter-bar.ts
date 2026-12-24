@@ -23,6 +23,7 @@ import {
   chipHolds,
   chipKeys,
 } from '../../../core/models/grid-query.types';
+import { Button } from '../button/button';
 
 /** The longest request the API reads. */
 const TEXT_MAX = 200;
@@ -42,7 +43,7 @@ function repeatsEmptyResult(note: string): boolean {
  */
 @Component({
   selector: 'app-nl-filter-bar',
-  imports: [PIcon],
+  imports: [Button, PIcon],
   templateUrl: './nl-filter-bar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block', '[class.hidden]': '!available()' },

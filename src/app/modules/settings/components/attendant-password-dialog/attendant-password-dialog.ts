@@ -12,11 +12,11 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { Member } from '../../../../core/models/member.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { ParkingAttendantsService } from '../../services/parking-attendants.service';
@@ -24,7 +24,7 @@ import { ATTENDANT_PASSWORD_MAX, ATTENDANT_PASSWORD_MIN } from '../../utils/park
 
 @Component({
   selector: 'app-attendant-password-dialog',
-  imports: [ProgressSpinner, ReactiveFormsModule, ErrorBanner, FormDialog],
+  imports: [Button, ReactiveFormsModule, ErrorBanner, FormDialog],
   templateUrl: './attendant-password-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -116,17 +116,15 @@
       </div>
       <button
         type="submit"
-        class="inline-flex h-10 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+        appButton size="lg"
+        [loading]="creatingItem()"
         [disabled]="creatingItem()"
       >
-        @if (creatingItem()) {
-          <p-progress-spinner class="h-3 w-3 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
-        }
         <span>Add &amp; use</span>
       </button>
       <button
         type="button"
-        class="inline-flex h-10 items-center rounded-base border border-border bg-background px-3 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+        appButton variant="secondary" size="lg"
         (click)="closeNewItem()"
       >
         Cancel

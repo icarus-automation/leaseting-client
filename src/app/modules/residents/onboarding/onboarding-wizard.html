@@ -16,7 +16,7 @@
     @if (detail()?.status === 'IN_PROGRESS') {
       <button
         type="button"
-        class="inline-flex h-8 items-center gap-1.5 rounded-base border border-border bg-background px-2.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:border-destructive hover:text-destructive motion-reduce:transition-none"
+        appButton variant="danger-quiet" size="sm"
         (click)="confirmCancel()"
       >
         <svg pIcon="times" [size]="11" aria-hidden="true"></svg>
@@ -49,14 +49,14 @@
           @if (onboarding.resident; as resident) {
             <a
               [routerLink]="['/residents', resident.id]"
-              class="inline-flex h-9 items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover motion-reduce:transition-none"
+              appButton
             >
               View tenant profile
             </a>
           }
           <a
             routerLink="/residents"
-            class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+            appButton variant="secondary"
           >
             Back to tenants
           </a>
@@ -67,7 +67,7 @@
         <p class="text-[13.5px] text-muted">This onboarding was cancelled.</p>
         <a
           routerLink="/residents"
-          class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+          appButton variant="secondary"
         >
           Back to tenants
         </a>

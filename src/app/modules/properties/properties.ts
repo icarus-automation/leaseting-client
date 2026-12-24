@@ -8,6 +8,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/models/api.types';
 import type { PageMeta } from '../../core/models/api.types';
 import type { PropertyListItem, PropertyResponse } from '../../core/models/property.types';
+import { Button } from '../../shared/ui/button/button';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { SegmentedControl } from '../../shared/ui/segmented-control/segmented-control';
 import { ARCHIVE_VIEWS, type ArchiveView } from '../../shared/utils/archive-view.util';
@@ -21,7 +22,7 @@ import { PropertiesService } from './services/properties.service';
 
 @Component({
   selector: 'app-properties',
-  imports: [PIcon, EmptyState, Pagination, SegmentedControl, Skeleton, PropertyCard, PropertyFormDialog],
+  imports: [Button, PIcon, EmptyState, Pagination, SegmentedControl, Skeleton, PropertyCard, PropertyFormDialog],
   templateUrl: './properties.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

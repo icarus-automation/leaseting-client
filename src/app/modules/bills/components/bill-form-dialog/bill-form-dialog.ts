@@ -19,7 +19,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DatePicker } from 'primeng/datepicker';
 import { InputNumber } from 'primeng/inputnumber';
 import { Select } from 'primeng/select';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -27,6 +26,7 @@ import { CHARGE_FREQUENCY_LABELS, type ChargeFrequency, type ChargeItemResponse 
 import { BILL_TYPE_LABELS, BillType, MANUAL_BILL_TYPE_OPTIONS } from '../../../../core/models/enums';
 import type { LeaseListItem } from '../../../../core/models/lease.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { nextDueDate } from '../../../../shared/utils/date.util';
@@ -71,7 +71,7 @@ function sentenceCase(label: string): string {
 
 @Component({
   selector: 'app-bill-form-dialog',
-  imports: [ProgressSpinner, ReactiveFormsModule, RouterLink, DatePicker, InputNumber, Select, ErrorBanner, FormDialog, PesoInput, UtilityChargeLines, SegmentedControl],
+  imports: [Button, ReactiveFormsModule, RouterLink, DatePicker, InputNumber, Select, ErrorBanner, FormDialog, PesoInput, UtilityChargeLines, SegmentedControl],
   templateUrl: './bill-form-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

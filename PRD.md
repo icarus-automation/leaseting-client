@@ -12,13 +12,13 @@ Status key: **[built]** · **[partial]** · **[stub]** — route exists, `Coming
 
 ## Stack
 
-Angular 21 (standalone, signals, OnPush), PrimeNG 21 + `@primeuix/themes`, Tailwind v4, Konva (floor-plan editor), FilePond (uploads), Fuse.js (palette search), hotkeys-js, date-fns. Vitest.
+Angular 21 (standalone, signals, OnPush), PrimeNG 21 + `@primeuix/themes`, Tailwind v4, Konva (floor-plan editor), ngx-image-cropper (photo crops), class-variance-authority (button variants), Fuse.js (palette search), TanStack Hotkeys (keyboard shortcuts), date-fns. Vitest.
 
 Separate backend on `:8000`, `/api/v1`, responses wrapped `{ statusCode, message, data }` — except Better Auth routes, which are raw. Better Auth + organization plugin: **session must be scoped to an active org or domain endpoints 403**. Media on R2 via proxy. DeepSeek = Kit commentary + receipt OCR. Semaphore = SMS gateway, feature-flagged per backend config (`features.sms`).
 
 ## UI/UX — core product value
 
-**[built]** Cmd/Ctrl+K command palette — fuzzy nav (Fuse.js), quick-create actions, live tenant search. Consistent status vocabulary + `StatusBadge` across views. Shared shell: `FormDialog`, `Stepper`, `Pagination`, `Skeleton`, `EmptyState`, `ErrorBanner`, `ImageDropzone`, `ComingSoon`, Kit widgets.
+**[built]** Cmd/Ctrl+K command palette — fuzzy nav (Fuse.js), quick-create actions, live tenant search. Letter shortcuts from any page: N P new property, N T onboard tenant, N B new bill (off switch in Settings → Account). Consistent status vocabulary + `StatusBadge` across views. Shared shell: `FormDialog`, `Stepper`, `Pagination`, `Skeleton`, `EmptyState`, `ErrorBanner`, `ImageDropzone`, `ComingSoon`, Kit widgets.
 
 **[partial]** Rich single-key shortcuts beyond the palette. **[planned]** Lightweight responsive portal for tenants/owners — desktop staff experience only today.
 

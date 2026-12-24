@@ -16,7 +16,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
 import { DatePicker } from 'primeng/datepicker';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { API_BASE_URL } from '../../../../core/config/api';
@@ -28,6 +27,7 @@ import type { PaymentDestinationResponse } from '../../../../core/models/payment
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { notAfterManilaToday } from '../../../../shared/forms/manila-date.validator';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { PrivateImage } from '../../../../shared/ui/private-image/private-image';
@@ -45,7 +45,7 @@ import { BillsService } from '../../services/bills.service';
 import { collectionMemoError } from '../../utils/collection-memo.util';
 import { finiteAmount } from '../../utils/payment-amount.util';
 import { billSourceOf } from '../../../../shared/utils/bill-source.util';
-import { manilaToday, parseApiDate } from '../../../../shared/utils/date.util';
+import { manilaTodayDate } from '../../../../shared/utils/date.util';
 import { paymentMethodSummary } from '../../utils/payment-method-display.util';
 import { pendingProofMessage, pendingProofOf } from '../../utils/pending-proof.util';
 import type { PaymentCta, PaymentTarget } from './payment-target';
@@ -57,7 +57,7 @@ const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 @Component({
   selector: 'app-payment-workspace',
   imports: [
-    ProgressSpinner,
+    Button,
     DatePipe,
     ReactiveFormsModule,
     PIcon,
@@ -125,7 +125,7 @@ export class PaymentWorkspace {
   readonly proofPaymentId = signal<string | null>(null);
 
   /** The last day the date picker offers: today in Manila. */
-  readonly maxPaidOn = signal(parseApiDate(manilaToday()));
+  readonly maxPaidOn = signal(manilaTodayDate());
   /** The key the current payment is sent under, and what it was sent with. */
   private attempt: { key: string; sent: string } | null = null;
 
@@ -184,7 +184,7 @@ export class PaymentWorkspace {
     this.balance.set(target.seed?.balance ?? '0');
     this.balanceKnown.set(target.seed !== undefined);
     this.billedAmount.set(target.seed?.amount ?? '0');
-    const today = parseApiDate(manilaToday());
+    const today = manilaTodayDate();
     this.maxPaidOn.set(today);
     this.form.reset({
       amount: finiteAmount(target.seed?.balance ?? null),

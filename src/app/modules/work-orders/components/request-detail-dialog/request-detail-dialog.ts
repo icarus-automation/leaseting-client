@@ -24,6 +24,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { StaffMaintenanceRequest } from '../../../../core/models/maintenance-request.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
@@ -68,6 +69,7 @@ const PANEL_COPY: Record<Panel, { label: string; required: string; tooLong: stri
 @Component({
   selector: 'app-request-detail-dialog',
   imports: [
+    Button,
     DatePipe,
     ReactiveFormsModule,
     ErrorBanner,

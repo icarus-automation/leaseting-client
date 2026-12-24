@@ -17,6 +17,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PaymentDestinationResponse } from '../../../../core/models/payment-destination.types';
 import type { PropertyListItem } from '../../../../core/models/property.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
@@ -46,6 +47,7 @@ import { PaymentDestinationDialog } from '../payment-destination-dialog/payment-
 @Component({
   selector: 'app-payment-destination-settings',
   imports: [
+    Button,
     PIcon,
     Menu,
     EmptyState,

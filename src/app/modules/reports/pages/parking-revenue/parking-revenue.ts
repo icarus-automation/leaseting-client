@@ -12,6 +12,7 @@ import type {
   ParkingRevenueReport,
 } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import type { SegmentedOption } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
@@ -48,6 +49,7 @@ const GROUPINGS: (SegmentedOption<ParkingRevenueGrouping> & { column: string })[
 @Component({
   selector: 'app-parking-revenue',
   imports: [
+    Button,
     PIcon,
     PhpCurrencyPipe,
     SegmentedControl,

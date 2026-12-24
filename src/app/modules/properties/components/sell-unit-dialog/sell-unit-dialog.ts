@@ -5,32 +5,27 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { DatePicker } from 'primeng/datepicker';
 import { Select } from 'primeng/select';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { OwnershipResponse, ResaleResult, ResaleWarning } from '../../../../core/models/ownership.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { UtilityBillingFields, utilityBillingGroup } from '../../../../shared/ui/utility-billing-fields/utility-billing-fields';
 import { OwnershipsService } from '../../../ownerships/services/ownerships.service';
 import { ResidentsService } from '../../../residents/services/residents.service';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
-import { manilaToday, parseApiDate } from '../../../../shared/utils/date.util';
+import { manilaTodayDate } from '../../../../shared/utils/date.util';
 
 interface ResidentOption {
   id: string;
   label: string;
 }
 
-/** Today in Manila, as the date picker holds a day. */
-function today(): Date {
-  return parseApiDate(manilaToday());
-}
-
 @Component({
   selector: 'app-sell-unit-dialog',
-  imports: [ReactiveFormsModule, DatePicker, Select, ProgressSpinner, ErrorBanner, FormDialog, UtilityBillingFields, PesoInput],
+  imports: [Button, ReactiveFormsModule, DatePicker, Select, ErrorBanner, FormDialog, UtilityBillingFields, PesoInput],
   templateUrl: './sell-unit-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -49,7 +44,7 @@ export class SellUnitDialog {
 
   readonly form = this.fb.nonNullable.group({
     residentId: ['', Validators.required],
-    date: [today() as Date | null, Validators.required],
+    date: [manilaTodayDate() as Date | null, Validators.required],
     price: [null as number | null],
     note: [''],
     utilities: utilityBillingGroup(),
@@ -70,7 +65,7 @@ export class SellUnitDialog {
       this.saving.set(false);
       this.form.reset({
         residentId: '',
-        date: today(),
+        date: manilaTodayDate(),
         price: null,
         note: '',
         utilities: {

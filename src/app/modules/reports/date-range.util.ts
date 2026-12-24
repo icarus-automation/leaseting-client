@@ -8,7 +8,7 @@ import {
   subMonths,
 } from 'date-fns';
 
-import { parseApiDate } from '../../shared/utils/date.util';
+import { manilaTodayDate, parseApiDate } from '../../shared/utils/date.util';
 
 export type DateRangePreset = 'this-month' | 'last-month' | 'this-quarter' | 'year-to-date' | 'custom';
 
@@ -25,7 +25,7 @@ export const DATE_RANGE_PRESETS: { value: DateRangePreset; label: string }[] = [
   { value: 'custom', label: 'Custom' },
 ];
 
-export function resolvePreset(preset: DateRangePreset, today = new Date()): DateRange | null {
+export function resolvePreset(preset: DateRangePreset, today = manilaTodayDate()): DateRange | null {
   switch (preset) {
     case 'this-month':
       return { from: startOfMonth(today), to: today };

@@ -17,7 +17,6 @@ import { MessageService } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 import { Select } from 'primeng/select';
 import { Observable, Subject, debounceTime, map, switchMap } from 'rxjs';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -26,6 +25,7 @@ import type { Invitation } from '../../../../core/models/invitation.types';
 import type { Member, MemberAudienceFilter, MemberStatus } from '../../../../core/models/member.types';
 import type { PortalAccessResponse } from '../../../../core/models/portal-access.types';
 import type { ParkingAttendantResponse } from '../../../../core/models/parking-attendant.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
@@ -96,7 +96,7 @@ function withPortalAccess(member: Member, access: PortalAccessResponse): Member 
 @Component({
   selector: 'app-team-members',
   imports: [
-    ProgressSpinner,
+    Button,
     DatePipe,
     FormsModule,
     PIcon,

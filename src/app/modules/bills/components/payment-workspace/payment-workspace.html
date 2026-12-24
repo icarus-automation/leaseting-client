@@ -111,7 +111,8 @@
       } @else {
         <button
           type="button"
-          class="inline-flex h-9 w-fit items-center gap-2 rounded-base border border-border bg-background px-3 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+          appButton variant="secondary"
+          class="w-fit"
           (click)="receiptInput.click()"
         >
           <svg pIcon="upload" [size]="13" aria-hidden="true"></svg>
@@ -133,12 +134,11 @@
     @if (showBodyCta()) {
       <button
         type="submit"
-        class="inline-flex h-9 w-fit items-center gap-2 rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover enabled:active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+        appButton
+        class="w-fit"
+        [loading]="saving()"
         [disabled]="saving() || loading()"
       >
-        @if (saving()) {
-          <p-progress-spinner class="h-3.5 w-3.5 m-0 text-primary-foreground" strokeWidth="6" animationDuration=".65s" aria-hidden="true" />
-        }
         <span>Record payment</span>
       </button>
     }
@@ -195,7 +195,7 @@
             @if (canVoid() && !payment.isVoided) {
               <button
                 type="button"
-                class="rounded-base border border-border bg-background px-2 py-1 text-[12px] font-medium text-muted transition-colors duration-150 ease-out hover:border-[color-mix(in_oklab,var(--destructive)_35%,transparent)] hover:bg-muted-destructive hover:text-destructive disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
+                appButton variant="danger-quiet" size="xs"
                 [disabled]="voidingId() === payment.id"
                 (click)="openVoid(payment)"
               >

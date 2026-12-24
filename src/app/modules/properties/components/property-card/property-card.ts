@@ -4,13 +4,14 @@ import { RouterLink } from '@angular/router';
 import { PIcon } from '@primeicons/angular/p-icon';
 
 import type { PropertyListItem } from '../../../../core/models/property.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { floorSummaryBadges } from '../../../../shared/utils/unit-tone.util';
 import { MediaThumb } from '../media-thumb/media-thumb';
 
 @Component({
   selector: 'app-property-card',
-  imports: [NgTemplateOutlet, RouterLink, PIcon, StatusBadge, MediaThumb],
+  imports: [Button, NgTemplateOutlet, RouterLink, PIcon, StatusBadge, MediaThumb],
   templateUrl: './property-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

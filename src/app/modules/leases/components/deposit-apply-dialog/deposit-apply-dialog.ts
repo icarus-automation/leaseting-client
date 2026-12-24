@@ -16,7 +16,6 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { Select } from 'primeng/select';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { BillListItem } from '../../../../core/models/bill.types';
@@ -27,6 +26,7 @@ import type { LeaseDetail } from '../../../../core/models/lease.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { formatPhp } from '../../../../shared/pipes/php-currency-pipe';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
@@ -70,9 +70,9 @@ export function applicableBills(bills: readonly BillListItem[]): BillListItem[] 
 @Component({
   selector: 'app-deposit-apply-dialog',
   imports: [
+    Button,
     ReactiveFormsModule,
     Select,
-    ProgressSpinner,
     PhpCurrencyPipe,
     ErrorBanner,
     FormDialog,

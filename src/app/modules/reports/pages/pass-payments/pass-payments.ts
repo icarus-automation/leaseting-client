@@ -11,10 +11,11 @@ import type {
   PassPaymentRow,
 } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import type { SegmentedOption } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
-import { parseApiDate } from '../../../../shared/utils/date.util';
+import { manilaToday, parseApiDate } from '../../../../shared/utils/date.util';
 import { ParkingScopeFilter } from '../../components/parking-scope-filter/parking-scope-filter';
 import { ReportHeader } from '../../components/report-header/report-header';
 import { downloadCsv, toCsv } from '../../csv-export.util';
@@ -34,7 +35,7 @@ const GROUPINGS: (SegmentedOption<PassPaymentGrouping> & { column: string })[] =
 
 @Component({
   selector: 'app-pass-payments',
-  imports: [PIcon, PhpCurrencyPipe, SegmentedControl, Skeleton, ParkingScopeFilter, ReportHeader],
+  imports: [Button, PIcon, PhpCurrencyPipe, SegmentedControl, Skeleton, ParkingScopeFilter, ReportHeader],
   templateUrl: './pass-payments.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -116,8 +117,16 @@ export class PassPayments {
     return PASS_PAYMENT_SOURCE_LABELS[row.source];
   }
 
-  stamp(iso: string): string {
-    return format(new Date(iso), 'd MMM HH:mm');
+  /** A payment entered late has a day but no time of its own, so only the day shows. */
+  stamp(row: PassPaymentRow): string {
+    return this.recordedLate(row) ? format(parseApiDate(row.day), 'd MMM') : format(new Date(row.at), 'd MMM HH:mm');
+  }
+
+  /** The day a payment was entered, when that is not the day it was paid. */
+  recordedLate(row: PassPaymentRow): string | null {
+    if (!row.recordedAt) return null;
+    const recordedOn = manilaToday(new Date(row.recordedAt));
+    return recordedOn === row.day ? null : format(parseApiDate(recordedOn), 'd MMM');
   }
 
   day(iso: string): string {
@@ -138,7 +147,7 @@ export class PassPayments {
     const rows: (string | number | null)[][] = [
       ['When', 'Kind', 'Plate', 'Holder', 'Property', 'Method', 'Destination', 'Source', 'Month from', 'Month to', 'Taken by', 'Amount', 'Reason'],
       ...report.rows.map((row) => [
-        this.stamp(row.at),
+        this.stamp(row),
         row.kind === 'refund' ? 'Refund' : 'Payment',
         row.plateDisplay,
         row.holderName,

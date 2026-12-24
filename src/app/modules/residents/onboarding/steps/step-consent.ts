@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import type { ConsentStepData, OnboardingDetail } from '../../../../core/models/onboarding.types';
+import { Button } from '../../../../shared/ui/button/button';
 
 /** The words staff confirm, as on the printed form. */
 export const CONSENT_ATTESTATION = 'The tenant read the privacy notice and signed the printed consent form.';
@@ -16,7 +16,7 @@ export const CONSENT_ATTESTATION = 'The tenant read the privacy notice and signe
  */
 @Component({
   selector: 'app-step-consent',
-  imports: [DatePipe, PIcon, ProgressSpinner],
+  imports: [Button, DatePipe, PIcon],
   templateUrl: './step-consent.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -9,6 +9,7 @@ import { Select } from 'primeng/select';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { ActivePassRow, ActivePassState, ActivePassesReport } from '../../../../core/models/report.types';
+import { Button } from '../../../../shared/ui/button/button';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
@@ -28,7 +29,7 @@ type StateFilter = ActivePassState | 'all';
 
 @Component({
   selector: 'app-active-passes',
-  imports: [FormsModule, RouterLink, PIcon, Select, SegmentedControl, Skeleton, StatusBadge, ReportHeader],
+  imports: [Button, FormsModule, RouterLink, PIcon, Select, SegmentedControl, Skeleton, StatusBadge, ReportHeader],
   templateUrl: './active-passes.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

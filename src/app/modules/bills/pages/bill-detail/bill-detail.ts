@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Button } from '../../../../shared/ui/button/button';
 import { billName } from '../../../../shared/utils/bill-name.util';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -31,7 +32,7 @@ import {
 
 @Component({
   selector: 'app-bill-detail',
-  imports: [DatePipe, RouterLink, PIcon, PhpCurrencyPipe, Skeleton, StatusBadge, CancelBillDialog, EditAmountDialog, PaymentWorkspace, UtilityChargeLines],
+  imports: [Button, DatePipe, RouterLink, PIcon, PhpCurrencyPipe, Skeleton, StatusBadge, CancelBillDialog, EditAmountDialog, PaymentWorkspace, UtilityChargeLines],
   templateUrl: './bill-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

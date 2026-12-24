@@ -158,34 +158,34 @@
 
   <ng-container dialog-footer>
     @if (panel(); as open) {
-      <button type="button" class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" [disabled]="busy()" (click)="closePanel()">Back</button>
+      <button type="button" appButton variant="secondary" [disabled]="busy()" (click)="closePanel()">Back</button>
       @if (open === 'cancel') {
-        <button type="submit" form="request-panel-form" class="inline-flex h-9 items-center rounded-base border-none bg-destructive px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" [disabled]="busy()">
+        <button type="submit" form="request-panel-form" appButton variant="danger" [disabled]="busy()">
           {{ busy() ? 'Cancelling…' : 'Cancel request' }}
         </button>
       } @else {
-        <button type="submit" form="request-panel-form" class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" [disabled]="busy()">
+        <button type="submit" form="request-panel-form" appButton [disabled]="busy()">
           {{ busy() ? 'Reopening…' : 'Reopen request' }}
         </button>
       }
     } @else {
       @if (canCancel()) {
-        <button type="button" class="mr-auto inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-destructive transition-colors duration-150 ease-out hover:bg-muted-destructive disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" [disabled]="busy()" (click)="showPanel('cancel')">
+        <button type="button" appButton variant="danger-outline" class="mr-auto" [disabled]="busy()" (click)="showPanel('cancel')">
           Cancel request
         </button>
       }
-      <button type="button" class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" (click)="dialog.requestClose()">Close</button>
+      <button type="button" appButton variant="secondary" (click)="dialog.requestClose()">Close</button>
       @if (canReopen()) {
-        <button type="button" class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" (click)="showPanel('reopen')">Reopen</button>
+        <button type="button" appButton variant="secondary" (click)="showPanel('reopen')">Reopen</button>
       }
       @switch (action()) {
         @case ('start') {
-          <button type="button" class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" [disabled]="busy()" (click)="start()">
+          <button type="button" appButton [disabled]="busy()" (click)="start()">
             {{ busy() ? 'Starting…' : 'Start' }}
           </button>
         }
         @case ('resolve') {
-          <button type="submit" form="resolve-request-form" class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none" [disabled]="busy()">
+          <button type="submit" form="resolve-request-form" appButton [disabled]="busy()">
             {{ busy() ? 'Resolving…' : 'Resolve' }}
           </button>
         }

@@ -16,12 +16,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
 import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PortalAccessResponse } from '../../../../core/models/portal-access.types';
 import type { ResidentListItem } from '../../../../core/models/resident.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { ResidentLoginsService } from '../../services/resident-logins.service';
@@ -38,7 +38,7 @@ interface ResidentOption {
 /** Sets up a resident's Residence Care login. The API emails them an invite to set their password. */
 @Component({
   selector: 'app-resident-login-dialog',
-  imports: [DatePipe, ProgressSpinner, ReactiveFormsModule, PIcon, Select, ErrorBanner, FormDialog],
+  imports: [Button, DatePipe, ReactiveFormsModule, PIcon, Select, ErrorBanner, FormDialog],
   templateUrl: './resident-login-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

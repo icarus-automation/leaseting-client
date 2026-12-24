@@ -11,12 +11,12 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { Button } from '../../../../shared/ui/button/button';
 import { billName } from '../../../../shared/utils/bill-name.util';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -40,7 +40,7 @@ interface BillingSourceOption {
 
 @Component({
   selector: 'app-generate-soa-dialog',
-  imports: [ProgressSpinner, DatePipe, FormsModule, PIcon, Select, PhpCurrencyPipe, ErrorBanner, FormDialog, SoaLines],
+  imports: [Button, DatePipe, FormsModule, PIcon, Select, PhpCurrencyPipe, ErrorBanner, FormDialog, SoaLines],
   templateUrl: './generate-soa-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { ProgressSpinner } from 'primeng/progressspinner';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { catchError, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { PasswordService } from '../../../../core/auth/password.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
+import { LetterShortcutsService } from '../../../../core/shortcuts/letter-shortcuts.service';
+import { Button } from '../../../../shared/ui/button/button';
 import { NewPasswordForm } from '../../../../shared/ui/new-password-form/new-password-form';
 
 const CONFLICT = 409;
@@ -14,11 +17,11 @@ const CONFLICT = 409;
 /**
  * The signed-in person's own password. An account without one, such as one
  * that joined with Google, adds it here; anyone else changes theirs through
- * the reset email.
+ * the reset email. Letter shortcuts are turned off here too.
  */
 @Component({
   selector: 'app-account-settings',
-  imports: [PIcon, ProgressSpinner, NewPasswordForm],
+  imports: [Button, FormsModule, PIcon, ToggleSwitch, NewPasswordForm],
   templateUrl: './account-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -26,6 +29,7 @@ export class AccountSettings {
   private readonly auth = inject(AuthService);
   private readonly passwords = inject(PasswordService);
   private readonly destroyRef = inject(DestroyRef);
+  readonly letterShortcuts = inject(LetterShortcutsService);
 
   readonly email = computed(() => this.auth.currentUser()?.email ?? '');
   /** Set when a password was added here, or turned out to exist, before the session says so. */

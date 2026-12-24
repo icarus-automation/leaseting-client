@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { BillDetail } from '../../../../core/models/bill.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
 import { BillsService } from '../../services/bills.service';
@@ -14,7 +14,7 @@ import { finiteAmount } from '../../utils/payment-amount.util';
 /** Changes what a bill charges. The API refuses less than what has been paid, and its reason shows on the field. */
 @Component({
   selector: 'app-edit-amount-dialog',
-  imports: [ProgressSpinner, ReactiveFormsModule, FormDialog, PesoInput],
+  imports: [Button, ReactiveFormsModule, FormDialog, PesoInput],
   templateUrl: './edit-amount-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

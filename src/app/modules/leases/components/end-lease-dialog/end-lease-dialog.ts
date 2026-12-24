@@ -15,12 +15,12 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { LeaseMoveOutSummary } from '../../../../core/models/lease.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
@@ -39,7 +39,7 @@ export interface EndLeaseTarget {
  */
 @Component({
   selector: 'app-end-lease-dialog',
-  imports: [ProgressSpinner, PhpCurrencyPipe, ErrorBanner, FormDialog, Skeleton],
+  imports: [Button, PhpCurrencyPipe, ErrorBanner, FormDialog, Skeleton],
   templateUrl: './end-lease-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

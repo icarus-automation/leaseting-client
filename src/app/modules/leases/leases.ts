@@ -12,6 +12,7 @@ import { apiErrorMessage } from '../../core/models/api.types';
 import type { PageMeta } from '../../core/models/api.types';
 import type { LeaseListFilters, LeaseListItem } from '../../core/models/lease.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
+import { Button } from '../../shared/ui/button/button';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { Pagination } from '../../shared/ui/pagination/pagination';
 import { SegmentedControl, type SegmentedOption } from '../../shared/ui/segmented-control/segmented-control';
@@ -37,6 +38,7 @@ const EXPIRY_DAYS = [30, 60, 90];
 @Component({
   selector: 'app-leases',
   imports: [
+    Button,
     DatePipe,
     RouterLink,
     PIcon,

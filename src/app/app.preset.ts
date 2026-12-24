@@ -347,6 +347,58 @@ export const AppPreset = definePreset(Aura, {
         }
       `,
     },
+    toggleswitch: {
+      root: {
+        gap: '0.125rem',
+        shadow: 'none',
+        transitionDuration: '150ms',
+        slideDuration: '150ms',
+        focusRing: {
+          width: 'var(--focus-outline-width)',
+          style: 'solid',
+          color: 'var(--focus-outline-color)',
+          offset: 'var(--focus-outline-offset)',
+          shadow: 'none',
+        },
+      },
+      handle: {
+        size: '1.25rem',
+      },
+      colorScheme: {
+        light: {
+          root: {
+            // At least 3:1 on white, so an off switch is still easy to see.
+            background: 'oklch(0.64 0.012 262)',
+            hoverBackground: 'oklch(0.58 0.014 262)',
+            disabledBackground: 'oklch(0.64 0.012 262)',
+          },
+          handle: {
+            disabledBackground: '{surface.0}',
+          },
+        },
+      },
+      // Someone who can't change a setting can still see whether it is on.
+      css: `
+        .p-toggleswitch.p-disabled {
+          opacity: 0.65;
+        }
+
+        .p-toggleswitch.p-disabled .p-toggleswitch-input {
+          cursor: not-allowed;
+        }
+
+        .p-toggleswitch.p-disabled.p-toggleswitch-checked .p-toggleswitch-slider {
+          background: var(--primary);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .p-toggleswitch-slider,
+          .p-toggleswitch-handle {
+            transition: none;
+          }
+        }
+      `,
+    },
     progressspinner: {
       colorScheme: {
         light: {

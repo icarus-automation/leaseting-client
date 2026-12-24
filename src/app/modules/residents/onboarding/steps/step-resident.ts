@@ -19,6 +19,7 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { OnboardingDetail, ResidentStepData } from '../../../../core/models/onboarding.types';
 import type { ResidentListItem } from '../../../../core/models/resident.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { Button } from '../../../../shared/ui/button/button';
 import { PhoneInput } from '../../../../shared/ui/phone-input/phone-input';
 import { PHONE_ERROR, PHONE_ERROR_MESSAGE } from '../../../../shared/utils/phone.util';
 import { tidyNameField } from '../../../../shared/utils/person-name.util';
@@ -34,7 +35,7 @@ interface PickedResident {
 
 @Component({
   selector: 'app-step-resident',
-  imports: [ReactiveFormsModule, PIcon, PhoneInput],
+  imports: [Button, ReactiveFormsModule, PIcon, PhoneInput],
   templateUrl: './step-resident.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

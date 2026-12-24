@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { Button } from '../../shared/ui/button/button';
 import { ReportCard } from './components/report-card/report-card';
 import {
   REPORT_ENTRIES,
@@ -19,7 +20,7 @@ interface RenderedGroup extends ReportGroup {
 
 @Component({
   selector: 'app-reports',
-  imports: [PIcon, ReportCard],
+  imports: [Button, PIcon, ReportCard],
   templateUrl: './reports.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

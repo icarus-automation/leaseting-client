@@ -14,6 +14,7 @@ import type {
   ReminderEntry,
 } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { BadgeTone, StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
@@ -35,6 +36,7 @@ const WINDOW_OPTIONS = [
 @Component({
   selector: 'app-delinquency',
   imports: [
+    Button,
     FormsModule,
     RouterLink,
     PIcon,

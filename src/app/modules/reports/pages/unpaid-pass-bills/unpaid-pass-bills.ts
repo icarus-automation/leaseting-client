@@ -11,6 +11,7 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import { PARKING_PASS_BILL_REVIEW_LABELS } from '../../../../core/models/parking-pass.types';
 import type { UnpaidPassBillRow, UnpaidPassBillsReport } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Button } from '../../../../shared/ui/button/button';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { BadgeTone, StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { parseApiDate } from '../../../../shared/utils/date.util';
@@ -21,7 +22,7 @@ import { ReportsService } from '../../services/reports.service';
 
 @Component({
   selector: 'app-unpaid-pass-bills',
-  imports: [FormsModule, RouterLink, PIcon, Select, PhpCurrencyPipe, Skeleton, StatusBadge, ReportHeader],
+  imports: [Button, FormsModule, RouterLink, PIcon, Select, PhpCurrencyPipe, Skeleton, StatusBadge, ReportHeader],
   templateUrl: './unpaid-pass-bills.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

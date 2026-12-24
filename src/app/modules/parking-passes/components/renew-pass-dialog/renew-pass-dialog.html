@@ -10,10 +10,26 @@
     <app-error-banner class="mb-4" [message]="message" />
   }
   <p class="mb-4 text-[13px] leading-relaxed text-muted">
-    A pass that still covers today keeps the days already paid. A lapsed pass starts again today. The charge is the current monthly price.
+    @if (canBackdate()) {
+      A pass that still covered the payment date keeps the days already paid. A lapsed pass starts again on that date.
+    } @else {
+      A pass that still covers today keeps the days already paid. A lapsed pass starts again today.
+    }
+    The charge is the current monthly price.
     A bill for the month this pays is cancelled. Bills for earlier months stay owed.
   </p>
-  <form id="renew-pass-form" class="flex flex-col gap-1.5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <form id="renew-pass-form" class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (canBackdate()) {
+      <app-pass-date-field
+        [control]="form.controls.paymentDate"
+        inputId="renew-payment-date"
+        label="Payment date"
+        [maxDate]="maxPaymentDate()"
+        [error]="errors.fieldError('paymentDate', dateMessages)"
+        [coverage]="coverageText()"
+        [warning]="coverageWarning()"
+      />
+    }
     <app-payment-method-fields
       [group]="form.controls.payment"
       [destinations]="propertyDestinations()"
@@ -27,7 +43,7 @@
   <ng-container dialog-footer>
     <button
       type="button"
-      class="inline-flex h-9 items-center rounded-base border border-border bg-background px-3.5 text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+      appButton variant="secondary"
       (click)="dialog.requestClose()"
     >
       Cancel
@@ -35,7 +51,7 @@
     <button
       type="submit"
       form="renew-pass-form"
-      class="inline-flex h-9 items-center rounded-base border-none bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 ease-out enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-[0.65] motion-reduce:transition-none"
+      appButton
       [disabled]="saving()"
     >
       {{ saving() ? 'Renewing...' : 'Renew' }}

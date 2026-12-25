@@ -17,6 +17,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { ContractStepData, OnboardingDetail } from '../../../../core/models/onboarding.types';
+import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
 import { ResidentsService } from '../../services/residents.service';
 
@@ -26,7 +27,7 @@ const DOC_LABEL = 'Onboarding · Signed contract';
 
 @Component({
   selector: 'app-step-contract',
-  imports: [Button, ProgressSpinner, PIcon],
+  imports: [ActionBar, Button, ProgressSpinner, PIcon],
   templateUrl: './step-contract.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

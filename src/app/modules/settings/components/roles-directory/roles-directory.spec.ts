@@ -248,12 +248,16 @@ describe('RolesDirectory', () => {
       await render();
 
       menuItem('Leasing agent', 'Turn off').command?.({});
-      expect(confirm.proceed).toHaveBeenCalledWith(
-        expect.objectContaining({ header: 'Turn off this role?', acceptLabel: 'Turn off' }),
+      expect(confirm.danger).toHaveBeenCalledWith(
+        expect.objectContaining({
+          header: 'Turn off role?',
+          message: expect.stringContaining('“Leasing agent”'),
+          acceptLabel: 'Turn off role',
+        }),
       );
       expect(roles.setActive).not.toHaveBeenCalled();
 
-      confirm.proceed.mock.calls[0][0].onAccept();
+      confirm.danger.mock.calls[0][0].onAccept();
       fixture.detectChanges();
 
       expect(roles.setActive).toHaveBeenCalledWith('r-agent', false);
@@ -267,7 +271,11 @@ describe('RolesDirectory', () => {
 
       menuItem('Night clerk', 'Turn on').command?.({});
       expect(confirm.proceed).toHaveBeenCalledWith(
-        expect.objectContaining({ header: 'Turn this role on?', acceptLabel: 'Turn on' }),
+        expect.objectContaining({
+          header: 'Turn on role?',
+          message: 'People can be given “Night clerk” again.',
+          acceptLabel: 'Turn on role',
+        }),
       );
       confirm.proceed.mock.calls[0][0].onAccept();
       fixture.detectChanges();
@@ -334,7 +342,7 @@ describe('RolesDirectory', () => {
       menuItem('Night clerk', 'Delete').command?.({});
 
       expect(confirm.danger).toHaveBeenCalledWith(
-        expect.objectContaining({ header: 'Delete this role?', acceptLabel: 'Delete' }),
+        expect.objectContaining({ header: 'Delete role?', acceptLabel: 'Delete role' }),
       );
       expect(roles.remove).not.toHaveBeenCalled();
     });

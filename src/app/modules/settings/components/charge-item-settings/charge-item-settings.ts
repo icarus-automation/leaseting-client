@@ -170,9 +170,9 @@ export class ChargeItemSettings {
 
   confirmArchive(item: ChargeItemResponse): void {
     this.confirm.danger({
-      header: 'Archive charge item',
+      header: 'Archive charge item?',
       message: `Archive “${item.name}”? Leases already charging it are untouched. It just leaves the picker for new ones.`,
-      acceptLabel: 'Archive',
+      acceptLabel: 'Archive charge item',
       onAccept: () => this.archive(item),
     });
   }

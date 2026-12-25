@@ -213,7 +213,7 @@ export class Delinquency {
     if (!billId) return;
 
     this.confirm.proceed({
-      header: 'Send payment reminder',
+      header: 'Send payment reminder?',
       message:
         `Text ${resident.residentName} at ${resident.contactNo} about their oldest unpaid bill ` +
         `(${resident.oldestDaysOverdue} days overdue)? This sends immediately and uses one SMS credit.`,

@@ -343,9 +343,9 @@ export class PropertyDetailPage {
     const floor = this.activeFloor();
     if (!floor) return;
     this.confirm.danger({
-      header: 'Delete floor',
+      header: 'Delete floor?',
       message: `Delete floor ${floor.level}? Its units must be moved or removed first.`,
-      acceptLabel: 'Delete',
+      acceptLabel: 'Delete floor',
       onAccept: () => {
         this.floors
           .delete(floor.id)

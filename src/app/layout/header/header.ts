@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, DestroyRef, computed, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { PIcon } from '@primeicons/angular/p-icon';
@@ -6,12 +6,13 @@ import { PIcon } from '@primeicons/angular/p-icon';
 import { AuthService } from '../../core/auth/auth.service';
 import { NavDrawerService } from '../nav-drawer.service';
 import { CommandPaletteService } from '../command-palette/command-palette.service';
+import { Avatar } from '../../shared/ui/avatar/avatar';
 import { BrandLogo } from '../../shared/ui/brand-logo/brand-logo';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 
 @Component({
   selector: 'app-header',
-  imports: [PIcon, RouterLink, BrandLogo],
+  imports: [PIcon, RouterLink, Avatar, BrandLogo],
   templateUrl: './header.html',
   styleUrl: './header.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,15 +29,6 @@ export class Header {
   readonly organization = this.auth.activeOrganization;
   readonly drawerOpen = this.drawer.open;
 
-  readonly initials = computed(() => {
-    const name = this.user()?.name?.trim();
-    if (!name) return '·';
-    const parts = name.split(/\s+/);
-    const first = parts[0]?.[0] ?? '';
-    const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? '') : '';
-    return (first + last).toUpperCase() || '·';
-  });
-
   openPalette(): void {
     this.palette.show();
   }
@@ -47,7 +39,7 @@ export class Header {
 
   signOut(): void {
     this.confirm.danger({
-      header: 'Sign out',
+      header: 'Sign out?',
       message: 'You\'ll need to sign in again to continue.',
       acceptLabel: 'Sign out',
       onAccept: () => {

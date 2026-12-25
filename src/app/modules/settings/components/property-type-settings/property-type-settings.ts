@@ -153,9 +153,9 @@ export class PropertyTypeSettings {
       return;
     }
     this.confirm.danger({
-      header: 'Archive property type',
+      header: 'Archive property type?',
       message: `Archive “${item.name}”? The ${this.usageLabel(item)} using it keep the label. It just leaves the picker for new properties.`,
-      acceptLabel: 'Archive',
+      acceptLabel: 'Archive property type',
       onAccept: () => this.archive(item),
     });
   }

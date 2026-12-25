@@ -62,7 +62,7 @@ export class ArchivedUnitsPanel {
 
   confirmRestore(unit: UnitPickerItem): void {
     this.confirm.proceed({
-      header: 'Restore unit',
+      header: 'Restore unit?',
       message: `Restore unit ${unit.unitNo}? It comes back to Floor ${unit.floor.level} and its lists.`,
       acceptLabel: 'Restore',
       onAccept: () => this.restore(unit),

@@ -8,9 +8,7 @@
   @if (picked(); as resident) {
     <div class="flex items-center justify-between rounded-base border border-border bg-surface px-3.5 py-3">
       <div class="flex items-center gap-3">
-        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-[13px] font-semibold text-primary">
-          {{ resident.firstName.charAt(0) }}{{ resident.lastName.charAt(0) }}
-        </span>
+        <app-avatar [name]="resident.firstName + ' ' + resident.lastName" [photoUrl]="photoUrl()" [size]="40" />
         <div class="flex flex-col">
           <span class="text-[13.5px] font-medium text-heading">{{ resident.firstName }} {{ resident.lastName }}</span>
           <span class="text-[12px] text-muted">Moving in through this onboarding</span>
@@ -72,10 +70,11 @@
             <li class="border-b border-border last:border-b-0">
               <button
                 type="button"
-                class="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
+                class="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none"
                 (click)="pick(resident)"
               >
-                <span class="text-[13px] font-medium text-body">{{ resident.firstName }} {{ resident.lastName }}</span>
+                <app-avatar [name]="resident.firstName + ' ' + resident.lastName" [photoUrl]="resident.photoUrl" [size]="24" />
+                <span class="min-w-0 flex-1 text-[13px] font-medium text-body">{{ resident.firstName }} {{ resident.lastName }}</span>
                 <span class="text-[12px] text-muted">{{ resident.contactNo }}</span>
               </button>
             </li>
@@ -177,7 +176,7 @@
     }
   }
 
-  <div class="flex items-center justify-between border-t border-border pt-4">
+  <app-action-bar within="card" class="justify-between">
     <button
       type="button"
       appButton variant="secondary"
@@ -197,5 +196,5 @@
         <svg pIcon="arrow-right" [size]="12" aria-hidden="true"></svg>
       }
     </button>
-  </div>
+  </app-action-bar>
 </div>

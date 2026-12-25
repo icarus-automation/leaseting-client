@@ -6,7 +6,7 @@ import { of, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import type { Permission } from '../../core/auth/permissions';
 import type { PageMeta } from '../../core/models/api.types';
-import type { ParkingOverviewSummary } from '../../core/models/parking-overview.types';
+import type { ParkingOverviewSession, ParkingOverviewSummary } from '../../core/models/parking-overview.types';
 import type { ParkingTerminalResponse } from '../../core/models/parking-terminal.types';
 import type { PropertyListItem } from '../../core/models/property.types';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
@@ -172,5 +172,22 @@ describe('Parking overview without properties:view', () => {
     ]);
     expect(fixture.componentInstance.terminalOptions().map((option) => option.label)).toContain('Gate A · Brickstone');
     expect(text()).toContain('In park now');
+  });
+
+  it('finds a parked plate whatever its spaces and hyphens, or with one character misread', async () => {
+    const parked = ['ABC 1234', 'ABC-1235', 'XYZ 987'].map(
+      (plateNumber) => ({ id: plateNumber, plateNumber, entryAt: '2026-12-25T01:00:00.000Z' }) as ParkingOverviewSession,
+    );
+    overview.sessions.mockReturnValue(of(parked));
+    await render();
+    const found = (query: string): string[] => {
+      fixture.componentInstance.plateQuery.set(query);
+      return fixture.componentInstance.visibleInPark().map((session) => session.plateNumber);
+    };
+
+    expect(found('ABC1234')).toEqual(['ABC 1234']);
+    expect(found('abc 1235')).toEqual(['ABC-1235']);
+    expect(found('AVC-1234')).toEqual(['ABC 1234']);
+    expect(found('')).toHaveLength(3);
   });
 });

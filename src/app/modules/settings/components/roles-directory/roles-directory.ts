@@ -153,12 +153,19 @@ export class RolesDirectory {
 
   confirmToggle(role: Role): void {
     this.notice.set(null);
+    if (role.isActive) {
+      this.confirm.danger({
+        header: 'Turn off role?',
+        message: `People who already have “${role.name}” keep their access. Nobody new can be given this role until you turn it back on.`,
+        acceptLabel: 'Turn off role',
+        onAccept: () => this.toggle(role),
+      });
+      return;
+    }
     this.confirm.proceed({
-      header: role.isActive ? 'Turn off this role?' : 'Turn this role on?',
-      message: role.isActive
-        ? 'People who already have this role keep their access. Nobody new can be given this role until you turn it back on.'
-        : 'People can be given this role again.',
-      acceptLabel: role.isActive ? 'Turn off' : 'Turn on',
+      header: 'Turn on role?',
+      message: `People can be given “${role.name}” again.`,
+      acceptLabel: 'Turn on role',
       onAccept: () => this.toggle(role),
     });
   }
@@ -171,9 +178,9 @@ export class RolesDirectory {
       return;
     }
     this.confirm.danger({
-      header: 'Delete this role?',
-      message: `Delete "${role.name}"? This cannot be undone.`,
-      acceptLabel: 'Delete',
+      header: 'Delete role?',
+      message: `Delete “${role.name}”? This cannot be undone.`,
+      acceptLabel: 'Delete role',
       onAccept: () => this.remove(role),
     });
   }

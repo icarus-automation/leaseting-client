@@ -12,6 +12,7 @@ import { createFormErrors } from '../../forms/form-errors';
 import { Button } from '../button/button';
 import { FormDialog } from '../form-dialog/form-dialog';
 
+/** Asks why before a destructive action, so its confirm button is always red. */
 @Component({
   selector: 'app-reason-dialog',
   imports: [Button, ReactiveFormsModule, FormDialog],
@@ -53,7 +54,7 @@ import { FormDialog } from '../form-dialog/form-dialog';
         <button
           type="submit"
           form="reason-form"
-          appButton
+          appButton variant="danger"
         >
           {{ confirmLabel() }}
         </button>

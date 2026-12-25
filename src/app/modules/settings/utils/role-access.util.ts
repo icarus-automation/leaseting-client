@@ -1,6 +1,7 @@
 import type { SessionUser } from '../../../core/auth/auth.types';
 import type { AccessCatalog, CatalogPermission } from '../../../core/models/access-catalog.types';
 import type { Role, RoleKind } from '../../../core/models/role.types';
+import { searchList, searchOrderedList } from '../../../shared/utils/text-search.util';
 
 export const USERS_SETTINGS_HREF = '/settings/users';
 
@@ -121,17 +122,17 @@ export function indexCatalog(catalog: AccessCatalog): CatalogIndex {
 }
 
 export function filterRoles(roles: readonly Role[], query: RoleListQuery): Role[] {
-  const needle = query.search.trim().toLowerCase();
-  return roles.filter((role) => {
+  const listed = roles.filter((role) => {
     if (query.kind !== 'all' && role.kind !== query.kind) return false;
-    if (query.activity === 'inactive') {
-      if (role.kind === 'system' || role.isActive) return false;
-    } else if (query.activity === 'active' && !role.isActive) {
-      return false;
-    }
-    if (!needle) return true;
-    return [role.name, role.description ?? ''].some((field) => field.toLowerCase().includes(needle));
+    if (query.activity === 'inactive') return role.kind !== 'system' && !role.isActive;
+    return query.activity === 'all' || role.isActive;
   });
+  return searchList(
+    listed,
+    query.search,
+    (role) => `${role.name} ${role.description ?? ''}`,
+    (role) => role.name,
+  );
 }
 
 export function presentRole(role: Role, canManage: boolean): RoleRow {
@@ -220,8 +221,9 @@ export function toggleGroup(
   const group = index.catalog.groups.find((candidate) => candidate.id === groupId);
   if (!group) return pick;
 
+  const matching = matchingPermissions(index, query);
   const unlocked = group.permissions.filter(
-    (permission) => matchesPermission(permission, query) && isUnlocked(permission, held),
+    (permission) => matching.has(permission) && isUnlocked(permission, held),
   );
   if (unlocked.length === 0) return pick;
 
@@ -241,6 +243,7 @@ export function projectPicker(
   query: string,
   writable: boolean,
 ): PickerView {
+  const matching = matchingPermissions(index, query);
   let totalCodes = 0;
   let totalSelected = 0;
   const groups: PickerGroup[] = [];
@@ -257,7 +260,7 @@ export function projectPicker(
         totalSelected += 1;
         selected += 1;
       }
-      if (!matchesPermission(permission, query)) continue;
+      if (!matching.has(permission)) continue;
 
       const reason = blockReason(permission, held);
       const unlocked = reason === null;
@@ -341,11 +344,14 @@ function inUseMessage(count: number): string {
   return `${who} this role. Give them another role before deleting it.`;
 }
 
-function matchesPermission(permission: CatalogPermission, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
-  return [permission.label, permission.code, permission.description].some((field) =>
-    field.toLowerCase().includes(needle),
+function matchingPermissions({ byCode }: CatalogIndex, query: string): ReadonlySet<CatalogPermission> {
+  return new Set(
+    searchOrderedList(
+      [...byCode.values()],
+      query,
+      (permission) => `${permission.label} ${permission.code} ${permission.description}`,
+      (permission) => `${permission.label} ${permission.code}`,
+    ),
   );
 }
 

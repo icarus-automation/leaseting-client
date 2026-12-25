@@ -70,6 +70,7 @@ describe('RoleWorkspace', () => {
     can: (code: Permission) => held().includes(code),
     refreshMe: vi.fn().mockReturnValue(of(user())),
   };
+  const confirm = { danger: vi.fn(), proceed: vi.fn() };
   let fixture: ComponentFixture<RoleWorkspace>;
 
   async function render(params: Record<string, string> = {}, query: Record<string, string> = {}): Promise<void> {
@@ -80,7 +81,7 @@ describe('RoleWorkspace', () => {
         { provide: RolesService, useValue: roles },
         { provide: AccessCatalogService, useValue: catalog },
         { provide: AuthService, useValue: auth },
-        { provide: ConfirmService, useValue: { danger: vi.fn(), proceed: vi.fn() } },
+        { provide: ConfirmService, useValue: confirm },
         { provide: Router, useValue: router },
         {
           provide: ActivatedRoute,
@@ -130,6 +131,14 @@ describe('RoleWorkspace', () => {
     );
   });
 
+  it('keeps Save in the bar pinned to the bottom of the page', async () => {
+    await render();
+
+    const bar = fixture.nativeElement.querySelector('app-action-bar') as HTMLElement;
+    expect(bar.querySelector('button[type="submit"]')?.textContent).toContain('Save');
+    expect(bar.nextElementSibling).toBeNull();
+  });
+
   it('opens a locked system role without a save button', async () => {
     roles.get.mockReturnValue(
       of({
@@ -144,6 +153,7 @@ describe('RoleWorkspace', () => {
 
     expect(fixture.nativeElement.textContent).toContain('System · Locked');
     expect(fixture.nativeElement.querySelector('button[type="submit"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-action-bar')).toBeNull();
     const name = fixture.nativeElement.querySelector('input[aria-label="Role name"]') as HTMLInputElement;
     expect(name.disabled).toBe(true);
   });
@@ -154,5 +164,25 @@ describe('RoleWorkspace', () => {
     const name = fixture.nativeElement.querySelector('input[aria-label="Role name"]') as HTMLInputElement;
     expect(name.value).toBe('Copy of Leasing agent');
     expect(roles.get).toHaveBeenCalledWith(AGENT.id);
+  });
+
+  it.each([
+    { draft: 'the role being edited', params: { roleId: AGENT.id }, named: '“Leasing agent”' },
+    { draft: 'a new role', params: {}, named: 'this new role' },
+  ])('names $draft before discarding its changes', async ({ params, named }) => {
+    await render(params as Record<string, string>);
+    fixture.componentInstance.form.controls.name.setValue('Front desk');
+    fixture.componentInstance.form.markAsDirty();
+
+    fixture.componentInstance.requestBack();
+
+    expect(confirm.danger).toHaveBeenCalledWith(
+      expect.objectContaining({
+        header: 'Discard changes?',
+        message: `You have unsaved edits to ${named}. Closing will throw them away.`,
+        acceptLabel: 'Discard changes',
+      }),
+    );
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 });

@@ -19,6 +19,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { OnboardingDetail, RequirementsStepData } from '../../../../core/models/onboarding.types';
 import type { ResidentDocumentItem } from '../../../../core/models/resident.types';
+import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { ResidentsService } from '../../services/residents.service';
@@ -73,7 +74,7 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 @Component({
   selector: 'app-step-requirements',
-  imports: [Button, PIcon],
+  imports: [ActionBar, Button, PIcon],
   templateUrl: './step-requirements.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -193,9 +194,9 @@ export class StepRequirements {
 
   confirmRemove(key: RequirementKey, document: ResidentDocumentItem): void {
     this.confirm.danger({
-      header: 'Remove file',
+      header: 'Remove file?',
       message: `Remove “${document.fileName}” from this requirement? It is also deleted from the tenant’s profile.`,
-      acceptLabel: 'Remove',
+      acceptLabel: 'Remove file',
       onAccept: () => this.removeDocument(key, document),
     });
   }

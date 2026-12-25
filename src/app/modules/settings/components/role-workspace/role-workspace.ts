@@ -7,6 +7,7 @@ import { combineLatest, map, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
+import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
@@ -33,7 +34,7 @@ type WorkspaceState =
 
 @Component({
   selector: 'app-role-workspace',
-  imports: [Button, ReactiveFormsModule, PIcon, ErrorBanner, Skeleton],
+  imports: [ActionBar, Button, ReactiveFormsModule, PIcon, ErrorBanner, Skeleton],
   templateUrl: './role-workspace.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -199,10 +200,13 @@ export class RoleWorkspace {
       void this.router.navigate(['/settings/roles']);
       return;
     }
+    const current = this.state();
+    const role =
+      current.kind === 'ready' && current.draft.intent === 'edit' ? `“${current.draft.seed.name}”` : 'this new role';
     this.confirm.danger({
       header: 'Discard changes?',
-      message: 'You have unsaved edits. Closing will throw them away.',
-      acceptLabel: 'Discard',
+      message: `You have unsaved edits to ${role}. Closing will throw them away.`,
+      acceptLabel: 'Discard changes',
       rejectLabel: 'Keep editing',
       onAccept: () => void this.router.navigate(['/settings/roles']),
     });

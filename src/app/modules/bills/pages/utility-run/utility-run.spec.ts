@@ -76,6 +76,13 @@ describe('UtilityRun readings table', () => {
     }
   });
 
+  it('keeps the total and Create bills in the bar pinned to the bottom of the page', () => {
+    const bar = host().querySelector('app-action-bar')!;
+    expect(bar.textContent?.replace(/\s+/g, ' ')).toContain('0 of 3 units will be billed');
+    expect(bar.querySelector('button[type="submit"]')?.textContent).toContain('Create 0 bills');
+    expect(bar.nextElementSibling).toBeNull();
+  });
+
   it('names what each row still needs, then shows its amount', () => {
     component.updateRow(0, { present: 2900 });
     component.updateRow(1, { present: 120 });

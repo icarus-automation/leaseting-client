@@ -41,9 +41,7 @@
         }
       </div>
     }
-    <div class="user-avatar" [attr.title]="user()?.name ?? null" aria-hidden="true">
-      <span>{{ initials() }}</span>
-    </div>
+    <app-avatar [name]="user()?.name ?? ''" [photoUrl]="user()?.image" [attr.title]="user()?.name ?? null" />
     <button type="button" class="signout-btn" (click)="signOut()" aria-label="Sign out" title="Sign out">
       <svg pIcon="sign-out" [size]="15" aria-hidden="true"></svg>
     </button>

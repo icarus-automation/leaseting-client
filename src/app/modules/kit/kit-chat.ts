@@ -326,9 +326,9 @@ export class KitChat {
 
   remove(conversation: KitConversationSummary): void {
     this.confirm.danger({
-      header: 'Delete conversation',
+      header: 'Delete conversation?',
       message: `"${conversation.title}" will be permanently removed. This cannot be undone.`,
-      acceptLabel: 'Delete',
+      acceptLabel: 'Delete conversation',
       onAccept: () => {
         this.chat
           .remove(conversation.id)

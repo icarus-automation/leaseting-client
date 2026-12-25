@@ -85,6 +85,19 @@ describe('PhotoPicker', () => {
     expect(root().querySelector('[role="alert"]')!.textContent).toContain('Use a PNG, JPG, or WebP image.');
   });
 
+  it("shows a person's initials when there is no photo, and the icon until there is a name", () => {
+    fixture.componentRef.setInput('shape', 'circle');
+    fixture.componentRef.setInput('currentUrl', null);
+    fixture.detectChanges();
+    const preview = () => root().querySelector('button[aria-hidden]')!;
+    expect(preview().querySelector('app-avatar')).toBeNull();
+
+    fixture.componentRef.setInput('personName', 'Ana Cruz');
+    fixture.detectChanges();
+    expect(preview().querySelector('app-avatar')?.textContent?.trim()).toBe('AC');
+    expect(preview().classList).toContain('size-[5.5rem]');
+  });
+
   it('removes the photo, then offers an upload', () => {
     (root().querySelector('button[aria-label="Remove profile photo"]') as HTMLButtonElement).click();
     fixture.detectChanges();

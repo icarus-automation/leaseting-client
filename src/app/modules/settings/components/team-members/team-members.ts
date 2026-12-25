@@ -25,6 +25,7 @@ import type { Invitation } from '../../../../core/models/invitation.types';
 import type { Member, MemberAudienceFilter, MemberStatus } from '../../../../core/models/member.types';
 import type { PortalAccessResponse } from '../../../../core/models/portal-access.types';
 import type { ParkingAttendantResponse } from '../../../../core/models/parking-attendant.types';
+import { Avatar } from '../../../../shared/ui/avatar/avatar';
 import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
@@ -34,6 +35,7 @@ import { SegmentedControl, type SegmentedOption } from '../../../../shared/ui/se
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { showPopupMenu } from '../../../../shared/utils/popup-menu.util';
+import { searchList } from '../../../../shared/utils/text-search.util';
 import { InvitationsService } from '../../services/invitations.service';
 import { MembersService } from '../../services/members.service';
 import { ParkingAttendantsService } from '../../services/parking-attendants.service';
@@ -44,7 +46,6 @@ import {
   type MemberAction,
   type MemberActor,
   canLinkCards,
-  initialsOf,
   invitationExpiry,
   lastActiveLabel,
   memberActions,
@@ -96,6 +97,7 @@ function withPortalAccess(member: Member, access: PortalAccessResponse): Member 
 @Component({
   selector: 'app-team-members',
   imports: [
+    Avatar,
     Button,
     DatePipe,
     FormsModule,
@@ -223,10 +225,15 @@ export class TeamMembers {
   readonly isFiltered = computed(() => this.query().length > 0 || this.status() !== 'ALL');
   readonly audienceNoun = computed(() => AUDIENCE_NOUNS[this.audience()]);
 
+  /** A typo is forgiven in the part before the @, unless the whole address was typed: most share a domain. */
   readonly visibleInvitations = computed(() => {
-    const list = this.invitations() ?? [];
-    const q = this.query().toLowerCase();
-    return q ? list.filter((invitation) => invitation.email.toLowerCase().includes(q)) : list;
+    const query = this.query();
+    return searchList(
+      this.invitations() ?? [],
+      query,
+      ({ email }) => email,
+      ({ email }) => (query.includes('@') ? email : email.split('@')[0]),
+    );
   });
 
   constructor() {
@@ -328,10 +335,6 @@ export class TeamMembers {
       });
   }
 
-  initials(name: string): string {
-    return initialsOf(name);
-  }
-
   linksCards(member: Member): boolean {
     return canLinkCards(member);
   }
@@ -426,9 +429,9 @@ export class TeamMembers {
 
   confirmRevoke(invitation: Invitation): void {
     this.confirm.danger({
-      header: 'Revoke invitation',
+      header: 'Revoke invitation?',
       message: `The link sent to ${invitation.email} stops working. You can invite them again later.`,
-      acceptLabel: 'Revoke',
+      acceptLabel: 'Revoke invitation',
       onAccept: () =>
         this.runOnInvitation(invitation, () => this.invitationsApi.revoke(invitation.id), 'Invitation revoked'),
     });
@@ -538,9 +541,9 @@ export class TeamMembers {
       return;
     }
     this.confirm.danger({
-      header: 'Disable attendant',
+      header: 'Disable attendant?',
       message: `${member.name} can no longer sign in, and any handheld signed in as them is signed out. Past transactions are kept.`,
-      acceptLabel: 'Disable',
+      acceptLabel: 'Disable attendant',
       onAccept: () =>
         this.runOnMember(
           member,
@@ -605,7 +608,7 @@ export class TeamMembers {
     this.confirm.danger({
       header: `Deactivate ${member.name}?`,
       message: `${member.name} is signed out everywhere and can't open ${this.organizationName()} until an owner or admin reactivates them. Their records and history stay.`,
-      acceptLabel: 'Deactivate',
+      acceptLabel: 'Deactivate member',
       onAccept: () =>
         this.runOnMember(member, () => this.membersApi.deactivate(member.id), `${member.name} deactivated`),
     });
@@ -617,7 +620,7 @@ export class TeamMembers {
 
   private confirmTransfer(member: Member): void {
     this.confirm.danger({
-      header: 'Transfer ownership',
+      header: 'Transfer ownership?',
       message: `Make ${member.name} the owner of ${this.organizationName()}? You become an admin, and only the new owner can transfer ownership again or change admins.`,
       acceptLabel: 'Transfer ownership',
       onAccept: () => this.transfer(member),

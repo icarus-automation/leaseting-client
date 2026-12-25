@@ -190,9 +190,9 @@ export class ParkingTerminalSettings {
 
   confirmDelete(item: ParkingTerminalResponse): void {
     this.confirm.danger({
-      header: 'Delete terminal',
+      header: 'Delete terminal?',
       message: `Delete “${item.name}” at ${item.propertyName}? This cannot be undone.`,
-      acceptLabel: 'Delete',
+      acceptLabel: 'Delete terminal',
       onAccept: () => this.delete(item),
     });
   }

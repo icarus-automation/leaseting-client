@@ -1,5 +1,6 @@
 import { differenceInCalendarDays, format } from 'date-fns';
 
+import { searchOrderedList } from '../../shared/utils/text-search.util';
 import type { KitConversationSummary } from './kit-chat.types';
 
 export interface KitHistoryItem {
@@ -15,19 +16,17 @@ export interface KitHistoryGroup {
 
 const WEEK_DAYS = 7;
 
-/** Conversations by age, optionally only those with `search` in the title. */
+/** Conversations by age, optionally only those whose title matches `search`. */
 export function historyGroups(
   conversations: readonly KitConversationSummary[],
   search: string,
   now: Date,
 ): KitHistoryGroup[] {
-  const needle = search.trim().toLowerCase();
   const today: KitHistoryItem[] = [];
   const week: KitHistoryItem[] = [];
   const older: KitHistoryItem[] = [];
 
-  for (const conversation of conversations) {
-    if (needle && !conversation.title.toLowerCase().includes(needle)) continue;
+  for (const conversation of searchOrderedList(conversations, search, ({ title }) => title)) {
     const date = new Date(conversation.updatedAt);
     const age = differenceInCalendarDays(now, date);
     if (age < 1) today.push({ conversation, when: format(date, 'h:mm a') });

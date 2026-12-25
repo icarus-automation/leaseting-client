@@ -152,6 +152,26 @@ describe('PropertyAccessPicker', () => {
     expect(fixture.nativeElement.querySelector('li').textContent).toContain('Tower 9');
   });
 
+  it('finds a property by a misspelled name, after exact matches', async () => {
+    const filler = Array.from({ length: 7 }, (_, index) => property(`p-${index}`, `Tower ${index + 1}`));
+    listAll.mockReturnValue(of([...filler, property('p-brix', 'Brickstore'), property('p-brickstone', 'Brickstone')]));
+    await render();
+    chooseSpecific();
+
+    const names = (query: string): (string | undefined)[] => {
+      const search = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
+      search.value = query;
+      search.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      return Array.from(fixture.nativeElement.querySelectorAll('li'), (item: HTMLElement) =>
+        item.textContent?.replace('Makati', '').trim(),
+      );
+    };
+
+    expect(names('birckstone')).toEqual(['Brickstone']);
+    expect(names('brickstore')).toEqual(['Brickstore', 'Brickstone']);
+  });
+
   it('speaks of terminals for a parking attendant', async () => {
     await render();
 

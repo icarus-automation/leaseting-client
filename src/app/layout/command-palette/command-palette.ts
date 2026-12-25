@@ -20,6 +20,8 @@ import Fuse from 'fuse.js';
 import { AuthService } from '../../core/auth/auth.service';
 import { LetterShortcutsService } from '../../core/shortcuts/letter-shortcuts.service';
 import { ResidentsService } from '../../modules/residents/services/residents.service';
+import { Avatar } from '../../shared/ui/avatar/avatar';
+import { hasEveryWord } from '../../shared/utils/text-search.util';
 import { injectCommandHotkeys } from './command-hotkeys';
 import { CommandPaletteService } from './command-palette.service';
 import { availableCommands, type Command, type CommandKeys } from './commands';
@@ -28,7 +30,9 @@ interface PaletteItem {
   id: string;
   label: string;
   hint?: string;
-  icon: string;
+  /** Null for a tenant, who shows as their avatar instead. */
+  icon: string | null;
+  photoUrl?: string | null;
   group: string;
   keys?: CommandKeys;
   run: () => void;
@@ -36,7 +40,7 @@ interface PaletteItem {
 
 @Component({
   selector: 'app-command-palette',
-  imports: [A11yModule, PIcon],
+  imports: [A11yModule, Avatar, PIcon],
   templateUrl: './command-palette.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -110,12 +114,18 @@ export class CommandPalette {
       id: `resident-${resident.id}`,
       label: `${resident.firstName} ${resident.lastName}`,
       hint: resident.contactNo,
-      icon: 'user',
+      icon: null,
+      photoUrl: resident.photoUrl,
       group: 'Tenants',
       run: () => void this.router.navigate(['/residents', resident.id]),
     }));
 
-    return [...residentItems, ...commandItems];
+    // The API also finds tenants a typo away. They come after a page or action that has the words as typed.
+    const hasTenant = this.residentResults().some((resident) =>
+      hasEveryWord(`${resident.firstName} ${resident.lastName} ${resident.email ?? ''} ${resident.contactNo}`, q),
+    );
+    const hasCommand = commands.some((command) => hasEveryWord(`${command.label} ${command.keywords}`, q));
+    return hasCommand && !hasTenant ? [...commandItems, ...residentItems] : [...residentItems, ...commandItems];
   });
 
   showGroupHeader(index: number): boolean {

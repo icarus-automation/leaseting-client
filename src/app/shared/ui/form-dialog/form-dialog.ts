@@ -128,10 +128,11 @@ export class FormDialog {
       this.visible.set(false);
       return;
     }
+    const heading = this.heading();
     this.confirm.danger({
       header: 'Discard changes?',
-      message: 'You have unsaved edits. Closing will throw them away.',
-      acceptLabel: 'Discard',
+      message: `You have unsaved edits${heading ? ` in “${heading}”` : ''}. Closing will throw them away.`,
+      acceptLabel: 'Discard changes',
       rejectLabel: 'Keep editing',
       onAccept: () => this.visible.set(false),
     });

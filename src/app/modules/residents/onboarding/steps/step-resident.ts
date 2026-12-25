@@ -12,13 +12,15 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { type Observable, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { PIcon } from '@primeicons/angular/p-icon';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { OnboardingDetail, ResidentStepData } from '../../../../core/models/onboarding.types';
 import type { ResidentListItem } from '../../../../core/models/resident.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
+import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
+import { Avatar } from '../../../../shared/ui/avatar/avatar';
 import { Button } from '../../../../shared/ui/button/button';
 import { PhoneInput } from '../../../../shared/ui/phone-input/phone-input';
 import { PHONE_ERROR, PHONE_ERROR_MESSAGE } from '../../../../shared/utils/phone.util';
@@ -29,13 +31,14 @@ interface PickedResident {
   id: string;
   firstName: string;
   lastName: string;
-  /** Left out by an onboarding saved earlier, which carries the tenant's name only. */
+  /** Both are left out by an onboarding saved earlier, which carries the tenant's name only. */
   email?: string | null;
+  photoUrl?: string | null;
 }
 
 @Component({
   selector: 'app-step-resident',
-  imports: [Button, ReactiveFormsModule, PIcon, PhoneInput],
+  imports: [ActionBar, Avatar, Button, ReactiveFormsModule, PIcon, PhoneInput],
   templateUrl: './step-resident.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -82,6 +85,7 @@ export class StepResident {
   readonly emailErrors = createFormErrors(this.emailForm);
   readonly emailMessages = { required: "Enter the tenant's email." };
   readonly needsEmail = signal(false);
+  readonly photoUrl = signal<string | null>(null);
 
   /** Shows a name in its saved form as its field is left. */
   protected readonly tidyName = tidyNameField;
@@ -89,7 +93,7 @@ export class StepResident {
   constructor() {
     effect(() => {
       const resident = this.picked();
-      untracked(() => this.checkEmail(resident));
+      untracked(() => this.checkDetails(resident));
     });
   }
 
@@ -173,16 +177,19 @@ export class StepResident {
       });
   }
 
-  /** Asks for an email once the picked tenant is known to have none. */
-  private checkEmail(resident: PickedResident | null): void {
+  /** Shows the picked tenant's photo, and asks for an email once they are known to have none. */
+  private checkDetails(resident: PickedResident | null): void {
     this.needsEmail.set(false);
+    this.photoUrl.set(null);
     this.emailForm.reset();
     this.emailErrors.reset();
     if (!resident) return;
-    const email = resident.email === undefined ? this.residents.get(resident.id).pipe(map((found) => found.email)) : of(resident.email);
-    email.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const details: Observable<PickedResident> = resident.email === undefined ? this.residents.get(resident.id) : of(resident);
+    details.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (found) => {
-        if (this.picked()?.id === resident.id) this.needsEmail.set(!found?.trim());
+        if (this.picked()?.id !== resident.id) return;
+        this.needsEmail.set(!found.email?.trim());
+        this.photoUrl.set(found.photoUrl ?? null);
       },
       // The API still refuses the step without an email, and says so.
       error: () => undefined,

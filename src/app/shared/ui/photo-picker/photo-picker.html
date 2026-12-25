@@ -31,10 +31,10 @@
         class="flex h-full w-full items-center justify-center overflow-hidden"
         [class]="shape() === 'circle' ? 'rounded-full' : 'rounded-base'"
       >
-        @if (previewUrl(); as url) {
+        @if (personName().trim()) {
+          <app-avatar class="border-0!" [name]="personName()" [photoUrl]="previewUrl()" [size]="88" />
+        } @else if (previewUrl(); as url) {
           <img [src]="url" alt="" class="h-full w-full" [class]="wide() ? 'bg-background object-contain' : 'object-cover'" />
-        } @else if (initials(); as text) {
-          <span class="font-heading text-xl font-semibold text-muted">{{ text }}</span>
         } @else {
           <svg [pIcon]="placeholderIcon()" class="text-muted" [size]="24"></svg>
         }

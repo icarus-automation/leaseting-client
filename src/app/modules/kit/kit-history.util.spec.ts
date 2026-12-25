@@ -25,4 +25,12 @@ describe('historyGroups', () => {
     expect(groups[0].items.map(({ conversation }) => conversation.title)).toEqual(['Leases ending']);
     expect(historyGroups(ITEMS, 'parking', NOW)).toEqual([]);
   });
+
+  it('finds a misspelled title, but only when none matches as typed', () => {
+    const titles = (search: string) =>
+      historyGroups(ITEMS, search, NOW).flatMap(({ items }) => items.map(({ conversation }) => conversation.title));
+    expect(titles('resdient')).toEqual(['Resident list']);
+    expect(titles('unpiad tenant')).toEqual(['Unpaid tenants']);
+    expect(titles('notice')).toEqual(['Old notice']);
+  });
 });

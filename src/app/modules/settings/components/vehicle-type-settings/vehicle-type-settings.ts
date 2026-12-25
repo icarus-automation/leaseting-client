@@ -162,9 +162,9 @@ export class VehicleTypeSettings {
       return;
     }
     this.confirm.danger({
-      header: 'Archive vehicle type',
+      header: 'Archive vehicle type?',
       message: `Archive “${item.name}”? It leaves the gate, new passes, and rate plans. Its prices are kept, and restoring it brings them back.`,
-      acceptLabel: 'Archive',
+      acceptLabel: 'Archive vehicle type',
       onAccept: () => this.archive(item),
     });
   }
@@ -194,9 +194,9 @@ export class VehicleTypeSettings {
   /** Offered only for a type nothing has used: the API refuses any other. */
   confirmDelete(item: VehicleTypeResponse): void {
     this.confirm.danger({
-      header: 'Delete vehicle type',
+      header: 'Delete vehicle type?',
       message: `Delete “${item.name}” for good? No stay, pass, or price has used it.`,
-      acceptLabel: 'Delete',
+      acceptLabel: 'Delete vehicle type',
       onAccept: () => this.delete(item),
     });
   }

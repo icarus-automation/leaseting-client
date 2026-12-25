@@ -168,9 +168,9 @@ export class UnitPanel {
     const unit = this.unit();
     if (!unit) return;
     this.confirm.danger({
-      header: 'Archive unit',
+      header: 'Archive unit?',
       message: `Archive unit ${unit.unitNo}? It disappears from the floor plan and lists.`,
-      acceptLabel: 'Archive',
+      acceptLabel: 'Archive unit',
       onAccept: () => {
         this.units
           .archive(unit.id)

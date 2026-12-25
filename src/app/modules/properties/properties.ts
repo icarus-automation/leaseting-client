@@ -107,16 +107,16 @@ export class Properties {
 
   confirmArchive(property: PropertyListItem): void {
     this.confirm.danger({
-      header: 'Archive property',
+      header: 'Archive property?',
       message: `Archive ${property.name}? It disappears from lists, but its floors, units, and history are kept.`,
-      acceptLabel: 'Archive',
+      acceptLabel: 'Archive property',
       onAccept: () => this.archive(property),
     });
   }
 
   confirmRestore(property: PropertyListItem): void {
     this.confirm.proceed({
-      header: 'Restore property',
+      header: 'Restore property?',
       message: `Restore ${property.name}? It comes back to the current list with its floors, units, and history.`,
       acceptLabel: 'Restore',
       onAccept: () =>

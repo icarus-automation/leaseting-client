@@ -14,6 +14,7 @@ import { ONBOARDING_STEP_LABELS, ONBOARDING_STEP_ORDER } from '../../core/models
 import type { OnboardingListItem } from '../../core/models/onboarding.types';
 import type { ResidentListFilters, ResidentListItem, ResidentResponse } from '../../core/models/resident.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
+import { Avatar } from '../../shared/ui/avatar/avatar';
 import { Button } from '../../shared/ui/button/button';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
@@ -35,6 +36,7 @@ type ResidentListScope = NonNullable<ResidentListFilters['scope']>;
 @Component({
   selector: 'app-residents',
   imports: [
+    Avatar,
     Button,
     DatePipe,
     RouterLink,
@@ -150,7 +152,7 @@ export class Residents {
   }
 
   confirmCancelOnboarding(item: OnboardingListItem): void {
-    const who = item.resident ? `${item.resident.firstName} ${item.resident.lastName}` : 'this onboarding';
+    const who = item.resident ? `${item.resident.firstName} ${item.resident.lastName}` : 'this tenant';
     this.confirm.danger({
       header: 'Cancel onboarding?',
       message: `Stop onboarding ${who}? Progress is discarded, but the tenant and uploaded documents are kept.`,
@@ -236,7 +238,7 @@ export class Residents {
   confirmRestore(resident: ResidentResponse): void {
     const name = `${resident.firstName} ${resident.lastName}`;
     this.confirm.proceed({
-      header: 'Restore tenant',
+      header: 'Restore tenant?',
       message: `Restore ${name}? They come back to the current tenant list with their history.`,
       acceptLabel: 'Restore',
       onAccept: () => {
@@ -262,9 +264,9 @@ export class Residents {
 
   confirmArchive(resident: ResidentResponse): void {
     this.confirm.danger({
-      header: 'Archive tenant',
+      header: 'Archive tenant?',
       message: `Archive ${resident.firstName} ${resident.lastName}? They disappear from this list, but their lease and payment history is kept.`,
-      acceptLabel: 'Archive',
+      acceptLabel: 'Archive tenant',
       onAccept: () => {
         this.residents
           .archive(resident.id)

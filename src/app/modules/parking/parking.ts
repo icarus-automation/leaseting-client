@@ -29,6 +29,7 @@ import { ReasonDialog } from '../../shared/ui/reason-dialog/reason-dialog';
 import { SegmentedControl } from '../../shared/ui/segmented-control/segmented-control';
 import type { SegmentedOption } from '../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
+import { searchPlates } from '../../shared/utils/text-search.util';
 import { ParkingTerminalsService } from '../settings/services/parking-terminals.service';
 import { PropertiesService } from '../properties/services/properties.service';
 import { ParkedTable } from './components/parked-table/parked-table';
@@ -139,11 +140,9 @@ export class Parking {
     ];
   });
 
-  readonly visibleInPark = computed(() => {
-    const query = this.plateQuery().trim().toUpperCase();
-    if (!query) return this.inPark();
-    return this.inPark().filter((session) => session.plateNumber.toUpperCase().includes(query));
-  });
+  readonly visibleInPark = computed(() =>
+    searchPlates(this.inPark(), this.plateQuery(), (session) => session.plateNumber),
+  );
 
   constructor() {
     this.loadFilters();

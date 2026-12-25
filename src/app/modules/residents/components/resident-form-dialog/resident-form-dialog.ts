@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { ResidentResponse } from '../../../../core/models/resident.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
@@ -67,9 +67,11 @@ export class ResidentFormDialog {
 
   readonly isEdit = computed(() => this.resident() !== null);
   readonly heading = computed(() => `${this.isEdit() ? 'Edit' : 'New'} ${this.kind()}`);
-  readonly initials = computed(() => {
-    const resident = this.resident();
-    return resident ? `${resident.firstName.charAt(0)}${resident.lastName.charAt(0)}`.toUpperCase() : null;
+  private readonly formValue = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  /** As typed, so the photo's initials follow the name fields. */
+  readonly fullName = computed(() => {
+    const { firstName = '', lastName = '' } = this.formValue();
+    return `${firstName} ${lastName}`.trim();
   });
   readonly hasChanges = computed(() => this.errors.changed() || this.photoTouched());
   /** Nothing to save until something changed, and nothing valid to save while a field is wrong. */

@@ -17,7 +17,7 @@
       shape="circle"
       label="Profile photo"
       [currentUrl]="resident()?.photoUrl ?? null"
-      [initials]="initials()"
+      [personName]="fullName()"
       placeholderIcon="user"
       (fileChange)="onPhotoChange($event)"
       (cropClosed)="errorMessage.set(null)"

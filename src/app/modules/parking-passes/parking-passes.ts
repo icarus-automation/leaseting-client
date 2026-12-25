@@ -226,11 +226,11 @@ export class ParkingPasses {
       return;
     }
     this.confirm.danger({
-      header: 'Turn off auto-renew',
+      header: 'Turn off auto-renew?',
       message:
         `${pass.plateDisplay} will not renew automatically, and its next bill of ${formatPhp(bill.balance)} ` +
         `due ${formatPassDay(bill.dueDate)} is cancelled. Bills already due stay owed, and one with a payment stays open for review.`,
-      acceptLabel: 'Turn off',
+      acceptLabel: 'Turn off auto-renew',
       onAccept: () => this.saveAutoRenew(pass, false),
     });
   }
@@ -257,7 +257,7 @@ export class ParkingPasses {
 
   confirmUnlinkCard(pass: ParkingPass): void {
     this.confirm.danger({
-      header: 'Unlink card',
+      header: 'Unlink card?',
       message:
         `Card ${pass.cardUid} stops working for ${pass.plateDisplay}. The pass stays, its plate still works, ` +
         'and the card can be linked to another pass at the terminal.',

@@ -75,6 +75,16 @@ describe('ResidentFormDialog', () => {
     expect(component.canSubmit()).toBe(false);
   });
 
+  it('follows the name fields for the initials on the photo', async () => {
+    await open('tenant');
+    expect(component.fullName()).toBe('Lauren Tan');
+
+    await open('tenant', null);
+    expect(component.fullName()).toBe('');
+    component.form.controls.lastName.setValue('Cruz');
+    expect(component.fullName()).toBe('Cruz');
+  });
+
   it('counts a new photo as a change', async () => {
     await open('tenant');
 

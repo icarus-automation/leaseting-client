@@ -11,6 +11,7 @@ import type {
   TurnoverStepData,
 } from '../../../../core/models/onboarding.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
 import { ordinal } from '../../../../shared/utils/date.util';
 
@@ -24,7 +25,7 @@ const CHECKLIST: { key: TurnoverKey; label: string; hint: string }[] = [
 
 @Component({
   selector: 'app-step-turnover',
-  imports: [Button, DatePipe, PIcon, PhpCurrencyPipe],
+  imports: [ActionBar, Button, DatePipe, PIcon, PhpCurrencyPipe],
   templateUrl: './step-turnover.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

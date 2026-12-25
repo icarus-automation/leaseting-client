@@ -3,7 +3,7 @@ import { CalendarEntry } from '../../core/models/calendar.types';
 import { manilaToday } from '../../shared/utils/date.util';
 import {
   ALL_EVENT_TYPES, CalendarState, calendarQueryParams, entrySource, entryTone,
-  isCalendarDate, matchesCalendarFilters, nextManilaMidnight, readCalendarState,
+  findCalendarEntries, isCalendarDate, nextManilaMidnight, readCalendarState,
 } from './calendar-state';
 
 describe('calendar state', () => {
@@ -38,19 +38,25 @@ describe('calendar state', () => {
     expect(state).toMatchObject({ view: 'month', propertyId: '', types: ['BILL_DUE'], scope: 'all' });
   });
 
-  it('intersects entry types, outstanding balances and case-insensitive search words', () => {
-    expect(matchesCalendarFilters(bill, { ...defaults, q: 'santos MABINI 4b' })).toBe(true);
-    expect(matchesCalendarFilters(bill, { ...defaults, q: 'santos 5b' })).toBe(false);
-    expect(matchesCalendarFilters(bill, { ...defaults, types: ['MOVE_IN'] })).toBe(false);
-    expect(matchesCalendarFilters(bill, { ...defaults, types: [] })).toBe(false);
-    expect(matchesCalendarFilters(bill, { ...defaults, scope: 'outstanding' })).toBe(true);
-    expect(matchesCalendarFilters({ ...bill, balance: '0.00', status: 'PAID' }, { ...defaults, scope: 'outstanding' })).toBe(false);
-    expect(matchesCalendarFilters({ ...bill, type: 'LEASE_END', balance: null }, { ...defaults, scope: 'outstanding' })).toBe(false);
+  it('intersects outstanding balances and case-insensitive search words', () => {
+    const paid: CalendarEntry = { ...bill, balance: '0.00', status: 'PAID' };
+    const leaseEnd: CalendarEntry = { ...bill, type: 'LEASE_END', balance: null };
+    expect(findCalendarEntries([bill], { ...defaults, q: 'santos MABINI 4b' })).toEqual([bill]);
+    expect(findCalendarEntries([bill], { ...defaults, q: 'santos 5b' })).toEqual([]);
+    expect(findCalendarEntries([bill, paid, leaseEnd], { ...defaults, scope: 'outstanding' })).toEqual([bill]);
   });
 
-  it('counts each type independently of its toggle without dropping other filters', () => {
-    expect(matchesCalendarFilters(bill, { ...defaults, types: [] }, false)).toBe(true);
-    expect(matchesCalendarFilters(bill, { ...defaults, types: [], q: 'someone else' }, false)).toBe(false);
+  it('leaves the event types to their toggles without dropping other filters', () => {
+    expect(findCalendarEntries([bill], { ...defaults, types: [] })).toEqual([bill]);
+    expect(findCalendarEntries([bill], { ...defaults, types: [], q: 'someone else' })).toEqual([]);
+  });
+
+  it('forgives a misspelled tenant or property, but only when nothing matches as typed', () => {
+    const santo: CalendarEntry = { ...bill, id: 'bill-due:bill-2', resident: { id: 'resident-2', name: 'Bea Santo' } };
+    const entries = [santo, bill];
+    expect(findCalendarEntries(entries, { ...defaults, q: 'mina satnos' })).toEqual([bill]);
+    expect(findCalendarEntries(entries, { ...defaults, q: 'mabni 4b' })).toEqual(entries);
+    expect(findCalendarEntries(entries, { ...defaults, q: 'santos' })).toEqual([bill]);
   });
 
   it('opens the exact source record for all entry types', () => {

@@ -3,6 +3,7 @@ import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/ui/button/button';
+import { searchOrderedList } from '../../shared/utils/text-search.util';
 import { ReportCard } from './components/report-card/report-card';
 import {
   REPORT_ENTRIES,
@@ -36,15 +37,14 @@ export class Reports {
   readonly query = signal('');
   readonly favorites = this.favoritesStore.favorites;
 
-  private readonly matches = computed(() => {
-    const term = this.query().trim().toLowerCase();
-    if (!term) return this.listed();
-    return this.listed().filter((entry) =>
-      `${entry.title} ${entry.summary} ${entry.keywords} ${entry.blockedBy ?? ''}`
-        .toLowerCase()
-        .includes(term),
-    );
-  });
+  private readonly matches = computed(() =>
+    searchOrderedList(
+      this.listed(),
+      this.query(),
+      (entry) => `${entry.title} ${entry.summary} ${entry.keywords} ${entry.blockedBy ?? ''}`,
+      (entry) => `${entry.title} ${entry.keywords}`,
+    ),
+  );
 
   readonly favoriteEntries = computed(() =>
     this.matches().filter((entry) => this.favorites().has(entry.key)),

@@ -180,6 +180,20 @@ describe('filterRoles', () => {
       filterRoles(rows, { kind: 'system', activity: 'all', search: 'owner' }).map((row) => row.id),
     ).toEqual(['owner']);
   });
+
+  it('forgives a misspelled name, after exact matches and within the other filters', () => {
+    const search = (text: string, activity: 'all' | 'active' = 'all') =>
+      filterRoles(rows, { kind: 'all', activity, search: text }).map((row) => row.id);
+    expect(search('leesing agnet')).toEqual(['r-agent']);
+    expect(search('nihgt', 'all')).toEqual(['r-old']);
+    expect(search('nihgt', 'active')).toEqual([]);
+
+    const lessor = role({ id: 'r-lessor', name: 'Residence', description: null, kind: 'custom' });
+    expect(filterRoles([lessor, resident], { kind: 'all', activity: 'all', search: 'resident' }).map((row) => row.id)).toEqual([
+      'resident',
+      'r-lessor',
+    ]);
+  });
 });
 
 describe('presentRole', () => {
@@ -347,6 +361,18 @@ describe('picker writes and projection', () => {
 
     const clearedVoid = toggleGroup(afterVoid, 'payments', INDEX, EVERY_CODE, 'void');
     expect([...clearedVoid.selected].sort()).toEqual(['members:view', 'payments:view']);
+  });
+
+  it('lists and selects the permissions a misspelled filter still finds', () => {
+    const empty = { selected: new Set<string>(), unknown: [] };
+    const rowsFor = (query: string) =>
+      projectPicker(INDEX, empty, EVERY_CODE, query, true).groups.flatMap((group) => group.permissions.map((row) => row.code));
+    const listed = rowsFor('paymets');
+    expect(listed).toContain('payments:view');
+    expect(listed.every((code) => code.startsWith('payments:'))).toBe(true);
+
+    const selected = toggleGroup(empty, 'payments', INDEX, EVERY_CODE, 'paymets').selected;
+    expect([...selected].sort()).toEqual([...listed].sort());
   });
 
   it('hides rows that miss the filter and keeps group and total counts on the full set', () => {

@@ -171,7 +171,7 @@ export class OnboardingWizard {
   confirmCancel(): void {
     this.confirm.danger({
       header: 'Cancel onboarding?',
-      message: 'Progress is discarded, but the tenant and any uploaded documents are kept.',
+      message: `Stop onboarding ${this.residentName() ?? 'this tenant'}? Progress is discarded, but the tenant and any uploaded documents are kept.`,
       acceptLabel: 'Cancel onboarding',
       rejectLabel: 'Keep going',
       onAccept: () => {

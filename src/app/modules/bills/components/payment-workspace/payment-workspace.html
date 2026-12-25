@@ -221,7 +221,7 @@
   [visible]="voidDialogVisible()"
   (visibleChange)="voidDialogVisible.set($event)"
   heading="Void payment"
-  subheading="The original amount, method, and proof stay in history. The bill reopens if this leaves a balance."
+  [subheading]="voidSubheading()"
   label="Reason"
   confirmLabel="Void payment"
   (confirmed)="onVoidConfirmed($event)"

@@ -22,7 +22,7 @@ import { CalendarService } from './calendar.service';
 import { EntryPopover } from './components/entry-popover/entry-popover';
 import {
   ALL_EVENT_TYPES, CalendarState, CalendarView, EVENT_TYPES, calendarQueryParams,
-  TONE_FILLS, entryTone, matchesCalendarFilters, nextManilaMidnight, readCalendarState,
+  TONE_FILLS, entryTone, findCalendarEntries, nextManilaMidnight, readCalendarState,
 } from './calendar-state';
 
 const VIEWS: Record<CalendarView, string> = { month: 'dayGridMonth', week: 'dayGridWeek', agenda: 'listMonth' };
@@ -97,9 +97,10 @@ export class OpsCalendar {
     }
     return [{ value: '', label: 'All properties' }, ...options];
   });
-  readonly filtered = computed(() => this.entries().filter((entry) => matchesCalendarFilters(entry, this.state())));
+  private readonly found = computed(() => findCalendarEntries(this.entries(), this.state()));
+  readonly filtered = computed(() => this.found().filter((entry) => this.state().types.includes(entry.type)));
   readonly typeCounts = computed(() => {
-    const entries = this.entries().filter((entry) => matchesCalendarFilters(entry, this.state(), false));
+    const entries = this.found();
     return Object.fromEntries(EVENT_TYPES.map((type) => [type.value, entries.filter((entry) => entry.type === type.value).length]));
   });
   readonly overdueCount = computed(() => this.filtered().filter((entry) => entry.status === 'OVERDUE').length);

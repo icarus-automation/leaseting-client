@@ -18,9 +18,14 @@
   overflow: hidden;
 }
 
+/* An action bar pinned to the bottom (shared/ui/action-bar) covers --page-end, and keeps
+   its buttons out from under the Kit badge with --page-badge-clearance. */
 .content-area {
+  --page-end: 32px;
+  --page-badge-clearance: 0px;
   flex: 1;
   padding: 32px;
+  padding-bottom: var(--page-end);
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-padding-bottom: 5rem;
@@ -29,7 +34,8 @@
 /* The floating Kit badge (3.25rem, 1.5rem from the bottom) would cover the last
    row of a page, such as pagination's Next, so the page ends clear of it. */
 .content-area[data-kit-badge] {
-  padding-bottom: 5.5rem;
+  --page-end: 5.5rem;
+  --page-badge-clearance: 3.5rem;
 }
 
 .content-width {
@@ -51,8 +57,13 @@
   }
 
   .content-area {
+    --page-end: 5.5rem;
     padding: 16px;
-    padding-bottom: 5.5rem;
+    padding-bottom: var(--page-end);
+  }
+
+  .content-area[data-kit-badge] {
+    --page-badge-clearance: 4.5rem;
   }
 
   .nav-scrim {
@@ -67,9 +78,27 @@
   }
 }
 
+@media (max-width: 639px) {
+  /* Room for an action bar that wraps to two rows, so it never hides the focused field. */
+  .content-area {
+    scroll-padding-bottom: 7.5rem;
+  }
+
+  .content-area[data-kit-badge] {
+    --page-badge-clearance: 4rem;
+  }
+}
+
 @media (min-width: 1024px) {
   .nav-scrim {
     display: none;
+  }
+}
+
+/* Wide enough for the badge to sit beside a standard-width page. */
+@media (min-width: 1280px) {
+  .content-area[data-kit-badge][data-content-width='standard'] {
+    --page-badge-clearance: 0px;
   }
 }
 

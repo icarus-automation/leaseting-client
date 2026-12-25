@@ -265,9 +265,9 @@ export class RatePlanSettings {
 
   confirmArchive(item: RatePlanResponse): void {
     this.confirm.danger({
-      header: 'Archive rate plan',
+      header: 'Archive rate plan?',
       message: `Archive “${item.name}”? It leaves the picker for new parking stays. History that already used it is untouched.`,
-      acceptLabel: 'Archive',
+      acceptLabel: 'Archive rate plan',
       onAccept: () => this.archive(item),
     });
   }
@@ -297,9 +297,9 @@ export class RatePlanSettings {
   /** Offered only for a plan no stay used: the API refuses any other. */
   confirmDelete(item: RatePlanResponse): void {
     this.confirm.danger({
-      header: 'Delete rate plan',
+      header: 'Delete rate plan?',
       message: `Delete “${item.name}” for good? No parking stay was priced with it.`,
-      acceptLabel: 'Delete',
+      acceptLabel: 'Delete rate plan',
       onAccept: () => this.delete(item),
     });
   }

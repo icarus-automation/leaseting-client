@@ -13,6 +13,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { PIcon } from '@primeicons/angular/p-icon';
 
 import type { LateFeesStepData, OnboardingDetail, SavedLateFeesStep } from '../../../../core/models/onboarding.types';
+import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
 import {
   lateFeeFormValue,
@@ -26,7 +27,7 @@ import { pesoRangeMessage } from '../../../../shared/ui/peso-input/peso-text.uti
 /** Whether the new lease charges automatic late fees, and by which policy. Off unless staff turn it on. */
 @Component({
   selector: 'app-step-late-fees',
-  imports: [Button, ReactiveFormsModule, PIcon, LateFeePolicyFields],
+  imports: [ActionBar, Button, ReactiveFormsModule, PIcon, LateFeePolicyFields],
   templateUrl: './step-late-fees.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

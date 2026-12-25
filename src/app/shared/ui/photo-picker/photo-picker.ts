@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { PIcon } from '@primeicons/angular/p-icon';
 
+import { Avatar } from '../avatar/avatar';
 import { ImageCropper } from '../image-cropper/image-cropper';
 
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -45,7 +46,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-photo-picker',
-  imports: [PIcon, ImageCropper],
+  imports: [PIcon, Avatar, ImageCropper],
   templateUrl: './photo-picker.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
@@ -59,9 +60,9 @@ export class PhotoPicker {
   readonly label = input('Photo');
   /** A round avatar for people, a landscape tile for places, a full-width one for floor plans. */
   readonly shape = input<PhotoShape>('rect');
-  /** Shown in an empty circle, such as a tenant's initials. */
-  readonly initials = input<string | null>(null);
-  /** Shown in an empty tile when there are no initials. */
+  /** Whose photo it is. With no photo, their avatar's initials show instead of the icon. */
+  readonly personName = input('');
+  /** Shown when there is no photo and no person's name. */
   readonly placeholderIcon = input('image');
 
   readonly fileChange = output<File | null>();

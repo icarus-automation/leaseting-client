@@ -189,20 +189,6 @@
   outline-offset: 1px;
 }
 
-.user-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-radius: 9999px;
-  font-size: 12px;
-  font-weight: 600;
-  user-select: none;
-}
-
 @media (max-width: 1023px) {
   .app-header {
     padding: 0 16px;
@@ -239,8 +225,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .search-trigger,
-  .user-avatar {
+  .search-trigger {
     transition: none;
   }
 }

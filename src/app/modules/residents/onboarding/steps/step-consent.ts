@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, outp
 import { PIcon } from '@primeicons/angular/p-icon';
 
 import type { ConsentStepData, OnboardingDetail } from '../../../../core/models/onboarding.types';
+import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
 
 /** The words staff confirm, as on the printed form. */
@@ -16,7 +17,7 @@ export const CONSENT_ATTESTATION = 'The tenant read the privacy notice and signe
  */
 @Component({
   selector: 'app-step-consent',
-  imports: [Button, DatePipe, PIcon],
+  imports: [ActionBar, Button, DatePipe, PIcon],
   templateUrl: './step-consent.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

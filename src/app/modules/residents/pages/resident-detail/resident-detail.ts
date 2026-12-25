@@ -17,6 +17,7 @@ import type {
   ResidentLeaseItem,
 } from '../../../../core/models/resident.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { Avatar } from '../../../../shared/ui/avatar/avatar';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge, BadgeTone } from '../../../../shared/ui/status-badge/status-badge';
@@ -42,6 +43,7 @@ const ACCEPTED_DOCUMENT_TYPES = 'application/pdf,image/png,image/jpeg,image/webp
 @Component({
   selector: 'app-resident-detail',
   imports: [
+    Avatar,
     Button,
     DatePipe,
     DecimalPipe,
@@ -94,12 +96,6 @@ export class ResidentDetailPage {
   readonly ordinal = ordinal;
 
   private readonly documentInput = viewChild<ElementRef<HTMLInputElement>>('documentInput');
-
-  readonly initials = computed(() => {
-    const resident = this.resident();
-    if (!resident) return '';
-    return `${resident.firstName.charAt(0)}${resident.lastName.charAt(0)}`.toUpperCase();
-  });
 
   readonly activeLease = computed(() => {
     const resident = this.resident();
@@ -241,9 +237,9 @@ export class ResidentDetailPage {
 
   confirmDeleteDocument(document: ResidentDocumentItem): void {
     this.confirm.danger({
-      header: 'Delete document',
+      header: 'Delete document?',
       message: `Delete “${document.fileName}”? This cannot be undone.`,
-      acceptLabel: 'Delete',
+      acceptLabel: 'Delete document',
       onAccept: () => {
         this.deletingDocumentId.set(document.id);
         this.residents

@@ -222,11 +222,3 @@ export function invitationExpiry(invitation: Pick<Invitation, 'expiresAt' | 'sta
     isExpired: false,
   };
 }
-
-/** Up to two initials for an avatar: "Ana Cruz" is "AC". */
-export function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const first = parts[0]?.[0] ?? '';
-  const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? '') : '';
-  return (first + last).toUpperCase() || '·';
-}

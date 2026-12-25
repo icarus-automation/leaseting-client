@@ -112,7 +112,7 @@ describe('PaymentWorkspace', () => {
 
       expect(confirm.proceed).toHaveBeenCalledTimes(1);
       const options = confirm.proceed.mock.calls[0][0];
-      expect(options.header).toBe('Payment proof waiting for review');
+      expect(options.header).toBe('Record payment anyway?');
       expect(options.message).toContain('₱1,500.00, paid on Dec 1, 2026');
       expect(options.acceptLabel).toBe('Record anyway');
     });
@@ -143,6 +143,23 @@ describe('PaymentWorkspace', () => {
       expect(keyOf(1)).toBe(keyOf(0));
       expect(changed).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('names the payment being voided, and voids with a red button', async () => {
+    workspace.openVoid({
+      id: 'pay-1',
+      amount: '2000.00',
+      paidOn: '2026-11-28T00:00:00.000Z',
+      isVoided: false,
+    } as PaymentResponse);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const dialog = document.querySelector('.app-form-dialog') as HTMLElement;
+    expect(dialog.textContent).toContain('₱2,000.00 paid on Nov 28, 2026.');
+    const submitVoid = dialog.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(submitVoid.textContent?.trim()).toBe('Void payment');
+    expect(submitVoid.classList).toContain('bg-destructive');
   });
 
   it('shows any other refusal in the form, without asking', () => {
@@ -265,7 +282,7 @@ describe('PaymentWorkspace', () => {
 
     it('checks again after a void, without celebrating it', () => {
       bills.voidPayment.mockReturnValue(of(undefined));
-      workspace.voidTarget.set({ id: 'pay-1' } as PaymentResponse);
+      workspace.voidTarget.set({ id: 'pay-1', amount: '2000.00', paidOn: '2026-11-28' } as PaymentResponse);
       workspace.onVoidConfirmed('Entered twice');
 
       expect(bills.voidPayment).toHaveBeenCalledWith('pay-1', 'Entered twice');

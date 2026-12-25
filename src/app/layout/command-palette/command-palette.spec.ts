@@ -118,9 +118,27 @@ describe('CommandPalette', () => {
     residents.list.mockReturnValue(of({ data: [{ id: 'r1', firstName: 'Bill', lastName: 'Santos', contactNo: '0917' }] }));
     await search('bill');
     await vi.waitFor(() => expect(row('Bill Santos')).toBeDefined());
+    expect(row('Bill Santos')?.querySelector('app-avatar')?.textContent?.trim()).toBe('B');
+    expect(row('New bill')?.querySelector('app-avatar')).toBeNull();
 
     await press('Escape');
     expect(root().querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('lists a misspelled tenant first, unless a page has the words as typed', async () => {
+    residents.list.mockReturnValue(of({ data: [{ id: 'r1', firstName: 'Billy', lastName: 'Pasiliao', contactNo: '0917' }] }));
+
+    await search('pasilao');
+    await vi.waitFor(() => expect(row('Billy Pasiliao')).toBeDefined());
+    expect(residents.list).toHaveBeenCalledWith({ q: 'pasilao', limit: 5 });
+    expect(options()[0].textContent).toContain('Billy Pasiliao');
+
+    await search('bills');
+    await vi.waitFor(() => expect(residents.list).toHaveBeenCalledWith({ q: 'bills', limit: 5 }));
+    await fixture.whenStable();
+    expect(row('Billy Pasiliao')).toBeDefined();
+    expect(options()[0].textContent).toContain('ill');
+    expect(options()[0].textContent).not.toContain('Billy');
   });
 
   it('scrolls to the highlighted row as the arrow keys move it', async () => {

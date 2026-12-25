@@ -49,7 +49,11 @@
           (mousemove)="onPointerMove($event, index)"
           (click)="execute(item)"
         >
-          <svg [pIcon]="item.icon" class="shrink-0 text-muted" [size]="14" aria-hidden="true"></svg>
+          @if (item.icon; as icon) {
+            <svg [pIcon]="icon" class="shrink-0 text-muted" [size]="14" aria-hidden="true"></svg>
+          } @else {
+            <app-avatar [name]="item.label" [photoUrl]="item.photoUrl" [size]="24" />
+          }
           <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
           @if (item.keys; as keys) {
             <span class="flex shrink-0 items-center gap-1" aria-hidden="true">

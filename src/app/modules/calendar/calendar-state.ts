@@ -2,6 +2,7 @@ import { ParamMap } from '@angular/router';
 import type { CalendarEntry, CalendarEventType } from '../../core/models/calendar.types';
 import type { BadgeTone } from '../../shared/ui/status-badge/status-badge';
 import { manilaToday } from '../../shared/utils/date.util';
+import { searchOrderedList } from '../../shared/utils/text-search.util';
 
 export const EVENT_TYPES: { value: CalendarEventType; label: string; icon: string }[] = [
   { value: 'BILL_DUE', label: 'Bills due', icon: 'wallet' },
@@ -57,11 +58,15 @@ export function calendarQueryParams(state: CalendarState) {
   };
 }
 
-export function matchesCalendarFilters(entry: CalendarEntry, state: CalendarState, includeTypes = true): boolean {
-  if (includeTypes && !state.types.includes(entry.type)) return false;
-  if (state.scope === 'outstanding' && (entry.type !== 'BILL_DUE' || Number(entry.balance) <= 0)) return false;
-  const haystack = `${entry.title} ${entry.resident?.name ?? ''} ${entry.unit.unitNo} ${entry.property.name}`.toLocaleLowerCase();
-  return state.q.toLocaleLowerCase().split(/\s+/).every((word) => haystack.includes(word));
+/** Entries of every type that pass the search and the scope; the type toggles count and narrow these. */
+export function findCalendarEntries(entries: readonly CalendarEntry[], state: CalendarState): CalendarEntry[] {
+  const found = searchOrderedList(entries, state.q, (entry) =>
+    `${entry.title} ${entry.resident?.name ?? ''} ${entry.unit.unitNo} ${entry.property.name}`);
+  return state.scope === 'outstanding' ? found.filter(isOutstandingBill) : found;
+}
+
+function isOutstandingBill(entry: CalendarEntry): boolean {
+  return entry.type === 'BILL_DUE' && Number(entry.balance) > 0;
 }
 
 /**

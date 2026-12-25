@@ -27,6 +27,7 @@ import type { ReceiptScanResult, UtilityRunPreviewRow, UtilityTaxBasis } from '.
 import type { BillType } from '../../../../core/models/enums';
 import type { PropertyListItem } from '../../../../core/models/property.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { SegmentedControl, type SegmentedOption } from '../../../../shared/ui/segmented-control/segmented-control';
@@ -67,6 +68,7 @@ function addMonths(date: Date, months: number): Date {
 @Component({
   selector: 'app-utility-run',
   imports: [
+    ActionBar,
     Button,
     ReactiveFormsModule,
     FormsModule,

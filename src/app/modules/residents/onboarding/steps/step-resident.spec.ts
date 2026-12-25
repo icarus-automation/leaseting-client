@@ -148,6 +148,22 @@ describe('StepResident', () => {
 
       expect(residents.get).toHaveBeenCalledWith('t-1');
       expect(page().querySelector('#ob-missing-email')).not.toBeNull();
+      expect(page().querySelector('app-avatar')?.textContent?.trim()).toBe('AR');
+    });
+
+    it('shows their photo, whether just picked or looked up from an earlier save', async () => {
+      const withPhoto = { ...resident('ana@example.com'), photoUrl: 'https://cdn.example/ana.jpg' };
+      const photo = () => page().querySelector('app-avatar img')?.getAttribute('src');
+      residents.get.mockReturnValue(of(withPhoto));
+      await render({ id: 't-1', firstName: 'Ana', lastName: 'Reyes' });
+      expect(photo()).toBe('https://cdn.example/ana.jpg');
+
+      pick('ana@example.com');
+      expect(photo()).toBeUndefined();
+
+      step.pick(withPhoto);
+      fixture.detectChanges();
+      expect(photo()).toBe('https://cdn.example/ana.jpg');
     });
   });
 });

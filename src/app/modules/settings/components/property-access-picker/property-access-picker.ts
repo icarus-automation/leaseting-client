@@ -16,6 +16,7 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PropertyListItem } from '../../../../core/models/property.types';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
+import { searchList } from '../../../../shared/utils/text-search.util';
 import { PropertiesService } from '../../../properties/services/properties.service';
 import { EVERY_PROPERTY_VALUE, type PropertyAccessValue } from '../../utils/property-access.util';
 
@@ -56,11 +57,9 @@ export class PropertyAccessPicker implements ControlValueAccessor {
 
   readonly canGiveEveryProperty = this.auth.hasEveryProperty;
   readonly showSearch = computed(() => (this.properties()?.length ?? 0) > SEARCH_THRESHOLD);
-  readonly visibleProperties = computed(() => {
-    const term = this.search().trim().toLowerCase();
-    const list = this.properties() ?? [];
-    return term ? list.filter((property) => property.name.toLowerCase().includes(term)) : list;
-  });
+  readonly visibleProperties = computed(() =>
+    searchList(this.properties() ?? [], this.search(), (property) => property.name),
+  );
   readonly selectedCount = computed(() => this.value().propertyIds.length);
   readonly everyPropertyHint = computed(() =>
     this.subject() === 'attendant'

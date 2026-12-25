@@ -5,7 +5,6 @@ import type { Role } from '../../../core/models/role.types';
 import {
   assignableRoles,
   canLinkCards,
-  initialsOf,
   invitationExpiry,
   lastActiveLabel,
   memberActions,
@@ -394,11 +393,5 @@ describe('member labels', () => {
     expect(memberStatusBadge(member({ status: 'INVITED', audience: 'resident' })).label).toBe('Invited');
     expect(memberStatusBadge(member({ status: 'DEACTIVATED' })).label).toBe('Deactivated');
     expect(memberStatusBadge(member({ status: 'DEACTIVATED', audience: 'resident' })).label).toBe('Login off');
-  });
-
-  it('takes the first and last initials', () => {
-    expect(initialsOf('Ana Maria Cruz')).toBe('AC');
-    expect(initialsOf('ana')).toBe('A');
-    expect(initialsOf('  ')).toBe('·');
   });
 });

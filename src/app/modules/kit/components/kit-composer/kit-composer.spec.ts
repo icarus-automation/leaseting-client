@@ -191,7 +191,7 @@ describe('KitComposer mentions', () => {
     api.searchResidents.mockReturnValue(of([BRICKSTONE_MARIA, UPCOMING_BEN, FORMER_ANA]));
     type('@1');
 
-    const places = options().map((option) => option.querySelectorAll('span')[2]?.textContent?.trim());
+    const places = options().map((option) => option.querySelector('span:last-child')?.textContent?.trim());
     expect(places).toEqual(['Unit 102', 'Unit A3 · Upcoming', 'Unit 102 · Former']);
     expect(options()[2].getAttribute('aria-label')).toBe('Ana Reyes, Unit 102, Brickstone Boarding House, former tenant');
   });

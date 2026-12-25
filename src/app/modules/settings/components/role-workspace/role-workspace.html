@@ -148,8 +148,8 @@
             </div>
           }
 
-          <div class="flex flex-wrap items-center gap-3">
-            @if (writable()) {
+          @if (writable()) {
+            <app-action-bar>
               <button
                 type="submit"
                 appButton size="sm"
@@ -159,10 +159,10 @@
                 <span>Save</span>
               </button>
               @if (saveError(); as message) {
-                <p class="text-[12.5px] text-destructive animate-error-in motion-reduce:animate-none">{{ message }}</p>
+                <p class="min-w-0 text-[12.5px] text-destructive animate-error-in motion-reduce:animate-none">{{ message }}</p>
               }
-            }
-          </div>
+            </app-action-bar>
+          }
         </form>
       }
     }

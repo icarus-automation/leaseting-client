@@ -26,7 +26,7 @@ import { PAYMENT_SOURCE_LABELS } from '../../../../core/models/enums';
 import type { PaymentDestinationResponse } from '../../../../core/models/payment-destination.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { notAfterManilaToday } from '../../../../shared/forms/manila-date.validator';
-import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { PhpCurrencyPipe, formatPhp } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
@@ -45,7 +45,7 @@ import { BillsService } from '../../services/bills.service';
 import { collectionMemoError } from '../../utils/collection-memo.util';
 import { finiteAmount } from '../../utils/payment-amount.util';
 import { billSourceOf } from '../../../../shared/utils/bill-source.util';
-import { manilaTodayDate } from '../../../../shared/utils/date.util';
+import { manilaTodayDate, parseApiDate } from '../../../../shared/utils/date.util';
 import { paymentMethodSummary } from '../../utils/payment-method-display.util';
 import { pendingProofMessage, pendingProofOf } from '../../utils/pending-proof.util';
 import type { PaymentCta, PaymentTarget } from './payment-target';
@@ -122,6 +122,12 @@ export class PaymentWorkspace {
   readonly destinationsError = signal<string | null>(null);
   readonly voidTarget = signal<PaymentResponse | null>(null);
   readonly voidDialogVisible = signal(false);
+  readonly voidSubheading = computed(() => {
+    const payment = this.voidTarget();
+    if (!payment) return null;
+    const paidOn = formatDate(parseApiDate(payment.paidOn), 'MMM d, y', 'en-US');
+    return `${formatPhp(payment.amount)} paid on ${paidOn}. The original amount, method, and proof stay in history. The bill reopens if this leaves a balance.`;
+  });
   readonly proofPaymentId = signal<string | null>(null);
 
   /** The last day the date picker offers: today in Manila. */
@@ -302,7 +308,7 @@ export class PaymentWorkspace {
           const proof = pendingProofOf(error);
           if (proof) {
             this.confirm.proceed({
-              header: 'Payment proof waiting for review',
+              header: 'Record payment anyway?',
               message: pendingProofMessage(proof),
               acceptLabel: 'Record anyway',
               onAccept: () => this.record(billId, payment, receipt, true),

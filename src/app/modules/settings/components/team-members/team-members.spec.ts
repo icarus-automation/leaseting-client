@@ -240,6 +240,18 @@ describe('TeamMembers', () => {
     expect(rowFor('Olive Reyes').textContent).toContain('You');
   });
 
+  it('greys out the avatar of someone deactivated, and shows a photo when there is one', async () => {
+    const data = [member({ id: 'm-photo', name: 'Pia Lim', image: 'https://cdn.example/pia.jpg' }), ...STAFF];
+    members.list.mockReturnValue(of(page(data)));
+    await render();
+
+    const avatar = (name: string) => rowFor(name).querySelector('app-avatar')!;
+    expect(avatar('Pia Lim').querySelector('img')?.getAttribute('src')).toBe('https://cdn.example/pia.jpg');
+    expect(avatar('Ana Cruz').textContent?.trim()).toBe('AC');
+    expect(avatar('Ana Cruz').classList).not.toContain('text-muted');
+    expect(avatar('Ben Santos').classList).toContain('text-muted');
+  });
+
   it('shows when each person was last active, and Never for someone who never signed in', async () => {
     await render();
 
@@ -395,6 +407,26 @@ describe('TeamMembers', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('No pending invitations');
+  });
+
+  it('finds a pending invitation by a misspelled address, exact matches first', async () => {
+    const invited = (id: string, email: string): Invitation => ({ ...PENDING, id, email });
+    invitations.list.mockReturnValue(
+      of([invited('i-1', 'mark.santo@example.com'), invited('i-2', 'ana.santos@example.com'), invited('i-3', 'gail@example.com')]),
+    );
+    await render();
+    const search = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
+    const expectFound = async (query: string, emails: string[]): Promise<void> => {
+      search.value = query;
+      search.dispatchEvent(new Event('input'));
+      await vi.waitFor(() => expect(members.list).toHaveBeenLastCalledWith(expect.objectContaining({ q: query || undefined })));
+      expect(fixture.componentInstance.visibleInvitations().map(({ email }) => email)).toEqual(emails);
+    };
+
+    await expectFound('santos', ['ana.santos@example.com', 'mark.santo@example.com']);
+    await expectFound('ana.satnos', ['ana.santos@example.com']);
+    await expectFound('anasantos@exmaple.com', ['ana.santos@example.com']);
+    await expectFound('exmaple', []);
   });
 
   it('shows an error with Retry when invitations fail to load', async () => {
@@ -567,7 +599,7 @@ describe('TeamMembers', () => {
 
       menuItem('Basement attendant', 'Disable').command?.({});
       expect(confirm.danger).toHaveBeenCalledWith(
-        expect.objectContaining({ header: 'Disable attendant', acceptLabel: 'Disable' }),
+        expect.objectContaining({ header: 'Disable attendant?', acceptLabel: 'Disable attendant' }),
       );
       expect(attendants.disable).not.toHaveBeenCalled();
 

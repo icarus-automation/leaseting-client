@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 
+import { Avatar } from '../../../../shared/ui/avatar/avatar';
 import { type KitMentionOption, type KitMentionStatus, MENTIONS_MAX } from '../../kit-mention.util';
 
 /** Tenants not living in their unit yet, or any more, say so beside it. */
@@ -28,7 +28,7 @@ export interface KitMentionRow {
  */
 @Component({
   selector: 'app-kit-mention-picker',
-  imports: [PIcon],
+  imports: [Avatar],
   templateUrl: './kit-mention-picker.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

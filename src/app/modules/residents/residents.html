@@ -137,18 +137,21 @@
               [class.animate-row-flash]="resident.id === flashId()"
               (animationend)="flashId.set(null)"
             >
-              <td class="px-4 py-3">
-                @if (scope() !== 'active') {
-                  <!-- An archived profile does not open until it is restored. -->
-                  <span class="text-[13.5px] font-medium text-heading">{{ resident.firstName }} {{ resident.lastName }}</span>
-                } @else {
-                  <a
-                    [routerLink]="['/residents', resident.id]"
-                    class="rounded-[2px] text-[13.5px] font-medium text-heading hover:text-primary hover:underline"
-                  >
-                    {{ resident.firstName }} {{ resident.lastName }}
-                  </a>
-                }
+              <td class="px-4 py-2.5">
+                <div class="flex items-center gap-2.5">
+                  <app-avatar [name]="resident.firstName + ' ' + resident.lastName" [photoUrl]="resident.photoUrl" />
+                  @if (scope() !== 'active') {
+                    <!-- An archived profile does not open until it is restored. -->
+                    <span class="text-[13.5px] font-medium text-heading">{{ resident.firstName }} {{ resident.lastName }}</span>
+                  } @else {
+                    <a
+                      [routerLink]="['/residents', resident.id]"
+                      class="rounded-[2px] text-[13.5px] font-medium text-heading hover:text-primary hover:underline"
+                    >
+                      {{ resident.firstName }} {{ resident.lastName }}
+                    </a>
+                  }
+                </div>
               </td>
               <td class="px-4 py-3 text-[13px] text-body">{{ resident.contactNo }}</td>
               <td class="hidden px-4 py-3 text-[13px] text-body md:table-cell">{{ resident.email ?? '-' }}</td>

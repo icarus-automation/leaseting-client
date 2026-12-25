@@ -220,13 +220,7 @@
                 >
                   <td class="px-4 py-2.5">
                     <div class="flex min-w-0 items-center gap-2.5">
-                      <span
-                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11.5px] font-semibold"
-                        [class]="member.status === 'DEACTIVATED' ? 'bg-surface text-muted' : 'bg-primary/10 text-primary'"
-                        aria-hidden="true"
-                      >
-                        {{ initials(member.name) }}
-                      </span>
+                      <app-avatar [name]="member.name" [photoUrl]="member.image" [muted]="member.status === 'DEACTIVATED'" />
                       <div class="flex min-w-0 flex-col">
                         <span class="flex min-w-0 items-center gap-1.5">
                           <span

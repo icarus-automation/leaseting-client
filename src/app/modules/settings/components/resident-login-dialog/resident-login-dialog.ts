@@ -13,7 +13,6 @@ import {
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
 import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 
@@ -24,6 +23,7 @@ import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { ResidentLoginsService } from '../../services/resident-logins.service';
 import { RESIDENT_LOGIN_HELPER_TEXT, residentFullName } from '../../utils/resident-login.util';
 

@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
 import { Select } from 'primeng/select';
+import type { Subscription } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type {
+  DelinquencyQuery,
   DelinquencyReport,
   DelinquencyResident,
   ReminderEntry,
@@ -16,6 +17,9 @@ import type {
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
+import { PIcon } from '../../../../shared/ui/icon/icon';
+import { clientPager } from '../../../../shared/ui/pagination/client-pager';
+import { Pagination } from '../../../../shared/ui/pagination/pagination';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { BadgeTone, StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { BillsService } from '../../../bills/services/bills.service';
@@ -23,6 +27,7 @@ import { AsOfSelection, asOfLabel, asOfParam, todaySelection } from '../../as-of
 import { AsOfFilter } from '../../components/as-of-filter/as-of-filter';
 import { ReportHeader } from '../../components/report-header/report-header';
 import { downloadCsv, toCsv } from '../../csv-export.util';
+import { detailLoader } from '../../detail-loader';
 import { TIER_META } from '../../receivables.util';
 import { ALL_PROPERTIES, ReportFiltersService } from '../../services/report-filters.service';
 import { ReportsService } from '../../services/reports.service';
@@ -32,6 +37,8 @@ const WINDOW_OPTIONS = [
   { value: 12, label: 'Last 12 months' },
   { value: 24, label: 'Last 24 months' },
 ];
+
+const TENANTS_PER_PAGE = 50;
 
 @Component({
   selector: 'app-delinquency',
@@ -43,6 +50,7 @@ const WINDOW_OPTIONS = [
     Select,
     PhpCurrencyPipe,
     Skeleton,
+    Pagination,
     StatusBadge,
     ReportHeader,
     AsOfFilter,
@@ -58,6 +66,7 @@ export class Delinquency {
   private readonly toast = inject(MessageService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private request?: Subscription;
 
   readonly windowOptions = WINDOW_OPTIONS;
   readonly skeletons = Array.from({ length: 4 });
@@ -72,6 +81,12 @@ export class Delinquency {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly expanded = signal<ReadonlySet<string>>(new Set());
+  readonly histories = detailLoader(
+    (residentId) => this.reports.delinquencyOfTenant(this.currentQuery(), residentId),
+    (residentId, resident) => this.showHistory(residentId, resident),
+    'Could not load the reminders sent to this tenant.',
+  );
+  readonly pager = clientPager(() => this.report()?.residents ?? [], TENANTS_PER_PAGE);
   readonly sending = signal<string | null>(null);
 
   readonly asOfText = computed(() => {
@@ -99,14 +114,12 @@ export class Delinquency {
   }
 
   load(): void {
+    this.request?.unsubscribe();
+    this.histories.reset();
     this.loading.set(true);
     this.error.set(null);
-    this.reports
-      .delinquency({
-        asOf: asOfParam(this.asOf()),
-        months: this.months(),
-        propertyId: this.propertyId() || undefined,
-      })
+    this.request = this.reports
+      .delinquencySummary(this.currentQuery())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (report) => {
@@ -121,21 +134,53 @@ export class Delinquency {
       });
   }
 
+  private currentQuery(): DelinquencyQuery {
+    return {
+      asOf: asOfParam(this.asOf()),
+      months: this.months(),
+      propertyId: this.propertyId() || undefined,
+    };
+  }
+
   onAsOfChange(selection: AsOfSelection): void {
     this.asOf.set(selection);
+    this.pager.reset();
     this.load();
   }
 
   onFilterChange(): void {
+    this.pager.reset();
     this.load();
   }
 
-  toggle(residentId: string): void {
+  toggle(resident: DelinquencyResident): void {
+    const { residentId } = resident;
+    const opening = !this.isExpanded(residentId);
     this.expanded.update((current) => {
       const next = new Set(current);
-      if (!next.delete(residentId)) next.add(residentId);
+      if (opening) next.add(residentId);
+      else next.delete(residentId);
       return next;
     });
+    if (opening && resident.reminders.length < resident.reminderCount) this.histories.load(residentId);
+  }
+
+  /** Puts a tenant's reminders under them. A tenant who left the report since it ran means it is out of date. */
+  private showHistory(residentId: string, loaded: DelinquencyResident | null): void {
+    if (!loaded) {
+      this.load();
+      return;
+    }
+    const { reminders, reminderCount } = loaded;
+    this.report.update(
+      (report) =>
+        report && {
+          ...report,
+          residents: report.residents.map((resident) =>
+            resident.residentId === residentId ? { ...resident, reminders, reminderCount } : resident,
+          ),
+        },
+    );
   }
 
   isExpanded(residentId: string): boolean {

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
+
+import { PIcon } from '../icon/icon';
 
 export interface StepperStep {
   key: string;

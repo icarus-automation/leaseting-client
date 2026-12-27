@@ -148,7 +148,7 @@ describe('StepResident', () => {
 
       expect(residents.get).toHaveBeenCalledWith('t-1');
       expect(page().querySelector('#ob-missing-email')).not.toBeNull();
-      expect(page().querySelector('app-avatar')?.textContent?.trim()).toBe('AR');
+      expect(page().querySelector('app-avatar svg')).not.toBeNull();
     });
 
     it('shows their photo, whether just picked or looked up from an earlier save', async () => {

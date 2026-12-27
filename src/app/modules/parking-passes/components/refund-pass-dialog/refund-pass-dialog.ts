@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
+import type { Subscription } from 'rxjs';
 
-import type { ParkingPass } from '../../../../core/models/parking-pass.types';
+import { apiErrorMessage } from '../../../../core/models/api.types';
+import type { ParkingPass, ParkingPassListItem } from '../../../../core/models/parking-pass.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { formatPhp } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { ParkingPassesService } from '../../services/parking-passes.service';
 import {
   BILL_PAID_REFUND_MESSAGE,
@@ -32,8 +34,14 @@ export class RefundPassDialog {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly visible = model.required<boolean>();
-  readonly pass = input<ParkingPass | null>(null);
+  readonly pass = input<ParkingPassListItem | null>(null);
   readonly saved = output<void>();
+
+  /** The payments of the pass, which its row leaves out. They load each time the dialog opens. */
+  private readonly history = signal<ParkingPass['payments'] | null>(null);
+  private historyRequest?: Subscription;
+  readonly historyError = signal<string | null>(null);
+  readonly historyLoading = computed(() => this.history() === null && this.historyError() === null);
 
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
@@ -46,9 +54,7 @@ export class RefundPassDialog {
 
   /** Every month with money left. A month paid through a bill is listed so staff see why it can't be refunded. */
   readonly paymentOptions = computed(() => {
-    const pass = this.pass();
-    if (!pass) return [];
-    return paymentsWithRemainder(pass).map((payment) => {
+    return paymentsWithRemainder({ payments: this.history() ?? [] }).map((payment) => {
       const range = `${formatPassDay(payment.periodStart)} to ${formatPassDay(payment.periodEnd)}`;
       const billPaid = payment.billId !== null;
       return {
@@ -73,15 +79,36 @@ export class RefundPassDialog {
 
   constructor() {
     effect(() => {
-      const options = this.paymentOptions();
-      if (!this.visible()) return;
+      const pass = this.pass();
+      const visible = this.visible();
       untracked(() => {
-        const first = options.find((option) => !option.billPaid) ?? options[0];
-        this.form.reset({ paymentId: first?.value ?? '', amount: null, reason: '' });
+        this.historyRequest?.unsubscribe();
+        if (!visible || !pass) return;
+        this.form.reset({ paymentId: '', amount: null, reason: '' });
         this.error.set(null);
         this.errors.reset();
+        this.loadHistory();
       });
     });
+  }
+
+  loadHistory(): void {
+    const pass = this.pass();
+    if (!pass) return;
+    this.history.set(null);
+    this.historyError.set(null);
+    this.historyRequest = this.passes
+      .get(pass.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ payments }) => {
+          this.history.set(payments);
+          const options = this.paymentOptions();
+          const first = options.find((option) => !option.billPaid) ?? options[0];
+          this.form.controls.paymentId.reset(first?.value ?? '');
+        },
+        error: (error: unknown) => this.historyError.set(apiErrorMessage(error, 'Could not load the payments on this pass.')),
+      });
   }
 
   submit(): void {

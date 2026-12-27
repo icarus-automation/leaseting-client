@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { InputNumber } from 'primeng/inputnumber';
 import { forkJoin } from 'rxjs';
 import { ToggleSwitch } from 'primeng/toggleswitch';
@@ -17,6 +16,7 @@ import {
   type UpdateLateFeeRulePayload,
 } from '../../../../core/models/late-fee-rule.types';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { ChargeItemsService } from '../../services/charge-items.service';

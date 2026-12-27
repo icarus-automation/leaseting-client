@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/ui/button/button';
+import { PIcon } from '../../shared/ui/icon/icon';
 
 @Component({
   selector: 'app-no-access',

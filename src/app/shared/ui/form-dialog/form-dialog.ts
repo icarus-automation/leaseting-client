@@ -10,10 +10,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { Dialog } from 'primeng/dialog';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { Button } from '../button/button';
 import { ConfirmService } from '../confirm/confirm.service';
+import { PIcon } from '../icon/icon';
 
 @Component({
   selector: 'app-form-dialog',

@@ -84,6 +84,12 @@ export const routes: Routes = [
       },
       { path: 'maintenance', redirectTo: 'work-orders' },
       {
+        path: 'notices',
+        canActivate: [permissionGuard('announcements:view')],
+        loadChildren: () =>
+          import('./modules/notices/notices.routes').then(m => m.NOTICES_ROUTES),
+      },
+      {
         path: 'parking',
         canActivate: [permissionGuard('parking:view')],
         loadChildren: () =>

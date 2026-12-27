@@ -12,9 +12,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { Avatar } from '../avatar/avatar';
+import { PIcon } from '../icon/icon';
+import type { IconName } from '../icon/icon-set';
 import { ImageCropper } from '../image-cropper/image-cropper';
 
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -60,10 +61,10 @@ export class PhotoPicker {
   readonly label = input('Photo');
   /** A round avatar for people, a landscape tile for places, a full-width one for floor plans. */
   readonly shape = input<PhotoShape>('rect');
-  /** Whose photo it is. With no photo, their avatar's initials show instead of the icon. */
+  /** Whose photo it is. With no photo, their avatar's emblem shows instead of the icon. */
   readonly personName = input('');
   /** Shown when there is no photo and no person's name. */
-  readonly placeholderIcon = input('image');
+  readonly placeholderIcon = input<IconName>('image');
 
   readonly fileChange = output<File | null>();
   /** The crop was used or cancelled, so a "finish cropping" message no longer applies. */

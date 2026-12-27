@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { format } from 'date-fns';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -12,6 +11,7 @@ import type {
 } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import type { SegmentedOption } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';

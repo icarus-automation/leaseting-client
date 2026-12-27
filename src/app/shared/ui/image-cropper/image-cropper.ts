@@ -11,10 +11,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { ImageCropperComponent } from 'ngx-image-cropper';
 
 import { Button } from '../button/button';
+import { PIcon } from '../icon/icon';
 
 /** The library's crop frame, which takes focus and the arrow keys. */
 const FRAME = '.ngx-ic-cropper';

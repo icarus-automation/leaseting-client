@@ -4,6 +4,7 @@ import type { Subscription } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { API_BASE_URL } from '../config/api';
+import { inBackground } from '../http/background.interceptor';
 
 interface PendingCount {
   userId: string;
@@ -28,7 +29,7 @@ export class PendingPaymentSubmissionsService {
     if (!userId) return;
     this.inFlight?.unsubscribe();
     this.inFlight = this.http
-      .get<{ pendingCount: number }>(`${API_BASE_URL}/payment-submissions/pending-count`)
+      .get<{ pendingCount: number }>(`${API_BASE_URL}/payment-submissions/pending-count`, { context: inBackground() })
       .subscribe({
         next: ({ pendingCount }) => this.latest.set({ userId, count: pendingCount }),
         error: () => this.latest.set(null),

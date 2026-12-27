@@ -13,7 +13,6 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { InputNumber } from 'primeng/inputnumber';
 
 import type { ChargeLine } from '../../../../core/models/charge-item.types';
@@ -21,6 +20,7 @@ import type { LeaseTermsStepData, OnboardingDetail, OverviewStepData } from '../
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { pesoRangeMessage } from '../../../../shared/ui/peso-input/peso-text.util';
 import { UtilityBillingFields, utilityBillingGroup } from '../../../../shared/ui/utility-billing-fields/utility-billing-fields';
 import { ordinal } from '../../../../shared/utils/date.util';

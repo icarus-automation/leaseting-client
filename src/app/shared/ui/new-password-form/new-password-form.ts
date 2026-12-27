@@ -9,10 +9,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { createFormErrors } from '../../forms/form-errors';
 import { Button } from '../button/button';
+import { PIcon } from '../icon/icon';
 
 const MIN_PASSWORD_LENGTH = 8;
 

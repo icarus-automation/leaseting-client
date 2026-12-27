@@ -15,10 +15,10 @@ import {
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
 
 import type { PropertyFloorItem } from '../../../../core/models/property.types';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 
 const JUMP_SELECT_THRESHOLD = 12;
 

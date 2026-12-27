@@ -1,9 +1,10 @@
+import type { IconName } from '../../shared/ui/icon/icon-set';
 import type { BadgeTone } from '../../shared/ui/status-badge/status-badge';
 import type { KitEntity, KitEntityType } from './kit-chat.types';
 
 export interface KitEntityChip {
   key: string;
-  icon: string;
+  icon: IconName;
   label: string;
   sublabel: string | null;
   /** An amount is never cut short. Any other sublabel gives way before the label does. */
@@ -16,7 +17,7 @@ export interface KitEntityChip {
 }
 
 /** The record types that have a page. `work_order` and `payment_submission` are reserved, with nowhere to go yet. */
-const OPENABLE: Partial<Record<KitEntityType, { name: string; icon: string; path: string }>> = {
+const OPENABLE: Partial<Record<KitEntityType, { name: string; icon: IconName; path: string }>> = {
   bill: { name: 'bill', icon: 'wallet', path: '/bills' },
   tenant: { name: 'tenant', icon: 'user', path: '/residents' },
   lease: { name: 'lease', icon: 'file-edit', path: '/leases' },

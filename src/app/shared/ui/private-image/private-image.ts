@@ -9,7 +9,8 @@ import {
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
+
+import { PIcon } from '../icon/icon';
 
 /**
  * Loads a cookie-authenticated image (proofs, destination QR) as a blob URL.

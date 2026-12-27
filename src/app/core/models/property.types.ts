@@ -15,7 +15,15 @@ export interface PropertyTypeRef {
   name: string;
 }
 
-export interface PropertyResponse {
+/** Who this property's tenants contact, shown in Residence Care. Missing from an older API. */
+export interface PropertyContactFields {
+  contactName?: string | null;
+  contactPhone?: string | null;
+  contactEmail?: string | null;
+  officeHours?: string | null;
+}
+
+export interface PropertyResponse extends PropertyContactFields {
   id: string;
   name: string;
   type: PropertyTypeRef;
@@ -57,7 +65,7 @@ export interface PropertyDetail extends PropertyResponse {
   floors: PropertyFloorItem[];
 }
 
-export interface CreatePropertyPayload {
+export interface CreatePropertyPayload extends PropertyContactFields {
   name: string;
   propertyTypeId: string;
   addressLine: string;

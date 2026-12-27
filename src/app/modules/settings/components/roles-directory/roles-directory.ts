@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 import type { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 
@@ -12,6 +11,7 @@ import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';

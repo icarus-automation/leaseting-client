@@ -49,6 +49,8 @@ const OPEN_REQUEST: StaffMaintenanceRequest = {
   cancelledBy: null,
   reopenedBy: null,
   timeline: [],
+  comments: [],
+  latestReply: null,
 };
 
 describe('WorkOrders', () => {
@@ -115,6 +117,20 @@ describe('WorkOrders', () => {
     expect(text).toContain('Sep 15, 2026');
     expect(text).toContain('Open');
     expect(text).toContain('2 photos');
+  });
+
+  it('marks a request whose latest reply is from the tenant', async () => {
+    const at = '2026-09-16T01:00:00.000Z';
+    const answered = { ...OPEN_REQUEST, id: 'req-2', latestReply: { at, byResident: false } };
+    const waiting = { ...OPEN_REQUEST, id: 'req-3', latestReply: { at, byResident: true } };
+    api.list.mockReturnValue(
+      of({ data: [OPEN_REQUEST, answered, waiting], meta: { total: 3, page: 1, limit: 20, lastPage: 1 } }),
+    );
+    button('All')!.click();
+    await fixture.whenStable();
+
+    const rows = [...fixture.nativeElement.querySelectorAll('tbody tr')] as HTMLElement[];
+    expect(rows.map((row) => row.textContent?.includes('Tenant replied'))).toEqual([false, false, true]);
   });
 
   it('asks the API for every status on All, and for one status on its tab', async () => {

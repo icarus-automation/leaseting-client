@@ -1,20 +1,31 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { type Observable, debounceTime, of } from 'rxjs';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService, type MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 import { Select } from 'primeng/select';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { apiErrorMessage } from '../../core/models/api.types';
-import type { ParkingPass, ParkingPassPayment, SellPassProperty } from '../../core/models/parking-pass.types';
+import { type PageMeta, apiErrorMessage } from '../../core/models/api.types';
+import type { ParkingPassListItem, SellPassProperty } from '../../core/models/parking-pass.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
 import { Button } from '../../shared/ui/button/button';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorBanner } from '../../shared/ui/error-banner/error-banner';
+import { PIcon } from '../../shared/ui/icon/icon';
+import { Pagination } from '../../shared/ui/pagination/pagination';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
@@ -35,10 +46,11 @@ import {
   formatPassDay,
   isLinked,
   passStatus,
-  paymentsWithRemainder,
   reviewReasonLabel,
   waitingBill,
 } from './utils/parking-pass.util';
+
+const PASSES_PER_PAGE = 50;
 
 @Component({
   selector: 'app-parking-passes',
@@ -52,6 +64,7 @@ import {
     PhpCurrencyPipe,
     EmptyState,
     ErrorBanner,
+    Pagination,
     Skeleton,
     StatusBadge,
     SellPassDialog,
@@ -70,6 +83,7 @@ export class ParkingPasses {
   private readonly toast = inject(MessageService);
   private readonly confirm = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly overflowMenu = viewChild.required<Menu>('overflowMenu');
   private loadSeq = 0;
 
@@ -79,7 +93,17 @@ export class ParkingPasses {
   readonly canViewBills = computed(() => this.auth.can('bills:view'));
   readonly busyPassId = signal<string | null>(null);
 
-  readonly items = signal<ParkingPass[] | null>(null);
+  readonly items = signal<ParkingPassListItem[] | null>(null);
+  private readonly meta = signal<PageMeta | null>(null);
+  /** For the pager, which is hidden while every pass fits on one page. */
+  readonly pageMeta = computed(() => {
+    const meta = this.meta();
+    return meta && meta.lastPage > 1 ? meta : null;
+  });
+  /** The page asked for last, which Retry and a reload after an action ask for again. */
+  private page = 1;
+  /** True while another page or filter loads over the rows on screen. */
+  readonly refreshing = signal(false);
   readonly properties = signal<SellPassProperty[]>([]);
   readonly error = signal<string | null>(null);
   readonly loading = computed(() => this.items() === null && this.error() === null);
@@ -96,7 +120,7 @@ export class ParkingPasses {
   readonly plateVisible = signal(false);
   readonly endVisible = signal(false);
   readonly refundVisible = signal(false);
-  readonly actionPass = signal<ParkingPass | null>(null);
+  readonly actionPass = signal<ParkingPassListItem | null>(null);
   readonly overflowForId = signal<string | null>(null);
   readonly overflowItems = signal<MenuItem[]>([]);
 
@@ -107,8 +131,8 @@ export class ParkingPasses {
         next: (rows) => this.properties.set(rows),
         error: () => undefined,
       });
-    this.propertyControl.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.load());
-    this.plateControl.valueChanges.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.load());
+    this.propertyControl.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.applyFilters());
+    this.plateControl.valueChanges.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.applyFilters());
     this.load();
   }
 
@@ -123,23 +147,47 @@ export class ParkingPasses {
     return of([]);
   }
 
-  load(): void {
+  /** A new filter starts at page 1. Reloading after an action stays on the page the pass is on. */
+  private applyFilters(): void {
+    this.page = 1;
+    this.load();
+  }
+
+  /** Opens a page, and brings the top of the list back into view: the pager sits under it. */
+  openPage(page: number, list: HTMLElement): void {
+    this.page = page;
+    this.load(() => afterNextRender(() => list.scrollIntoView?.({ block: 'start' }), { injector: this.injector }));
+  }
+
+  load(onLoaded?: () => void): void {
     const seq = ++this.loadSeq;
     this.error.set(null);
-    if (this.items() === null) this.items.set(null);
+    this.refreshing.set(true);
     this.passes
       .list({
+        page: this.page,
+        limit: PASSES_PER_PAGE,
         propertyId: this.propertyControl.value || undefined,
         plate: this.plateControl.value.trim() || undefined,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (rows) => {
+        next: ({ data, meta }) => {
           if (seq !== this.loadSeq) return;
-          this.items.set(rows);
+          // The list got shorter since the page was opened, so the last page is shown instead.
+          if (data.length === 0 && meta.lastPage < this.page) {
+            this.page = meta.lastPage;
+            this.load(onLoaded);
+            return;
+          }
+          this.refreshing.set(false);
+          this.items.set(data);
+          this.meta.set(meta);
+          onLoaded?.();
         },
         error: (error: unknown) => {
           if (seq !== this.loadSeq) return;
+          this.refreshing.set(false);
           this.items.update((current) => current ?? []);
           this.error.set(apiErrorMessage(error, 'Could not load parking passes.'));
         },
@@ -150,31 +198,27 @@ export class ParkingPasses {
     return formatPassDay(iso);
   }
 
-  status(pass: ParkingPass) {
+  status(pass: ParkingPassListItem) {
     return passStatus(pass);
-  }
-
-  latestPayment(pass: ParkingPass): ParkingPassPayment | null {
-    return pass.payments.at(-1) ?? null;
   }
 
   readonly paidDay = formatPaidDay;
 
-  linked(pass: ParkingPass): boolean {
+  linked(pass: ParkingPassListItem): boolean {
     return isLinked(pass);
   }
 
-  nextBill(pass: ParkingPass) {
+  nextBill(pass: ParkingPassListItem) {
     return waitingBill(pass);
   }
 
-  dueBills(pass: ParkingPass) {
+  dueBills(pass: ParkingPassListItem) {
     return dueBills(pass);
   }
 
   readonly dueBillsLabel = dueBillsLabel;
 
-  flaggedBills(pass: ParkingPass) {
+  flaggedBills(pass: ParkingPassListItem) {
     return pass.openBills.filter((bill) => bill.needsReview);
   }
 
@@ -182,7 +226,7 @@ export class ParkingPasses {
     return reviewReasonLabel(reason);
   }
 
-  openOverflow(event: Event, pass: ParkingPass): void {
+  openOverflow(event: Event, pass: ParkingPassListItem): void {
     const items: MenuItem[] = [];
     if (this.canSell() && !pass.endedAt) {
       items.push({ label: 'Renew', command: () => this.openRenew(pass) });
@@ -201,7 +245,7 @@ export class ParkingPasses {
       if (pass.cardUid) items.push({ label: 'Unlink card', command: () => this.confirmUnlinkCard(pass) });
       items.push({ label: 'End pass', styleClass: 'row-overflow-danger', command: () => this.openEnd(pass) });
     }
-    if (this.canAdminister() && paymentsWithRemainder(pass).length > 0) {
+    if (this.canAdminister() && pass.hasUnrefundedPayment) {
       items.push({ label: 'Refund', command: () => this.openRefund(pass) });
     }
     this.overflowItems.set(items);
@@ -209,13 +253,13 @@ export class ParkingPasses {
     showPopupMenu(this.overflowMenu(), event, items);
   }
 
-  hasActions(pass: ParkingPass): boolean {
+  hasActions(pass: ParkingPassListItem): boolean {
     if (!pass.endedAt && (this.canSell() || this.canAdminister())) return true;
-    return this.canAdminister() && paymentsWithRemainder(pass).length > 0;
+    return this.canAdminister() && pass.hasUnrefundedPayment;
   }
 
   /** Turning auto-renew off cancels a next-month bill that is not due yet, so it asks first when one is there. */
-  toggleAutoRenew(pass: ParkingPass): void {
+  toggleAutoRenew(pass: ParkingPassListItem): void {
     if (!pass.autoRenew) {
       this.saveAutoRenew(pass, true);
       return;
@@ -235,7 +279,7 @@ export class ParkingPasses {
     });
   }
 
-  billNextMonth(pass: ParkingPass): void {
+  billNextMonth(pass: ParkingPassListItem): void {
     this.busyPassId.set(pass.id);
     this.passes
       .billNextMonth(pass.id)
@@ -255,7 +299,7 @@ export class ParkingPasses {
       });
   }
 
-  confirmUnlinkCard(pass: ParkingPass): void {
+  confirmUnlinkCard(pass: ParkingPassListItem): void {
     this.confirm.danger({
       header: 'Unlink card?',
       message:
@@ -266,7 +310,7 @@ export class ParkingPasses {
     });
   }
 
-  private unlinkCard(pass: ParkingPass): void {
+  private unlinkCard(pass: ParkingPassListItem): void {
     this.busyPassId.set(pass.id);
     this.passes
       .unlinkCard(pass.id)
@@ -281,7 +325,7 @@ export class ParkingPasses {
       });
   }
 
-  private saveAutoRenew(pass: ParkingPass, autoRenew: boolean): void {
+  private saveAutoRenew(pass: ParkingPassListItem, autoRenew: boolean): void {
     this.busyPassId.set(pass.id);
     this.passes
       .setAutoRenew(pass.id, autoRenew)
@@ -301,22 +345,22 @@ export class ParkingPasses {
     this.toast.add({ severity: 'error', summary: apiErrorMessage(error, fallback) });
   }
 
-  openRenew(pass: ParkingPass): void {
+  openRenew(pass: ParkingPassListItem): void {
     this.actionPass.set(pass);
     this.renewVisible.set(true);
   }
 
-  openPlate(pass: ParkingPass): void {
+  openPlate(pass: ParkingPassListItem): void {
     this.actionPass.set(pass);
     this.plateVisible.set(true);
   }
 
-  openEnd(pass: ParkingPass): void {
+  openEnd(pass: ParkingPassListItem): void {
     this.actionPass.set(pass);
     this.endVisible.set(true);
   }
 
-  openRefund(pass: ParkingPass): void {
+  openRefund(pass: ParkingPassListItem): void {
     this.actionPass.set(pass);
     this.refundVisible.set(true);
   }

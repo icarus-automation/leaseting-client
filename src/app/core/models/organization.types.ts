@@ -5,9 +5,13 @@ export interface OrganizationProfile {
   city: string;
   /** Where tenants' replies to Leaseting emails go. Blank when there is none. */
   contactEmail: string;
+  /** Shown to tenants in Residence Care. Missing when an older API does not have it. */
+  contactPhone?: string;
+  /** When the office is open, shown with the phone. Missing when an older API does not have it. */
+  officeHours?: string;
 }
 
-export type OrganizationProfileDraft = Pick<OrganizationProfile, 'name' | 'addressLine' | 'city' | 'contactEmail'>;
+export type OrganizationProfileDraft = Omit<OrganizationProfile, 'id'>;
 
 export const ORGANIZATION_PROFILE_LIMITS = {
   name: { min: 2, max: 120 },

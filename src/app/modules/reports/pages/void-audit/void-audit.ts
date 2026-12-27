@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { format } from 'date-fns';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { ParkingVoidReport, ParkingVoidRow } from '../../../../core/models/report.types';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { ParkingScopeFilter } from '../../components/parking-scope-filter/parking-scope-filter';
 import { ReportHeader } from '../../components/report-header/report-header';

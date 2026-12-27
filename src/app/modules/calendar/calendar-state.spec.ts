@@ -2,7 +2,7 @@ import { convertToParamMap } from '@angular/router';
 import { CalendarEntry } from '../../core/models/calendar.types';
 import { manilaToday } from '../../shared/utils/date.util';
 import {
-  ALL_EVENT_TYPES, CalendarState, calendarQueryParams, entrySource, entryTone,
+  AGENDA_DAY_LIMIT, ALL_EVENT_TYPES, CalendarState, GRID_DAY_LIMIT, calendarQueryParams, drawnEntries, entrySource, entryTone,
   findCalendarEntries, isCalendarDate, nextManilaMidnight, readCalendarState,
 } from './calendar-state';
 
@@ -16,6 +16,37 @@ describe('calendar state', () => {
     resident: { id: 'resident-1', name: 'Mina Santos' }, unit: { id: 'unit-1', unitNo: '4B' },
     property: { id: 'property-1', name: 'Mabini Residences' },
   };
+
+  describe('drawnEntries', () => {
+    const day = (date: string, count: number): CalendarEntry[] => Array.from({ length: count }, (_, index) => ({
+      ...bill, id: `${date}-${index}`, title: `Rent ${count - index}`, date, status: 'DUE',
+    }));
+    const none = new Set<string>();
+
+    it('draws one entry over the limit in the grid, which is what makes FullCalendar add its link', () => {
+      const { entries, totals, cut } = drawnEntries([...day('2026-09-04', 9), ...day('2026-09-05', 3)], 'month', none);
+      expect(entries).toHaveLength(GRID_DAY_LIMIT + 1 + 3);
+      expect([...totals]).toEqual([['2026-09-04', 9], ['2026-09-05', 3]]);
+      expect(cut).toEqual([]);
+    });
+
+    it('keeps the entries FullCalendar would show first: overdue, today, then by title', () => {
+      const entries = [...day('2026-09-04', 9), { ...bill, id: 'today', title: 'Water', status: 'TODAY' as const }, { ...bill, id: 'late', title: 'Water' }];
+      expect(drawnEntries(entries, 'week', none).entries.map((entry) => entry.id)).toEqual(['late', 'today', '2026-09-04-8']);
+    });
+
+    it('cuts long agenda days, unless only one entry would be hidden', () => {
+      const drawn = drawnEntries([...day('2026-09-04', AGENDA_DAY_LIMIT + 1), ...day('2026-09-05', AGENDA_DAY_LIMIT + 2)], 'agenda', none);
+      expect(drawn.cut).toEqual(['2026-09-05']);
+      expect(drawn.entries).toHaveLength(AGENDA_DAY_LIMIT + 1 + AGENDA_DAY_LIMIT);
+    });
+
+    it('draws every entry of an open day', () => {
+      const drawn = drawnEntries([...day('2026-09-04', 40), ...day('2026-09-05', 40)], 'agenda', new Set(['2026-09-04']));
+      expect(drawn.entries.filter((entry) => entry.date === '2026-09-04')).toHaveLength(40);
+      expect(drawn.cut).toEqual(['2026-09-05']);
+    });
+  });
 
   it('defaults to agenda on compact screens while honoring an explicit view', () => {
     expect(readCalendarState(convertToParamMap({}), true).view).toBe('agenda');

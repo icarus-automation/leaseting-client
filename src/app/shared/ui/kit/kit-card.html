@@ -10,10 +10,10 @@
     </div>
 
     <div
-      class="kit-bubble min-w-0 flex-1 rounded-base border border-border bg-background px-3.5 py-3"
+      class="kit-bubble min-h-[11rem] min-w-0 flex-1 rounded-base border border-border bg-background px-3.5 py-3 sm:min-h-[8.5rem]"
       aria-live="polite"
     >
-      <div class="flex items-center gap-2">
+      <div class="flex min-h-[1.9rem] items-center gap-2">
         <span class="font-heading text-[12.5px] font-semibold text-primary">Kit</span>
 
         @if (topEvent(); as event) {
@@ -38,7 +38,7 @@
 
       @if (checking()) {
         <div
-          class="mt-2 h-4 w-56 max-w-full animate-pulse rounded-[2px] bg-surface motion-reduce:animate-none"
+          class="mt-2.5 h-4 w-56 max-w-full animate-pulse rounded-[2px] bg-surface motion-reduce:animate-none"
           aria-hidden="true"
         ></div>
       } @else if (failed()) {
@@ -68,12 +68,16 @@
         }
 
         @if (restItems().length > 0) {
-          <div class="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-border pt-2.5">
-            <span class="text-[11.5px] text-muted">Also waiting</span>
+          <div
+            class="mt-2.5 flex items-center gap-1.5 border-t border-border pt-2.5"
+            [class.flex-wrap]="showEveryWaiting()"
+          >
+            <span class="shrink-0 text-[11.5px] text-muted">Also waiting</span>
             @for (item of restItems(); track item.event.id) {
               <a
                 [routerLink]="item.link.commands"
-                class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-surface px-2 py-[3px] text-[11.5px] text-body transition-colors duration-150 ease-out hover:border-[color-mix(in_oklab,var(--primary)_35%,var(--border))] hover:text-primary motion-reduce:transition-none sm:max-w-[34ch]"
+                class="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-border bg-surface px-2 py-[3px] text-[11.5px] text-body transition-colors duration-150 ease-out hover:border-[color-mix(in_oklab,var(--primary)_35%,var(--border))] hover:text-primary motion-reduce:transition-none sm:max-w-[34ch]"
+                [class.max-sm:hidden]="!showEveryWaiting()"
               >
                 <svg
                   [pIcon]="severityIcons[item.event.severity]"
@@ -85,6 +89,21 @@
                 <span class="truncate">{{ item.event.message }}</span>
               </a>
             }
+            <!-- A phone has no room for a row of chips, so there the button stands for all of them. -->
+            <button
+              type="button"
+              class="shrink-0 rounded-base px-1.5 py-[3px] text-[11.5px] font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+              [class.sm:hidden]="moreWaiting() === 0"
+              [attr.aria-expanded]="showEveryWaiting()"
+              (click)="showEveryWaiting.set(!showEveryWaiting())"
+            >
+              @if (showEveryWaiting()) {
+                Show fewer
+              } @else {
+                <span class="sm:hidden">Show {{ waitingCount() }}</span>
+                <span class="max-sm:hidden">+{{ moreWaiting() }} more</span>
+              }
+            </button>
           </div>
         }
       } @else if (allClear()) {

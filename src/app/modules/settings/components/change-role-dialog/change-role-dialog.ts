@@ -12,7 +12,6 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { catchError, forkJoin, of } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -23,6 +22,7 @@ import type { Role } from '../../../../core/models/role.types';
 import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { AccessCatalogService } from '../../services/access-catalog.service';
 import { MembersService } from '../../services/members.service';
 import { RolesService } from '../../services/roles.service';

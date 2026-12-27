@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import type { FloorUnitItem } from '../../../../core/models/property.types';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 
 @Component({
   selector: 'app-map-units-panel',

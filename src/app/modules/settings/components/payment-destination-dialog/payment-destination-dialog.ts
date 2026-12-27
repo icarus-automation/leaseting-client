@@ -13,7 +13,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl, type ValidationErrors } from '@angular/forms';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -27,6 +26,8 @@ import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
+import { PIcon } from '../../../../shared/ui/icon/icon';
+import type { IconName } from '../../../../shared/ui/icon/icon-set';
 import { PrivateImage } from '../../../../shared/ui/private-image/private-image';
 import { PaymentDestinationsService } from '../../services/payment-destinations.service';
 import { nextDisplayOrder, ORGANIZATION_FALLBACK_LABEL } from '../../utils/destination-scope.util';
@@ -37,7 +38,7 @@ const MAX_QR_BYTES = 10 * 1024 * 1024;
 interface TypeChoice {
   value: PaymentDestinationType;
   label: string;
-  icon: string;
+  icon: IconName;
   hint: string;
 }
 

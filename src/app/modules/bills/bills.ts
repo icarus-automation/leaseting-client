@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import type { Subscription } from 'rxjs';
 import { Button } from '../../shared/ui/button/button';
+import { PIcon } from '../../shared/ui/icon/icon';
 import { billName } from '../../shared/utils/bill-name.util';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
 import type { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';

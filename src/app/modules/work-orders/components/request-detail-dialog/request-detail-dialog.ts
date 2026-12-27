@@ -4,6 +4,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -31,7 +34,6 @@ import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { MaintenanceRequestsService } from '../../services/maintenance-requests.service';
 import {
   REQUEST_NOTE_MAX,
-  activityRows,
   afterHeading,
   canCancelRequest,
   canReopenRequest,
@@ -39,8 +41,10 @@ import {
   requestResidentName,
   requestStatusBadge,
   requestUnitLabel,
+  threadRows,
 } from '../../utils/maintenance-request.util';
 import { PhotoAttachments } from '../photo-attachments/photo-attachments';
+import { RequestComposer } from '../request-composer/request-composer';
 import { RequestPhotos } from '../request-photos/request-photos';
 import { RequestTimeline } from '../request-timeline/request-timeline';
 
@@ -76,6 +80,7 @@ const PANEL_COPY: Record<Panel, { label: string; required: string; tooLong: stri
     FormDialog,
     StatusBadge,
     PhotoAttachments,
+    RequestComposer,
     RequestPhotos,
     RequestTimeline,
   ],
@@ -87,6 +92,7 @@ export class RequestDetailDialog {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly fb = inject(FormBuilder);
 
   readonly visible = model.required<boolean>();
@@ -120,7 +126,8 @@ export class RequestDetailDialog {
   readonly remainingNoteCharacters = computed(() => Math.max(0, REQUEST_NOTE_MAX - this.resolveNote().length));
   readonly remainingPanelCharacters = computed(() => Math.max(0, REQUEST_NOTE_MAX - this.panelNote().length));
 
-  private readonly dialog = viewChild(FormDialog);
+  private readonly composer = viewChild(RequestComposer);
+  private readonly panelField = viewChild<ElementRef<HTMLTextAreaElement>>('panelField');
 
   private readonly canManage = computed(() => this.auth.can('maintenance_requests:manage'));
   readonly badge = computed(() => {
@@ -173,9 +180,13 @@ export class RequestDetailDialog {
   });
   readonly hasActivity = computed(() => {
     const request = this.current();
-    return request !== null && activityRows(request).length > 0;
+    return request !== null && threadRows(request).length > 0;
   });
+  /** `comments` is null until the opened request loads, and stays null on an API that has none yet. */
+  readonly canComment = computed(() => this.canManage() && !!this.current()?.comments);
+  private readonly hasDraft = computed(() => this.composer()?.hasDraft() ?? false);
   readonly dirty = computed(() => {
+    if (this.hasDraft()) return true;
     if (this.panel()) return this.panelFormErrors.dirty() || this.reopenPhotos().length > 0;
     return this.action() === 'resolve' && (this.resolveFormErrors.dirty() || this.resolvePhotos().length > 0);
   });
@@ -193,6 +204,7 @@ export class RequestDetailDialog {
         this.resolveFormErrors.reset();
         this.resolvePhotos.set([]);
         this.closePanel();
+        this.composer()?.reset();
         this.refresh(id);
       });
     });
@@ -201,7 +213,7 @@ export class RequestDetailDialog {
   showPanel(panel: Panel): void {
     this.error.set(null);
     this.openPanel.set(panel);
-    this.dialog()?.focusFirstField();
+    afterNextRender(() => this.panelField()?.nativeElement.focus(), { injector: this.injector });
   }
 
   closePanel(): void {
@@ -263,6 +275,14 @@ export class RequestDetailDialog {
     });
   }
 
+  /** The dialog stays open on the new message. The queue behind it shows who wrote last. */
+  onCommentPosted(updated: StaffMaintenanceRequest): void {
+    if (this.current()?.id !== updated.id) return;
+    this.cancelRefresh();
+    this.current.set(updated);
+    this.changed.emit();
+  }
+
   private submit(id: string, send: () => Observable<StaffMaintenanceRequest>, outcome: Outcome): void {
     if (this.busy()) return;
     this.cancelRefresh();
@@ -276,7 +296,8 @@ export class RequestDetailDialog {
           this.current.set(updated);
           this.toast.add({ severity: 'success', summary: outcome.summary, detail: outcome.detail(updated) });
           this.changed.emit();
-          this.visible.set(false);
+          // A message not sent yet keeps the dialog open.
+          if (!this.hasDraft()) this.visible.set(false);
         },
         error: (error: unknown) => {
           this.busy.set(false);
@@ -286,7 +307,7 @@ export class RequestDetailDialog {
       });
   }
 
-  private refresh(id: string): void {
+  refresh(id: string): void {
     this.cancelRefresh();
     this.refreshSubscription = this.requests
       .get(id)

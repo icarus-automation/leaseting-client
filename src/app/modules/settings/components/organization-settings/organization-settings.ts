@@ -8,7 +8,9 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import {
   ORGANIZATION_PROFILE_LIMITS,
   type OrganizationProfile,
+  type OrganizationProfileDraft,
 } from '../../../../core/models/organization.types';
+import { CONTACT_LIMITS, CONTACT_PHONE_ERROR, CONTACT_PHONE_PATTERN } from '../../../../shared/forms/contact-fields';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
@@ -54,7 +56,10 @@ export class OrganizationSettings {
     addressLine: ['', [Validators.maxLength(ORGANIZATION_PROFILE_LIMITS.addressLine.max)]],
     city: ['', [Validators.maxLength(ORGANIZATION_PROFILE_LIMITS.city.max)]],
     contactEmail: ['', [Validators.email, Validators.maxLength(ORGANIZATION_PROFILE_LIMITS.contactEmail.max)]],
+    contactPhone: ['', [Validators.pattern(CONTACT_PHONE_PATTERN), Validators.maxLength(CONTACT_LIMITS.phone)]],
+    officeHours: ['', [Validators.maxLength(CONTACT_LIMITS.officeHours)]],
   });
+  readonly phoneErrors = { pattern: CONTACT_PHONE_ERROR };
   readonly errors = createFormErrors(this.form);
 
   readonly saving = computed(() => {
@@ -104,7 +109,7 @@ export class OrganizationSettings {
     const generation = ++this.requestGeneration;
     this.state.set({ ...current, save: { kind: 'saving' } });
     this.profileApi
-      .save(this.form.getRawValue())
+      .save(this.draft(current.profile))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (profile) => {
@@ -126,9 +131,19 @@ export class OrganizationSettings {
       });
   }
 
+  /** The form, without the fields an older API did not return and would refuse. */
+  private draft(saved: OrganizationProfile): OrganizationProfileDraft {
+    const { contactPhone, officeHours, ...draft } = this.form.getRawValue();
+    return {
+      ...draft,
+      ...(saved.contactPhone !== undefined && { contactPhone }),
+      ...(saved.officeHours !== undefined && { officeHours }),
+    };
+  }
+
   private settle(profile: OrganizationProfile): void {
-    const { name, addressLine, city, contactEmail } = profile;
+    const { name, addressLine, city, contactEmail, contactPhone, officeHours } = profile;
     this.state.set({ kind: 'ready', profile, save: { kind: 'idle' } });
-    this.form.reset({ name, addressLine, city, contactEmail });
+    this.form.reset({ name, addressLine, city, contactEmail, contactPhone, officeHours });
   }
 }

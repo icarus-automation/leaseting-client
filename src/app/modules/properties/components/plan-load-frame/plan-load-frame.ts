@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, untracked } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { createPlanBoardLoad, PLAN_IMAGE_CROSS_ORIGIN } from '../../plan-board-load';
 
 @Component({

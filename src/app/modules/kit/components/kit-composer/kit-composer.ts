@@ -15,9 +15,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Subject, catchError, debounceTime, map, of, switchMap } from 'rxjs';
 
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import {
   type DraftMention,
   type KitMentionOption,

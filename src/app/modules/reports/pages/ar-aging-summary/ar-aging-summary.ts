@@ -2,13 +2,13 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { AgingBucketKey, ArAgingSummary } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { AsOfSelection, asOfLabel, asOfParam, todaySelection } from '../../as-of.util';
 import { AsOfFilter } from '../../components/as-of-filter/as-of-filter';

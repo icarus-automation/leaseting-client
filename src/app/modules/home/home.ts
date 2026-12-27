@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../core/auth/auth.service';
 import type { BillsSummary } from '../../core/models/bill.types';
@@ -13,6 +12,7 @@ import type { PropertyListItem } from '../../core/models/property.types';
 import { PrivacyNoticeService } from '../../core/privacy/privacy-notice.service';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
 import { Button } from '../../shared/ui/button/button';
+import { PIcon } from '../../shared/ui/icon/icon';
 import { KitCard } from '../../shared/ui/kit/kit-card';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { daysUntil } from '../../shared/utils/date.util';

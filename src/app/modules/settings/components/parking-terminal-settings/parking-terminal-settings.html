@@ -146,7 +146,8 @@
                           type="button"
                           appButton variant="danger-quiet" size="xs"
                           [attr.aria-label]="'Delete ' + item.name"
-                          [disabled]="busyId() === item.id"
+                          [attr.aria-describedby]="item.hasHistory ? 'terminal-delete-note' : null"
+                          [disabled]="item.hasHistory || busyId() === item.id"
                           (click)="confirmDelete(item)"
                         >
                           Delete
@@ -158,6 +159,12 @@
               </li>
             }
           </ul>
+        }
+
+        @if (showDeleteNote()) {
+          <p class="border-t border-border px-4 py-2.5 text-[12.5px] text-muted" id="terminal-delete-note">
+            Terminals with recorded shifts or sessions can't be deleted. Disable them instead.
+          </p>
         }
 
         @if (canManage()) {

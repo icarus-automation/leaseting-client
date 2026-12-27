@@ -151,7 +151,10 @@
         </button>
       </div>
 
-      <div class="relative overflow-x-auto rounded-base border border-border print:overflow-visible print:rounded-none">
+      <div
+        #list
+        class="relative scroll-mt-20 overflow-x-auto rounded-base border border-border print:overflow-visible print:rounded-none"
+      >
         <table class="w-full min-w-[44rem] border-collapse text-left print:min-w-0">
           <caption class="sr-only">
             Bills outstanding as of {{ data.asOf }}, grouped by tenant, oldest debt first.
@@ -168,7 +171,7 @@
             </tr>
           </thead>
 
-          @for (group of data.groups; track group.residentId) {
+          @for (group of pager.rows(); track group.residentId) {
             <tbody class="border-b border-border last:border-b-0">
               <tr class="bg-surface">
                 <th colspan="6" scope="colgroup" class="px-2 py-2 text-left">
@@ -249,6 +252,9 @@
             <tr class="border-t-2 border-border-strong bg-surface">
               <th colspan="6" scope="row" class="px-4 py-3 text-left text-[13.5px] font-semibold text-heading">
                 Total outstanding
+                @if (pager.meta()) {
+                  <span class="font-normal text-muted print:hidden">· all pages</span>
+                }
               </th>
               <td class="px-4 py-3 text-right text-[13.5px] font-semibold tabular-nums text-heading">
                 {{ data.total | phpCurrency }}
@@ -257,6 +263,13 @@
           </tfoot>
         </table>
       </div>
+
+      <app-pagination
+        class="empty:hidden print:hidden"
+        noun="tenants"
+        [meta]="pager.meta()"
+        (pageChange)="pager.open($event, list)"
+      />
 
       <p class="text-[12.5px] leading-relaxed text-muted print:hidden">
         Balances are net of payments recorded on or before {{ asOfText() }}. Tenants are ordered by overdue

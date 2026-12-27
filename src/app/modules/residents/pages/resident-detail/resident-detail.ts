@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
+import type { IconName } from '../../../../shared/ui/icon/icon-set';
 import { billName } from '../../../../shared/utils/bill-name.util';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
 
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -87,6 +88,7 @@ export class ResidentDetailPage {
   readonly drawerVisible = signal(false);
   readonly uploadingDocument = signal(false);
   readonly deletingDocumentId = signal<string | null>(null);
+  readonly sharingDocumentId = signal<string | null>(null);
 
   readonly billTypeLabels = BILL_TYPE_LABELS;
   readonly billName = billName;
@@ -183,7 +185,7 @@ export class ResidentDetailPage {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   }
 
-  documentIcon(document: ResidentDocumentItem): string {
+  documentIcon(document: ResidentDocumentItem): IconName {
     return document.mimeType === 'application/pdf' ? 'file-pdf' : 'image';
   }
 
@@ -230,6 +232,50 @@ export class ResidentDetailPage {
             severity: 'error',
             summary: 'Upload failed',
             detail: apiErrorMessage(error, 'PDF or image up to 10 MB.'),
+          });
+        },
+      });
+  }
+
+  /** Sharing asks first, because the file may be private. Taking it back does not. */
+  toggleDocumentSharing(document: ResidentDocumentItem): void {
+    if (document.sharedAt) {
+      this.setDocumentShared(document, false);
+      return;
+    }
+    const resident = this.resident();
+    if (!resident) return;
+    this.confirm.proceed({
+      header: `Share with ${this.kind()}?`,
+      message: `${resident.firstName} ${resident.lastName} will be able to open and download “${document.label || document.fileName}” in Residence Care.`,
+      acceptLabel: 'Share document',
+      onAccept: () => this.setDocumentShared(document, true),
+    });
+  }
+
+  private setDocumentShared(document: ResidentDocumentItem, shared: boolean): void {
+    this.sharingDocumentId.set(document.id);
+    this.residents
+      .setDocumentShared(document.id, shared)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (saved) => {
+          this.sharingDocumentId.set(null);
+          this.resident.update(
+            (resident) =>
+              resident && {
+                ...resident,
+                documents: resident.documents.map((item) => (item.id === saved.id ? saved : item)),
+              },
+          );
+          this.toast.add({ severity: 'success', summary: shared ? 'Document shared' : 'Document no longer shared' });
+        },
+        error: (error: unknown) => {
+          this.sharingDocumentId.set(null);
+          this.toast.add({
+            severity: 'error',
+            summary: shared ? 'Could not share the document' : 'Could not stop sharing the document',
+            detail: apiErrorMessage(error),
           });
         },
       });

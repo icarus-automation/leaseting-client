@@ -1,7 +1,8 @@
 import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { Button } from '../button/button';
+import { PIcon } from '../icon/icon';
+import type { IconName } from '../icon/icon-set';
 
 @Component({
   selector: 'app-empty-state',
@@ -31,7 +32,7 @@ import { Button } from '../button/button';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmptyState {
-  readonly icon = input('inbox');
+  readonly icon = input<IconName>('inbox');
   readonly heading = input.required<string>();
   readonly description = input.required<string>();
   readonly ctaLabel = input<string | null>(null);

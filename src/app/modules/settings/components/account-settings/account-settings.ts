@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { catchError, of, switchMap } from 'rxjs';
 
@@ -10,6 +9,7 @@ import { PasswordService } from '../../../../core/auth/password.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import { LetterShortcutsService } from '../../../../core/shortcuts/letter-shortcuts.service';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { NewPasswordForm } from '../../../../shared/ui/new-password-form/new-password-form';
 
 const CONFLICT = 409;

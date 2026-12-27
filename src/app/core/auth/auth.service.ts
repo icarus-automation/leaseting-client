@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 
 import { API_BASE_URL, AUTH_ENDPOINTS, ME_ENDPOINT } from '../config/api';
 import { clearHttpCache } from '../http/cache.interceptor';
@@ -18,10 +18,10 @@ import { EVERY_PROPERTY, type PropertyAccess } from '../models/property-access.t
 import { WrongAppError, dedicatedAppRejection } from './audience.util';
 import { holdsAll, holdsAny, withSplitPermissions, type Permission } from './permissions';
 
-interface ActivatedOrganization {
-  organization: Organization;
-  /** The session moved to another organization, so `/users/me` answers differently now. */
-  changed: boolean;
+/** What a new page needs to know before it can open: the caller's organizations, and the one already open. */
+interface SessionOrganizations {
+  organizations: Organization[];
+  activeId: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -130,14 +130,29 @@ export class AuthService {
     );
   }
 
+  /**
+   * Every signed-in page waits for this, so the reads go out together and take one
+   * round trip. Only a session with another organization open, or none, needs more:
+   * it is moved, and `/users/me` is read again because it answers for the open one.
+   */
   private openSession(organizationId?: string): Observable<SessionUser> {
-    return this.loadMe().pipe(
-      switchMap((me) =>
-        this.activateOrganization(organizationId).pipe(
-          // `/users/me` answers for the session's active organization.
-          switchMap(({ changed }) => (changed ? this.loadMe() : of(me))),
-        ),
-      ),
+    // A failure waits its turn: `/users/me` decides first, since it signs out an account from another app.
+    const organizations$ = this.loadOrganizations().pipe(
+      map((value) => ({ value, error: null })),
+      catchError((error: unknown) => of({ value: null, error })),
+    );
+    return forkJoin({ me: this.loadMe(), organizations: organizations$ }).pipe(
+      switchMap(({ me, organizations }) => {
+        if (!organizations.value) return throwError(() => organizations.error);
+        const { value } = organizations;
+        const target = pickOrganization(value, organizationId);
+        if (!target) return throwError(() => new Error('NO_ORGANIZATION'));
+        if (target.id === value.activeId) {
+          this.organization.set(target);
+          return of(me);
+        }
+        return this.setActive(target).pipe(switchMap(() => this.loadMe()));
+      }),
     );
   }
 
@@ -161,51 +176,26 @@ export class AuthService {
     );
   }
 
-  /**
-   * One organization is simply set active. With several, the one asked for
-   * wins, then the one the session already has open: the API opens the
-   * invited organization when Google sign-in accepts an invitation.
-   */
-  private activateOrganization(preferredId?: string): Observable<ActivatedOrganization> {
-    return this.http
-      .get<Organization[] | { data?: Organization[] }>(
+  private loadOrganizations(): Observable<SessionOrganizations> {
+    return forkJoin({
+      list: this.http.get<Organization[] | { data?: Organization[] }>(
         `${API_BASE_URL}${AUTH_ENDPOINTS.organizationList}`,
-      )
-      .pipe(
-        map((response) => (Array.isArray(response) ? response : (response?.data ?? []))),
-        switchMap((organizations) => {
-          const first = organizations[0];
-          if (!first) {
-            return throwError(() => new Error('NO_ORGANIZATION'));
-          }
-          if (organizations.length === 1) return this.setActive(first, false);
-
-          return this.http.get<SessionResponse | null>(`${API_BASE_URL}${AUTH_ENDPOINTS.getSession}`).pipe(
-            catchError(() => of(null)),
-            switchMap((response) => {
-              const activeId = response?.session?.activeOrganizationId ?? null;
-              const target =
-                organizations.find((org) => org.id === preferredId) ??
-                organizations.find((org) => org.id === activeId) ??
-                first;
-              if (target.id !== activeId) return this.setActive(target, true);
-              this.organization.set(target);
-              return of({ organization: target, changed: false });
-            }),
-          );
-        }),
-      );
+      ),
+      session: this.http
+        .get<SessionResponse | null>(`${API_BASE_URL}${AUTH_ENDPOINTS.getSession}`)
+        .pipe(catchError(() => of(null))),
+    }).pipe(
+      map(({ list, session }) => ({
+        organizations: Array.isArray(list) ? list : (list?.data ?? []),
+        activeId: session?.session?.activeOrganizationId ?? null,
+      })),
+    );
   }
 
-  private setActive(organization: Organization, changed: boolean): Observable<ActivatedOrganization> {
+  private setActive(organization: Organization): Observable<unknown> {
     return this.http
-      .post(`${API_BASE_URL}${AUTH_ENDPOINTS.setActiveOrganization}`, {
-        organizationId: organization.id,
-      })
-      .pipe(
-        tap(() => this.organization.set(organization)),
-        map(() => ({ organization, changed })),
-      );
+      .post(`${API_BASE_URL}${AUTH_ENDPOINTS.setActiveOrganization}`, { organizationId: organization.id })
+      .pipe(tap(() => this.organization.set(organization)));
   }
 
   private clearSession(): void {
@@ -213,4 +203,19 @@ export class AuthService {
     this.organization.set(null);
     this.restore$ = null;
   }
+}
+
+/**
+ * The organization asked for wins, then the one the session already has open: the API
+ * opens the invited organization when Google sign-in accepts an invitation.
+ */
+function pickOrganization(
+  { organizations, activeId }: SessionOrganizations,
+  preferredId?: string,
+): Organization | undefined {
+  return (
+    organizations.find((organization) => organization.id === preferredId) ??
+    organizations.find((organization) => organization.id === activeId) ??
+    organizations[0]
+  );
 }

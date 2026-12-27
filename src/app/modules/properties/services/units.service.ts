@@ -24,6 +24,11 @@ export class UnitsService {
     return this.http.get<UnitPickerItem[]>(`${API_BASE_URL}/units`, params);
   }
 
+  /** One property's units that are not archived. */
+  listAt(propertyId: string): Observable<UnitPickerItem[]> {
+    return this.http.get<UnitPickerItem[]>(`${API_BASE_URL}/units`, { params: { propertyId } });
+  }
+
   get(id: string): Observable<UnitDetail> {
     return this.http.get<UnitDetail>(`${API_BASE_URL}/units/${id}`);
   }

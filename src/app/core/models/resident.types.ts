@@ -64,6 +64,8 @@ export interface ResidentDocumentItem {
   mimeType: string;
   sizeBytes: number;
   label: string | null;
+  /** When it was shared with the tenant in Residence Care, or null. Missing from an older API. */
+  sharedAt?: string | null;
   createdAt: string;
 }
 

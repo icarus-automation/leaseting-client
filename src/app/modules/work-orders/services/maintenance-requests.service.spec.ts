@@ -103,6 +103,17 @@ describe('MaintenanceRequestsService', () => {
     expect(urls).toEqual([]);
   });
 
+  it('says on every comment whether it is internal', () => {
+    service.comment('req-1', ' On our way. ', false).subscribe();
+    const reply = http.expectOne(`${base}/req-1/comments`);
+    expect(reply.request.method).toBe('POST');
+    expect(reply.request.body).toEqual({ body: 'On our way.', isInternal: false });
+    reply.flush({});
+
+    service.comment('req-1', 'Waiting for parts.', true).subscribe();
+    expect(http.expectOne(`${base}/req-1/comments`).request.body).toEqual({ body: 'Waiting for parts.', isInternal: true });
+  });
+
   it('leaves a blank note out of resolve', () => {
     service.resolve('req-1', '   ').subscribe();
 

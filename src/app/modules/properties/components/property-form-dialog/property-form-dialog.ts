@@ -15,7 +15,6 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { InputNumber } from 'primeng/inputnumber';
 import { Select } from 'primeng/select';
 import { Tooltip } from 'primeng/tooltip';
@@ -24,10 +23,12 @@ import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PricingBasis, PropertyMode } from '../../../../core/models/enums';
 import type { PropertyResponse } from '../../../../core/models/property.types';
 import type { PropertyTypeResponse } from '../../../../core/models/property-type.types';
+import { CONTACT_LIMITS, CONTACT_PHONE_ERROR, CONTACT_PHONE_PATTERN } from '../../../../shared/forms/contact-fields';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { PhotoPicker } from '../../../../shared/ui/photo-picker/photo-picker';
 import { UtilityBillingFields, utilityBillingGroup } from '../../../../shared/ui/utility-billing-fields/utility-billing-fields';
 import { PropertyTypesService } from '../../../settings/services/property-types.service';
@@ -35,6 +36,7 @@ import { PropertiesService } from '../../services/properties.service';
 import { PesoInput } from '../../../../shared/ui/peso-input/peso-input';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import { LATE_FEE_BASIS_OPTIONS, type LateFeeBasis } from '../../../../core/models/late-fee-rule.types';
+import { hasPropertyContact, propertyContactFormValue, propertyContactPayload } from '../../utils/property-contact.util';
 import { propertyLateFeeFormValue, propertyLateFeePayload } from '../../utils/property-late-fee.util';
 
 interface TypeOption {
@@ -95,6 +97,23 @@ export class PropertyFormDialog {
     lateFeeBasis: ['FIXED' as LateFeeBasis],
     lateFeeAmount: [null as number | null, [Validators.min(0)]],
     lateFeePercent: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    contactName: ['', [Validators.maxLength(CONTACT_LIMITS.name)]],
+    contactPhone: ['', [Validators.pattern(CONTACT_PHONE_PATTERN), Validators.maxLength(CONTACT_LIMITS.phone)]],
+    contactEmail: ['', [Validators.email, Validators.maxLength(CONTACT_LIMITS.email)]],
+    officeHours: ['', [Validators.maxLength(CONTACT_LIMITS.officeHours)]],
+  });
+  /** The optional text fields of the contact section, in reading order. */
+  readonly contactFields = [
+    { control: 'contactName', id: 'property-contact-name', label: 'Contact person or desk', type: 'text', placeholder: 'e.g. Front desk' },
+    { control: 'contactPhone', id: 'property-contact-phone', label: 'Phone', type: 'tel', placeholder: 'e.g. (02) 8123 4567' },
+    { control: 'contactEmail', id: 'property-contact-email', label: 'Email', type: 'email', placeholder: 'e.g. frontdesk@example.com' },
+    { control: 'officeHours', id: 'property-office-hours', label: 'Office hours', type: 'text', placeholder: 'e.g. Mon to Sat, 9 AM to 6 PM' },
+  ] as const;
+  readonly contactErrors = { pattern: CONTACT_PHONE_ERROR };
+  /** Hidden while editing against an older API, which has no contact fields. */
+  readonly showContact = computed(() => {
+    const property = this.property();
+    return !property || hasPropertyContact(property);
   });
   readonly lateFeeBasisOptions = LATE_FEE_BASIS_OPTIONS;
   readonly lateFeeOverride = toSignal(this.form.controls.lateFeeOverride.valueChanges, {
@@ -186,6 +205,7 @@ export class PropertyFormDialog {
           billsWater: property.billsWaterByDefault,
         },
         ...propertyLateFeeFormValue(property),
+        ...propertyContactFormValue(property),
       });
     } else {
       this.form.reset();
@@ -295,6 +315,10 @@ export class PropertyFormDialog {
       lateFeeBasis,
       lateFeeAmount,
       lateFeePercent,
+      contactName,
+      contactPhone,
+      contactEmail,
+      officeHours,
       ...baseFields
     } = raw;
     const target = this.property();
@@ -317,6 +341,7 @@ export class PropertyFormDialog {
       billsElectricityByDefault: utilities.billsElectricity,
       billsWaterByDefault: utilities.billsWater,
       ...(lateFees ?? {}),
+      ...propertyContactPayload({ contactName, contactPhone, contactEmail, officeHours }, target),
     };
     const image = this.imageFile();
     const removeImage = !!target?.imageUrl && this.imageTouched() && !image;

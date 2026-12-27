@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { apiErrorMessage } from '../../core/models/api.types';
+import { PIcon } from '../../shared/ui/icon/icon';
 import type { KitUsageReport } from './kit-usage.types';
 import { KitUsageService } from './services/kit-usage.service';
 

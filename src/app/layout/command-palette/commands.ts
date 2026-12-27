@@ -3,6 +3,7 @@ import type { Permission } from '../../core/auth/permissions';
 import { DOCS_URL } from '../../core/config/docs';
 import { REPORT_ENTRIES } from '../../modules/reports/report-catalog';
 import { SETTINGS_GROUPS } from '../../modules/settings/settings-nav';
+import type { IconName } from '../../shared/ui/icon/icon-set';
 import { NAV_SECTIONS, SETTINGS_NAV, canOpenNavPage, type NavItem } from '../sidebar/nav-sections';
 
 /** Two letters pressed in turn. Add a letter here to give another command a shortcut. */
@@ -12,7 +13,7 @@ interface CommandBase {
   id: string;
   label: string;
   hint?: string;
-  icon: string;
+  icon: IconName;
   group: 'Actions' | 'Go to';
   keywords: string;
   keys?: CommandKeys;
@@ -53,6 +54,7 @@ const SEARCH_WORDS: Record<string, string> = {
   '/bills/soa': 'soa statement of account balance tenant owner send',
   '/bills/submissions': 'payment reviews residence care proof',
   '/work-orders': 'maintenance repairs tickets',
+  '/notices': 'announcements advisory tenants message residence care',
   '/parking': 'parking monitoring occupancy spaces vehicles attendants activity void shift cash',
   '/parking-passes': 'monthly pass plate holder renew refund',
   '/reports': 'analytics occupancy export catalog',
@@ -104,6 +106,18 @@ const ACTIONS: Command[] = [
     route: '/bills',
     queryParams: { create: '1' },
     permissions: ['bills:manage'],
+  },
+  {
+    id: 'act-new-notice',
+    label: 'New building notice',
+    hint: 'Create',
+    icon: 'megaphone',
+    group: 'Actions',
+    keywords: 'add create announcement advisory tenants message',
+    route: '/notices',
+    queryParams: { create: '1' },
+    permissions: ['announcements:manage'],
+    searchOnly: true,
   },
   {
     id: 'act-unpaid-bills',

@@ -12,7 +12,6 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { InputNumber } from 'primeng/inputnumber';
 import { forkJoin } from 'rxjs';
 
@@ -28,6 +27,7 @@ import type { VehicleTypeResponse } from '../../../../core/models/vehicle-type.t
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { ARCHIVE_VIEWS, type ArchiveView, inArchiveView } from '../../../../shared/utils/archive-view.util';

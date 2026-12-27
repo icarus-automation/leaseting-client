@@ -1,10 +1,10 @@
 import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import type { PropertyListItem } from '../../../../core/models/property.types';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { floorSummaryBadges } from '../../../../shared/utils/unit-tone.util';
 import { MediaThumb } from '../media-thumb/media-thumb';

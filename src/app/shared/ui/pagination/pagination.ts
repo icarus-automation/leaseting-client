@@ -1,8 +1,8 @@
 import { Component, ChangeDetectionStrategy, computed, input, output } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Paginator, type PaginatorState } from 'primeng/paginator';
 
 import type { PageMeta } from '../../../core/models/api.types';
+import { PIcon } from '../icon/icon';
 
 @Component({
   selector: 'app-pagination',
@@ -43,6 +43,8 @@ import type { PageMeta } from '../../../core/models/api.types';
 })
 export class Pagination {
   readonly meta = input.required<PageMeta | null>();
+  /** What the rows are, when the table around it doesn't say: "1-25 of 412 tenants". */
+  readonly noun = input('');
   /** The 1-based page the user asked for. */
   readonly pageChange = output<number>();
 
@@ -63,7 +65,7 @@ export class Pagination {
     if (!m) return '';
     const from = (m.page - 1) * m.limit + 1;
     const to = Math.min(m.page * m.limit, m.total);
-    return `${from}-${to} of ${m.total}`;
+    return `${from}-${to} of ${m.total} ${this.noun()}`.trimEnd();
   });
 
   protected onPageChange(event: PaginatorState, paginator: Paginator): void {

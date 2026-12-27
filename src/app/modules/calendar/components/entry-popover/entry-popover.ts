@@ -4,11 +4,11 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import type { CalendarEntry } from '../../../../core/models/calendar.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { TONE_FILLS, entrySource, entryTone } from '../../calendar-state';
 import { placePopover, relativeDay } from './popover-placement';

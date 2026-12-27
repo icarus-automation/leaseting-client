@@ -247,9 +247,10 @@ describe('TeamMembers', () => {
 
     const avatar = (name: string) => rowFor(name).querySelector('app-avatar')!;
     expect(avatar('Pia Lim').querySelector('img')?.getAttribute('src')).toBe('https://cdn.example/pia.jpg');
-    expect(avatar('Ana Cruz').textContent?.trim()).toBe('AC');
-    expect(avatar('Ana Cruz').classList).not.toContain('text-muted');
-    expect(avatar('Ben Santos').classList).toContain('text-muted');
+    expect(avatar('Ana Cruz').querySelector('svg')).not.toBeNull();
+    expect(avatar('Ana Cruz').classList).not.toContain('text-border-strong');
+    expect(avatar('Ben Santos').querySelector('svg')).not.toBeNull();
+    expect(avatar('Ben Santos').classList).toContain('text-border-strong');
   });
 
   it('shows when each person was last active, and Never for someone who never signed in', async () => {

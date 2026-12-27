@@ -7,12 +7,12 @@ import {
   type ValidationErrors,
   type Validator,
 } from '@angular/forms';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { InputGroup } from 'primeng/inputgroup';
 import { InputGroupAddon } from 'primeng/inputgroupaddon';
 import { InputText } from 'primeng/inputtext';
 
 import { PHONE_ERROR, isValidPhone, parsePhone, phoneDisplay, phoneValue } from '../../utils/phone.util';
+import { PIcon } from '../icon/icon';
 
 /** Keeps digits, spaces, dashes and brackets, plus a `+` only as the first character. */
 function sanitize(raw: string): string {

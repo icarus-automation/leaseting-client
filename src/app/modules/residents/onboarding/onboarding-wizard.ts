@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
 
 import { apiErrorMessage } from '../../../core/models/api.types';
@@ -28,6 +27,7 @@ import { PhpCurrencyPipe } from '../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../shared/ui/button/button';
 import { ConfirmService } from '../../../shared/ui/confirm/confirm.service';
 import { ErrorBanner } from '../../../shared/ui/error-banner/error-banner';
+import { PIcon } from '../../../shared/ui/icon/icon';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { Stepper, type StepperStep } from '../../../shared/ui/stepper/stepper';
 import { leaseTermLabel } from '../../../shared/utils/date.util';

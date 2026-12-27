@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Popover } from 'primeng/popover';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { canOpenNavPage, findNavPage } from '../../../../layout/sidebar/nav-sections';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import type { KitDocsSource, KitSource } from '../../kit-chat.types';
 
 /**

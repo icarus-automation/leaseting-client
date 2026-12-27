@@ -40,6 +40,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   RESIDENT_DOCUMENT_VIEWED: 'Document viewed',
   RESIDENT_DOCUMENT_DOWNLOADED: 'Document downloaded',
   RESIDENT_DOCUMENT_DELETED: 'Document deleted',
+  RESIDENT_DOCUMENT_SHARED: 'Document shared with tenant',
+  RESIDENT_DOCUMENT_UNSHARED: 'Document no longer shared',
   LEASE_CREATED: 'Lease created',
   LEASE_EDITED: 'Lease edited',
   LEASE_TERMINATED: 'Lease ended',
@@ -84,6 +86,10 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   MAINTENANCE_REQUEST_RESOLVED: 'Work order resolved',
   MAINTENANCE_REQUEST_CANCELLED: 'Work order cancelled',
   MAINTENANCE_REQUEST_REOPENED: 'Work order reopened',
+  ANNOUNCEMENT_CREATED: 'Notice drafted',
+  ANNOUNCEMENT_EDITED: 'Notice edited',
+  ANNOUNCEMENT_PUBLISHED: 'Notice published',
+  ANNOUNCEMENT_REMOVED: 'Notice removed',
 };
 
 export const AUDIT_AREAS: readonly AuditArea[] = [
@@ -98,6 +104,7 @@ export const AUDIT_AREAS: readonly AuditArea[] = [
   'properties',
   'units',
   'maintenance',
+  'announcements',
   'settings',
 ];
 
@@ -113,6 +120,7 @@ export const AUDIT_AREA_LABELS: Record<AuditArea, string> = {
   properties: 'Properties',
   units: 'Units',
   maintenance: 'Work orders',
+  announcements: 'Building notices',
   settings: 'Settings',
 };
 
@@ -160,6 +168,8 @@ export const AUDIT_AREA_ACTIONS: Record<AuditArea, readonly AuditAction[]> = {
     'RESIDENT_DOCUMENT_VIEWED',
     'RESIDENT_DOCUMENT_DOWNLOADED',
     'RESIDENT_DOCUMENT_DELETED',
+    'RESIDENT_DOCUMENT_SHARED',
+    'RESIDENT_DOCUMENT_UNSHARED',
   ],
   leases: ['LEASE_CREATED', 'LEASE_EDITED', 'LEASE_TERMINATED', 'LEASE_LATE_FEES_CHANGED'],
   onboarding: ['ONBOARDING_COMPLETED', 'ONBOARDING_CANCELLED'],
@@ -180,6 +190,7 @@ export const AUDIT_AREA_ACTIONS: Record<AuditArea, readonly AuditAction[]> = {
     'MAINTENANCE_REQUEST_CANCELLED',
     'MAINTENANCE_REQUEST_REOPENED',
   ],
+  announcements: ['ANNOUNCEMENT_CREATED', 'ANNOUNCEMENT_EDITED', 'ANNOUNCEMENT_PUBLISHED', 'ANNOUNCEMENT_REMOVED'],
   settings: [
     'ORGANIZATION_UPDATED',
     'PAYMENT_DESTINATION_CREATED',
@@ -390,6 +401,16 @@ export function describeAuditEvent(event: AuditEvent): string {
       const note = text(after, 'reopenNote');
       return note ? `Reopened the work order ${target}. ${note}` : `Reopened the work order ${target}`;
     }
+    case 'ANNOUNCEMENT_CREATED':
+      return `Drafted the notice ${target}`;
+    case 'ANNOUNCEMENT_EDITED':
+      return `Edited the notice ${target}`;
+    case 'ANNOUNCEMENT_PUBLISHED': {
+      const shownTo = text(after, 'shownTo');
+      return shownTo ? `Published the notice ${target} to ${shownTo}` : `Published the notice ${target}`;
+    }
+    case 'ANNOUNCEMENT_REMOVED':
+      return `Removed the notice ${target}`;
     default:
       return `${auditActionLabel(event.action)}: ${target}`;
   }
@@ -403,6 +424,10 @@ const FIELD_LABELS: Record<string, string> = {
   amount: 'Amount',
   role: 'Role',
   roleName: 'Role name',
+  title: 'Title',
+  body: 'Message',
+  shownTo: 'Who gets it',
+  expiresOn: 'Show until',
   resolveNote: 'Note to tenant',
   cancelReason: 'Reason',
   cancelledBy: 'Cancelled by',

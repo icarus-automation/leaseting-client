@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { InputNumber } from 'primeng/inputnumber';
 
 import type {
@@ -23,6 +22,7 @@ import type {
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { PESO_MAX_MESSAGE } from '../../../../shared/ui/peso-input/peso-text.util';
 import { ChargeLines } from '../components/charge-lines/charge-lines';
 import {

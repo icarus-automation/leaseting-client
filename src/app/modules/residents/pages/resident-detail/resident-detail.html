@@ -318,7 +318,7 @@
               (change)="onDocumentPicked($event)"
             />
           </div>
-          <p class="text-[12px] text-muted">Contracts, IDs, and receipts. PDF or image, up to 10 MB.</p>
+          <p class="text-[12px] text-muted">Contracts, IDs, and receipts. PDF or image, up to 10 MB. Only staff see a document until you share it.</p>
 
           @if (t.documents.length === 0) {
             <p class="rounded-base border border-dashed border-border px-4 py-6 text-center text-[13px] text-muted">
@@ -327,45 +327,71 @@
           } @else {
             <ul class="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
               @for (document of t.documents; track document.id) {
-                <li class="flex items-center gap-3 rounded-base border border-border bg-background p-3">
-                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-base bg-surface">
-                    <svg [pIcon]="documentIcon(document)" class="text-muted" [size]="16" aria-hidden="true"></svg>
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate text-[13px] font-medium text-heading">{{ document.label || document.fileName }}</span>
-                    <span class="block text-[12px] text-muted">{{ fileSizeLabel(document.sizeBytes) }} · {{ document.createdAt | date: 'MMM d, y' }}</span>
-                  </span>
-                  @if (canViewDocuments()) {
-                    <button
-                      type="button"
-                      appButton variant="secondary" size="xs"
-                      class="shrink-0"
-                      [attr.aria-label]="'Open ' + (document.label || document.fileName)"
-                      (click)="openDocument(document, false)"
-                    >
-                      Open
-                    </button>
-                    <button
-                      type="button"
-                      appButton variant="secondary" size="xs"
-                      class="shrink-0"
-                      [attr.aria-label]="'Download ' + (document.label || document.fileName)"
-                      (click)="openDocument(document, true)"
-                    >
-                      Download
-                    </button>
-                  }
-                  @if (canManage()) {
-                    <button
-                      type="button"
-                      appButton variant="danger-quiet" size="icon-xs"
-                      class="shrink-0"
-                      [attr.aria-label]="'Delete ' + document.fileName"
-                      [disabled]="deletingDocumentId() === document.id"
-                      (click)="confirmDeleteDocument(document)"
-                    >
-                      <svg pIcon="trash" [size]="12" aria-hidden="true"></svg>
-                    </button>
+                <li class="flex flex-col rounded-base border border-border bg-background">
+                  <div class="flex items-center gap-3 p-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-base bg-surface">
+                      <svg [pIcon]="documentIcon(document)" class="text-muted" [size]="16" aria-hidden="true"></svg>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate text-[13px] font-medium text-heading">{{ document.label || document.fileName }}</span>
+                      <span class="block text-[12px] text-muted">{{ fileSizeLabel(document.sizeBytes) }} · {{ document.createdAt | date: 'MMM d, y' }}</span>
+                    </span>
+                    @if (canViewDocuments()) {
+                      <button
+                        type="button"
+                        appButton variant="secondary" size="xs"
+                        class="shrink-0"
+                        [attr.aria-label]="'Open ' + (document.label || document.fileName)"
+                        (click)="openDocument(document, false)"
+                      >
+                        Open
+                      </button>
+                      <button
+                        type="button"
+                        appButton variant="secondary" size="xs"
+                        class="shrink-0"
+                        [attr.aria-label]="'Download ' + (document.label || document.fileName)"
+                        (click)="openDocument(document, true)"
+                      >
+                        Download
+                      </button>
+                    }
+                    @if (canManage()) {
+                      <button
+                        type="button"
+                        appButton variant="danger-quiet" size="icon-xs"
+                        class="shrink-0"
+                        [attr.aria-label]="'Delete ' + document.fileName"
+                        [disabled]="deletingDocumentId() === document.id"
+                        (click)="confirmDeleteDocument(document)"
+                      >
+                        <svg pIcon="trash" [size]="12" aria-hidden="true"></svg>
+                      </button>
+                    }
+                  </div>
+                  @if (document.sharedAt !== undefined) {
+                    <div class="mt-auto flex min-h-10 items-center justify-between gap-3 border-t border-border px-3 py-1.5">
+                      <span class="min-w-0 text-[12px] text-muted">
+                        @if (document.sharedAt) {
+                          <span class="font-medium text-heading">Shared with {{ kind() }}</span> · {{ document.sharedAt | date: 'MMM d, y' }}
+                        } @else {
+                          Only staff can see this
+                        }
+                      </span>
+                      @if (canManage()) {
+                        <button
+                          type="button"
+                          appButton variant="secondary" size="xs"
+                          class="shrink-0"
+                          [attr.aria-label]="(document.sharedAt ? 'Stop sharing ' : 'Share ') + (document.label || document.fileName)"
+                          [loading]="sharingDocumentId() === document.id"
+                          [disabled]="sharingDocumentId() !== null"
+                          (click)="toggleDocumentSharing(document)"
+                        >
+                          {{ document.sharedAt ? 'Stop sharing' : 'Share' }}
+                        </button>
+                      }
+                    </div>
                   }
                 </li>
               }

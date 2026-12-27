@@ -236,6 +236,40 @@
       </div>
     </section>
 
+    @if (showContact()) {
+      <section class="flex flex-col gap-4 border-t border-border py-5" aria-labelledby="property-contact-heading">
+        <div class="flex flex-col gap-1">
+          <h3 class="text-[12px] font-semibold uppercase tracking-[0.04em] text-muted" id="property-contact-heading">Contact for residents</h3>
+          <p class="text-[12px] text-muted">
+            Shown in Residence Care. Leave blank if they should contact the office in Settings › Organization.
+          </p>
+        </div>
+        <div class="grid items-start gap-x-4 gap-y-4 md:grid-cols-2">
+          @for (field of contactFields; track field.control) {
+            @let contactError = errors.fieldError(field.control, contactErrors);
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <label class="text-[13px] font-medium text-heading" [attr.for]="field.id">
+                {{ field.label }} <span class="font-normal text-muted">(optional)</span>
+              </label>
+              <input
+                [id]="field.id"
+                [type]="field.type"
+                autocomplete="off"
+                class="h-10 rounded-base border border-border bg-background px-3 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
+                [formControlName]="field.control"
+                [placeholder]="field.placeholder"
+                [attr.aria-invalid]="!!contactError"
+                [attr.aria-describedby]="contactError ? field.id + '-error' : null"
+              />
+              @if (contactError) {
+                <p class="text-[12.5px] text-destructive" [id]="field.id + '-error'">{{ contactError }}</p>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    }
+
     <section class="flex flex-col gap-4 border-t border-border pt-5" aria-labelledby="property-pricing-heading">
       <h3 class="text-[12px] font-semibold uppercase tracking-[0.04em] text-muted" id="property-pricing-heading">Pricing and utilities</h3>
 

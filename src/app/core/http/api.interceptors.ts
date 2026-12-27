@@ -32,11 +32,14 @@ export const envelopeInterceptor: HttpInterceptorFn = (req, next) => {
   );
 };
 
+/** What `AuthService` reads to open a session: signed out, all of them can answer 401. */
+const SESSION_PROBES = [ME_ENDPOINT, AUTH_ENDPOINTS.organizationList, AUTH_ENDPOINTS.getSession];
+
 /**
  * A 401 from an in-app API call means the session expired or was revoked —
  * reset to the login screen. Excluded: the sign-in calls themselves, the
  * public invitation routes (a 401 there is a wrong password on the accept
- * page, not a lost session), and the `/users/me` session probe (the route
+ * page, not a lost session), and the reads that open a session (the route
  * guards own that redirect — navigating from here while a guard is resolving
  * cancels the guard's navigation and re-triggers it, an infinite loop).
  */
@@ -46,7 +49,7 @@ export const sessionExpiredInterceptor: HttpInterceptorFn = (req, next) => {
     req.url.endsWith(AUTH_ENDPOINTS.signInEmail) ||
     req.url.endsWith(AUTH_ENDPOINTS.signInSocial) ||
     Object.values(INVITATION_ENDPOINTS).some((path) => req.url.endsWith(path));
-  const isSessionProbe = req.url.endsWith(ME_ENDPOINT);
+  const isSessionProbe = SESSION_PROBES.some((path) => req.url.endsWith(path));
 
   return next(req).pipe(
     tap({

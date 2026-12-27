@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { combineLatest, map, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -11,6 +10,7 @@ import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { AccessCatalogService } from '../../services/access-catalog.service';
 import { RolesService } from '../../services/roles.service';

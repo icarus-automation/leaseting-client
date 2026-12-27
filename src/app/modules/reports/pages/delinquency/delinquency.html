@@ -173,7 +173,10 @@
 
       <h2 class="font-heading text-[15px] font-semibold text-heading">Who to chase</h2>
 
-      <div class="relative overflow-x-auto rounded-base border border-border print:overflow-visible print:rounded-none">
+      <div
+        #list
+        class="relative scroll-mt-20 overflow-x-auto rounded-base border border-border print:overflow-visible print:rounded-none"
+      >
         <table class="w-full min-w-[40rem] border-collapse text-left print:min-w-0">
           <caption class="sr-only">
             Tenants who are behind or repeatedly late, worst first, with the reminders already sent to them.
@@ -190,7 +193,7 @@
             </tr>
           </thead>
 
-          @for (resident of data.residents; track resident.residentId) {
+          @for (resident of pager.rows(); track resident.residentId) {
             <tbody class="border-b border-border last:border-b-0">
               <tr class="transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none">
                 <th scope="row" class="px-4 py-3 text-left font-normal">
@@ -268,7 +271,7 @@
                       [attr.aria-label]="
                         (isExpanded(resident.residentId) ? 'Hide' : 'Show') + ' the chase history for ' + resident.residentName
                       "
-                      (click)="toggle(resident.residentId)"
+                      (click)="toggle(resident)"
                     >
                       <span>History</span>
                       <svg
@@ -286,7 +289,22 @@
               @if (isExpanded(resident.residentId)) {
                 <tr class="bg-surface">
                   <td colspan="5" class="px-4 py-3">
-                    @if (resident.reminders.length === 0) {
+                    @if (histories.stateOf(resident.residentId); as state) {
+                      @if (state.status === 'loading') {
+                        <p class="text-[12.5px] text-muted" role="status">Loading reminders...</p>
+                      } @else {
+                        <p class="text-[12.5px] text-destructive" role="alert">
+                          {{ state.message }}
+                          <button
+                            type="button"
+                            class="ml-1 font-medium text-primary hover:underline"
+                            (click)="histories.load(resident.residentId)"
+                          >
+                            Retry
+                          </button>
+                        </p>
+                      }
+                    } @else if (resident.reminders.length === 0) {
                       <p class="text-[12.5px] text-muted">
                         Nothing has been sent to {{ resident.residentName }} yet. Reminders start three days before
                         a bill is due.
@@ -313,6 +331,13 @@
           }
         </table>
       </div>
+
+      <app-pagination
+        class="empty:hidden print:hidden"
+        noun="tenants"
+        [meta]="pager.meta()"
+        (pageChange)="pager.open($event, list)"
+      />
 
       <div class="flex flex-col gap-1.5 text-[12.5px] leading-relaxed text-muted print:hidden">
         <p>

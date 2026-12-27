@@ -13,7 +13,6 @@ import {
 import { DatePipe, formatDate } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
 import { DatePicker } from 'primeng/datepicker';
 
@@ -30,6 +29,7 @@ import { PhpCurrencyPipe, formatPhp } from '../../../../shared/pipes/php-currenc
 import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { PrivateImage } from '../../../../shared/ui/private-image/private-image';
 import { ReasonDialog } from '../../../../shared/ui/reason-dialog/reason-dialog';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';

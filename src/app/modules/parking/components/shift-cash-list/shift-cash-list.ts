@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import type { ParkingOverviewShift } from '../../../../core/models/parking-overview.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { varianceLabel, varianceState } from '../../utils/parking-overview.util';
 
 @Component({

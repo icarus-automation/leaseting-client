@@ -1,9 +1,10 @@
 import type { Permission } from '../../core/auth/permissions';
+import type { IconName } from '../../shared/ui/icon/icon-set';
 
 export interface SettingsCard {
   label: string;
   description: string;
-  icon: string;
+  icon: IconName;
   route: string;
   /** Left out: everyone sees it. */
   permission?: Permission;

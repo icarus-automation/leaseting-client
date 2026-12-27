@@ -1,31 +1,41 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Avatar, type AvatarSize } from './avatar';
-import { AVATAR_COLORS, avatarColor, initialsOf } from './avatar.util';
+import { AVATAR_TONES, EMBLEM_BOX, NEUTRAL_TONE, emblemOf } from './avatar.util';
 
-describe('initialsOf', () => {
-  it('takes the first and last initials, or just the first when one fits', () => {
-    expect(initialsOf('Ana Maria Cruz')).toBe('AC');
-    expect(initialsOf('Ana Maria Cruz', 1)).toBe('A');
-    expect(initialsOf('  ana ')).toBe('A');
-    expect(initialsOf('ñina 𠮷田')).toBe('Ñ𠮷');
-    expect(initialsOf('  ')).toBe('');
-  });
-});
+const NAMES = ['Ana', 'Ben', 'Carla', 'Diego', 'Grace', 'Lauren', 'Maria', 'Tom'].flatMap((first) =>
+  ['Cruz', 'Garcia', 'Lim', 'Mendoza', 'Pasiliao', 'Reyes', 'Santos', 'Tan'].map((last) => `${first} ${last}`),
+);
 
-describe('avatarColor', () => {
-  it('gives one name one color, however it is spaced, capitalized or encoded', () => {
-    const color = avatarColor('Ana Peña');
-    expect(AVATAR_COLORS).toContain(color);
-    expect(avatarColor('  ana   PEÑA ')).toBe(color);
-    expect(avatarColor('Ana Pen\u0303a')).toBe(color);
+describe('emblemOf', () => {
+  it('gives one name one emblem, however it is spaced, capitalized or encoded', () => {
+    const emblem = emblemOf('Ana Peña');
+    expect(emblemOf('  ana   PEÑA ')).toEqual(emblem);
+    expect(emblemOf('Ana Pen\u0303a')).toEqual(emblem);
   });
 
-  it('uses the whole palette', () => {
-    const names = ['Ana', 'Ben', 'Carla', 'Diego', 'Grace', 'Lauren', 'Maria', 'Tom'].flatMap((first) =>
-      ['Cruz', 'Lim', 'Reyes', 'Santos', 'Tan'].map((last) => `${first} ${last}`),
-    );
-    expect(new Set(names.map(avatarColor)).size).toBe(AVATAR_COLORS.length);
+  it('uses every tone, and rarely draws two people alike', () => {
+    const emblems = NAMES.map(emblemOf);
+    expect(new Set(emblems.map(({ tone }) => tone))).toEqual(new Set(AVATAR_TONES));
+    expect(new Set(emblems.map((emblem) => JSON.stringify(emblem))).size).toBeGreaterThan(NAMES.length * 0.8);
+  });
+
+  it('mirrors left to right, in two shades', () => {
+    for (const name of NAMES) {
+      const { shapes } = emblemOf(name);
+      const mirrored = shapes.map((shape) => ({ ...shape, x: EMBLEM_BOX - shape.x - shape.width }));
+      expect(mirrored, name).toEqual(expect.arrayContaining(shapes));
+      expect(new Set(shapes.map(({ soft }) => soft)).size, name).toBe(2);
+    }
+  });
+
+  it('keeps every shape whole, clear of the edge of the circle', () => {
+    const middle = EMBLEM_BOX / 2;
+    for (const { x, y, width, height, radius } of NAMES.flatMap((name) => emblemOf(name).shapes)) {
+      const reach = (start: number, length: number) =>
+        Math.max(Math.abs(start + radius - middle), Math.abs(start + length - radius - middle));
+      expect(Math.hypot(reach(x, width), reach(y, height)) + radius).toBeLessThan(middle - 1.5);
+    }
   });
 });
 
@@ -42,37 +52,41 @@ describe('Avatar', () => {
   });
 
   const host = () => fixture.nativeElement as HTMLElement;
-  const text = () => host().textContent?.trim();
   const photo = () => host().querySelector('img');
+  const drawn = () => [...host().querySelectorAll<SVGRectElement>('svg rect')];
+  const emblem = emblemOf('Ana Cruz');
 
   it.each([
-    [24, 'size-6', 'A'],
-    [32, 'size-8', 'AC'],
-    [40, 'size-10', 'AC'],
-    [64, 'size-16', 'AC'],
-  ] as const)('is a %dpx circle (%s) reading %s', (size, sizeClass, initials) => {
+    [24, 'size-6'],
+    [32, 'size-8'],
+    [40, 'size-10'],
+    [64, 'size-16'],
+  ] as const)('is a %dpx circle (%s) with the same emblem', (size, sizeClass) => {
     render({ name: 'Ana Cruz', size });
 
-    expect([...host().classList]).toEqual(expect.arrayContaining(['rounded-full', sizeClass, avatarColor('Ana Cruz')]));
-    expect(text()).toBe(initials);
+    expect([...host().classList]).toEqual(expect.arrayContaining(['rounded-full', 'border', sizeClass, emblem.tone]));
+    expect(drawn().map((rect) => ['x', 'y', 'width', 'rx'].map((name) => Number(rect.getAttribute(name))))).toEqual(
+      emblem.shapes.map(({ x, y, width, radius }) => [x, y, width, radius]),
+    );
+    expect(drawn()[0].namespaceURI).toBe('http://www.w3.org/2000/svg');
     expect(host().getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('shows the photo instead of the initials', () => {
+  it('shows the photo instead of the emblem', () => {
     render({ name: 'Ana Cruz', photoUrl: 'https://cdn.example/ana.jpg' });
 
     expect(photo()?.getAttribute('src')).toBe('https://cdn.example/ana.jpg');
-    expect(text()).toBe('');
+    expect(drawn()).toEqual([]);
   });
 
-  it('falls back to the initials when the photo will not load, and tries a new one', () => {
+  it('falls back to the emblem when the photo will not load, and tries a new one', () => {
     render({ name: 'Ana Cruz', photoUrl: 'https://cdn.example/broken.jpg' });
     photo()!.dispatchEvent(new Event('error'));
     fixture.detectChanges();
 
     expect(photo()).toBeNull();
-    expect(text()).toBe('AC');
-    expect(host().classList).toContain(avatarColor('Ana Cruz'));
+    expect(drawn()).toHaveLength(emblem.shapes.length);
+    expect(host().classList).toContain(emblem.tone);
 
     render({ name: 'Ana Cruz', photoUrl: 'https://cdn.example/new.jpg' });
     expect(photo()?.getAttribute('src')).toBe('https://cdn.example/new.jpg');
@@ -80,16 +94,17 @@ describe('Avatar', () => {
 
   it('is grey when muted, with or without a photo', () => {
     render({ name: 'Ana Cruz', muted: true });
-    expect(host().classList).toContain('text-muted');
-    expect(host().classList).not.toContain(avatarColor('Ana Cruz'));
+    expect(host().classList).toContain(NEUTRAL_TONE);
+    expect(host().classList).not.toContain(emblem.tone);
+    expect(drawn()).toHaveLength(emblem.shapes.length);
 
     render({ name: 'Ana Cruz', muted: true, photoUrl: 'https://cdn.example/ana.jpg' });
     expect(photo()?.classList).toContain('grayscale');
   });
 
-  it('stays neutral until there is a name', () => {
+  it('stays a neutral dot until there is a name', () => {
     render({ name: ' ' });
-    expect(text()).toBe('·');
-    expect(host().classList).toContain('text-muted');
+    expect(drawn()).toHaveLength(1);
+    expect(host().classList).toContain(NEUTRAL_TONE);
   });
 });

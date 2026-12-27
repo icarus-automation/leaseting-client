@@ -12,10 +12,10 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { billName } from '../../../../shared/utils/bill-name.util';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
 
 import { AuthService } from '../../../../core/auth/auth.service';

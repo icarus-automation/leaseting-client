@@ -10,13 +10,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { PropertyTypeResponse } from '../../../../core/models/property-type.types';
 import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import { ARCHIVE_VIEWS, type ArchiveView, inArchiveView } from '../../../../shared/utils/archive-view.util';

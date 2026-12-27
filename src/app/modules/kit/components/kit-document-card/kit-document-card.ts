@@ -15,10 +15,10 @@ import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { MessageService } from 'primeng/api';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import type { KitChatMessage, KitDocument } from '../../kit-chat.types';
 import { KitChatService } from '../../services/kit-chat.service';
 

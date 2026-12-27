@@ -1,5 +1,7 @@
 import { Component, ChangeDetectionStrategy, input } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
+
+import { PIcon } from '../icon/icon';
+import type { IconName } from '../icon/icon-set';
 
 @Component({
   selector: 'app-coming-soon',
@@ -42,7 +44,7 @@ import { PIcon } from '@primeicons/angular/p-icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ComingSoon {
-  readonly icon = input('clock');
+  readonly icon = input<IconName>('clock');
   readonly title = input.required<string>();
   readonly description = input.required<string>();
   readonly features = input.required<string[]>();

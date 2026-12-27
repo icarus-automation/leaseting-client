@@ -6,7 +6,7 @@ import { of } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import type { Permission } from '../../../../core/auth/permissions';
-import type { ParkingPass } from '../../../../core/models/parking-pass.types';
+import type { ParkingPassListItem } from '../../../../core/models/parking-pass.types';
 import { FormDialog } from '../../../../shared/ui/form-dialog/form-dialog';
 import { ParkingPassesService } from '../../services/parking-passes.service';
 import { RenewPassDialog } from './renew-pass-dialog';
@@ -33,8 +33,8 @@ const PASS = {
   paidUntil: '2026-11-10',
   graceDays: 0,
   autoRenew: false,
-  payments: [{ periodEnd: '2026-11-10', anchorDay: 10 }],
-} as ParkingPass;
+  anchorDay: 10,
+} as ParkingPassListItem;
 
 describe('RenewPassDialog payment date', () => {
   const passes = { sellDestinations: vi.fn(), renew: vi.fn() };
@@ -42,7 +42,7 @@ describe('RenewPassDialog payment date', () => {
   let fixture: ComponentFixture<RenewPassDialog>;
   let component: RenewPassDialog;
 
-  async function open(pass: ParkingPass = PASS): Promise<void> {
+  async function open(pass: ParkingPassListItem = PASS): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [RenewPassDialog],
       providers: [

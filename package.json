@@ -24,7 +24,7 @@
     "@fullcalendar/core": "6.1.20",
     "@fullcalendar/daygrid": "6.1.20",
     "@fullcalendar/list": "6.1.20",
-    "@primeicons/angular": "8.0.0-rc.1",
+    "@primeicons/core": "8.0.0-rc.1",
     "@primeuix/themes": "2.0.3",
     "@rive-app/canvas": "2.57.1",
     "@tanstack/angular-hotkeys": "1.1.0",

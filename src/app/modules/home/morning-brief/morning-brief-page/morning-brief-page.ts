@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import type { Permission } from '../../../../core/auth/permissions';
@@ -11,6 +10,7 @@ import { MorningBriefService } from '../../../../core/morning-brief/morning-brie
 import type { MorningBrief, MorningBriefList } from '../../../../core/morning-brief/morning-brief.types';
 import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { BriefGlance } from '../brief-glance/brief-glance';
 import { BriefPropertySelect } from '../brief-property-select/brief-property-select';

@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Chart } from '@tanstack/charts/angular';
 
 import type { ParkingRevenueGranularity } from '../../../../core/models/parking-overview.types';
 import { formatPhp, PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { SegmentedControl } from '../../../../shared/ui/segmented-control/segmented-control';
 import type { SegmentedOption } from '../../../../shared/ui/segmented-control/segmented-control';
 import { ParkingOverviewService } from '../../../parking/services/parking-overview.service';

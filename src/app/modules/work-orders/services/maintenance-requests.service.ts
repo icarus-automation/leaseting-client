@@ -46,6 +46,13 @@ export class MaintenanceRequestsService {
     return this.move(id, 'reopen', withPhotos({ reopenNote: reopenNote.trim() }, photos));
   }
 
+  /** Adds a reply the tenant reads, or an internal note. Answers with the whole thread. */
+  comment(id: string, body: string, isInternal: boolean): Observable<StaffMaintenanceRequest> {
+    return this.http
+      .post<ApiMaintenanceRequest>(`${this.base}/${id}/comments`, { body: body.trim(), isInternal })
+      .pipe(map(withLifecycleDefaults));
+  }
+
   private move(id: string, step: string, body: RequestBody | null): Observable<StaffMaintenanceRequest> {
     return this.http
       .post<ApiMaintenanceRequest>(`${this.base}/${id}/${step}`, body)

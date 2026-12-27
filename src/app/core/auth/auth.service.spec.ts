@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { API_BASE_URL, AUTH_ENDPOINTS, ME_ENDPOINT } from '../config/api';
+import { WrongAppError } from './audience.util';
 import { AuthService } from './auth.service';
 import { REPORT_PERMISSIONS } from './permissions';
 
@@ -28,7 +29,9 @@ describe('AuthService.updateActiveOrganization', () => {
     http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.organizationList}`).flush([
       { id: 'org-1', name: 'Old Name', slug: 'old', logo: 'https://cdn.example/old.png' },
     ]);
-    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.setActiveOrganization}`).flush({});
+    http
+      .expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.getSession}`)
+      .flush({ session: { activeOrganizationId: 'org-1' } });
   });
 
   afterEach(() => http.verify());
@@ -83,8 +86,84 @@ describe('AuthService permissions and organizations', () => {
     auth.ensureSession().subscribe();
     http.expectOne(`${API_BASE_URL}${ME_ENDPOINT}`).flush(body);
     http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.organizationList}`).flush([twoOrganizations[0]]);
-    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.setActiveOrganization}`).flush({});
+    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.getSession}`).flush({ session: { activeOrganizationId: 'org-1' } });
   }
+
+  it('opens a signed-in page in one round trip: three reads together, and nothing set again', () => {
+    let restored: boolean | undefined;
+    auth.ensureSession().subscribe((value) => (restored = value));
+
+    const sent = http.match(() => true);
+    expect(sent.map((request) => `${request.request.method} ${request.request.url.slice(API_BASE_URL.length)}`)).toEqual([
+      `GET ${ME_ENDPOINT}`,
+      `GET ${AUTH_ENDPOINTS.organizationList}`,
+      `GET ${AUTH_ENDPOINTS.getSession}`,
+    ]);
+    // Any order: the page opens once all three are in.
+    sent[2].flush({ session: { activeOrganizationId: 'org-1' } });
+    sent[1].flush([twoOrganizations[0]]);
+    expect(restored).toBeUndefined();
+    sent[0].flush(me({ permissions: ['bills:view'] }));
+
+    expect(restored).toBe(true);
+    expect(auth.activeOrganization()?.id).toBe('org-1');
+    expect(auth.can('bills:view')).toBe(true);
+  });
+
+  it.each([
+    ['has none open', { session: { activeOrganizationId: null } }],
+    ['has one open that the account has left', { session: { activeOrganizationId: 'org-left' } }],
+  ])('opens the only organization, then re-reads /users/me, when the session %s', (_case, session) => {
+    auth.ensureSession().subscribe();
+    http.expectOne(`${API_BASE_URL}${ME_ENDPOINT}`).flush(me());
+    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.organizationList}`).flush([twoOrganizations[0]]);
+    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.getSession}`).flush(session);
+    const setActive = http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.setActiveOrganization}`);
+    expect(setActive.request.body).toEqual({ organizationId: 'org-1' });
+    setActive.flush({});
+    http.expectOne(`${API_BASE_URL}${ME_ENDPOINT}`).flush(me({ permissions: ['bills:view'] }));
+
+    expect(auth.activeOrganization()?.id).toBe('org-1');
+    expect(auth.can('bills:view')).toBe(true);
+  });
+
+  it('sets the organization active when the session itself could not be read', () => {
+    auth.ensureSession().subscribe();
+    http.expectOne(`${API_BASE_URL}${ME_ENDPOINT}`).flush(me());
+    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.organizationList}`).flush([twoOrganizations[0]]);
+    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.getSession}`).flush(null, { status: 500, statusText: 'Down' });
+    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.setActiveOrganization}`).flush({});
+    http.expectOne(`${API_BASE_URL}${ME_ENDPOINT}`).flush(me());
+
+    expect(auth.activeOrganization()?.id).toBe('org-1');
+  });
+
+  it('answers false when signed out, whichever read comes back first', () => {
+    let restored: boolean | undefined;
+    auth.ensureSession().subscribe((value) => (restored = value));
+    const signedOut = { status: 401, statusText: 'Unauthorized' };
+    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.getSession}`).flush(null);
+    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.organizationList}`).flush(null, signedOut);
+    expect(restored).toBeUndefined();
+    http.expectOne(`${API_BASE_URL}${ME_ENDPOINT}`).flush(null, signedOut);
+
+    expect(restored).toBe(false);
+    expect(auth.isAuthenticated()).toBe(false);
+  });
+
+  it('signs an account from another app out even when its organizations could not be read', () => {
+    let failure: unknown;
+    auth.signIn({ email: 'ana@leaseting.com', password: 'a-long-password' }).subscribe({ error: (error) => (failure = error) });
+    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.signInEmail}`).flush({});
+    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.getSession}`).flush(null);
+    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.organizationList}`).flush(null, { status: 403, statusText: 'Forbidden' });
+    expect(failure).toBeUndefined();
+    http.expectOne(`${API_BASE_URL}${ME_ENDPOINT}`).flush(me({ audience: 'resident' }));
+    http.expectOne(`${API_BASE_URL}${AUTH_ENDPOINTS.signOut}`).flush({});
+
+    expect(failure).toBeInstanceOf(WrongAppError);
+    expect(auth.isAuthenticated()).toBe(false);
+  });
 
   it('answers can() from the codes /users/me lists, ignoring codes it does not know', () => {
     restoreWithOneOrganization(me({ permissions: ['members:view', 'bills:view', 'reports:export'] }));

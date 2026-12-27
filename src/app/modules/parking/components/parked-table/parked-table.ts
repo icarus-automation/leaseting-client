@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { PIcon } from '@primeicons/angular/p-icon';
 import type { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 
 import type { ParkingOverviewSession } from '../../../../core/models/parking-overview.types';
 import { Button } from '../../../../shared/ui/button/button';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { showPopupMenu } from '../../../../shared/utils/popup-menu.util';
 import { LONG_STAY_MINUTES, elapsedLabel, elapsedMinutes } from '../../utils/parking-overview.util';

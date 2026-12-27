@@ -45,7 +45,7 @@ describe('operations calendar interactions', () => {
     fixture.destroy();
     vi.useRealTimers();
     vi.unstubAllGlobals();
-    vi.clearAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('mounts the real Angular calendar and queries just the displayed month', () => {
@@ -240,6 +240,64 @@ describe('operations calendar interactions', () => {
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('.fc-dayGridWeek-view')).toBeTruthy();
     expect(day().querySelector('.fc-daygrid-more-link')?.textContent?.trim()).toBe('+2 more');
+  });
+
+  const busyDay = (count: number) => Array.from({ length: count }, (_, index) => ({
+    ...entry, id: `bill-${index}`, title: `Rent due ${String(index).padStart(2, '0')}`,
+  }));
+
+  it('draws only the first entries of a busy day, and every one of them in its popover', async () => {
+    requests[0].next(feed(busyDay(40)));
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    const link = root.querySelector<HTMLElement>('.fc-daygrid-more-link')!;
+
+    expect(root.querySelectorAll('.fc-daygrid-event').length).toBeLessThanOrEqual(3);
+    expect(link.textContent).toBe('+38 more');
+    expect(link.getAttribute('aria-expanded')).toBe('false');
+    // The page's own counts are of every entry, not of the ones drawn.
+    expect(component.filtered()).toHaveLength(40);
+
+    // FullCalendar places its popover by `offsetParent`, which jsdom leaves null.
+    vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
+    link.click();
+    // It opens the popover on its own schedule, after Angular has settled.
+    await vi.waitFor(() => expect(root.querySelector('.fc-popover')).not.toBeNull());
+    const listed = [...root.querySelectorAll('.fc-popover .ops-event-line-title')].map((title) => title.textContent);
+    expect(listed).toEqual(busyDay(40).map((item) => `${item.title} · 4B`));
+    expect(root.querySelector('.fc-daygrid-more-link')?.textContent).toBe('+38 more');
+  });
+
+  it("follows a search in the day's count when the entries drawn stay the same", async () => {
+    requests[0].next(feed([...busyDay(5), { ...entry, id: 'z', title: 'Water due', status: 'PAID' }]));
+    await fixture.whenStable();
+    const count = () => fixture.nativeElement.querySelector('.fc-daygrid-more-link').textContent;
+    expect(count()).toBe('+4 more');
+
+    component.setState({ q: 'rent' });
+    await fixture.whenStable();
+    expect(count()).toBe('+3 more');
+  });
+
+  it('shows the first entries of a busy agenda day, then all of them', async () => {
+    document.body.appendChild(fixture.nativeElement);
+    requests[0].next(feed([...busyDay(40), { ...entry, id: 'quiet', date: '2026-09-09' }]));
+    component.changeView('agenda');
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    const rows = () => root.querySelectorAll('.fc-list-event');
+    expect(rows()).toHaveLength(5 + 1 + 1);
+
+    const showAll = [...root.querySelectorAll<HTMLElement>('.fc-list-event button')];
+    expect(showAll.map((button) => button.textContent?.trim())).toEqual(['Show all 40 entries for September 4']);
+    showAll[0].click();
+    await fixture.whenStable();
+
+    expect(rows()).toHaveLength(41);
+    expect(root.querySelector('.fc-list-event button')).toBeNull();
+    expect(root.querySelector('app-entry-popover')).toBeNull();
+    expect((document.activeElement as HTMLElement).dataset['date']).toBe('2026-09-04');
+    root.remove();
   });
 
   it('keeps its natural height on a small screen', () => {

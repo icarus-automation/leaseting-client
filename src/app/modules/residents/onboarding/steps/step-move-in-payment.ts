@@ -15,7 +15,6 @@ import {
 import { formatDate } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { DatePicker } from 'primeng/datepicker';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -31,6 +30,7 @@ import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { PaymentMethodFields } from '../../../../shared/ui/payment-method-fields/payment-method-fields';
 import {
   createPaymentMethodGroup,

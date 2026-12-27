@@ -78,6 +78,58 @@
             </span>
           </div>
 
+          @if (current.profile.contactPhone !== undefined) {
+            @let contactPhoneError = errors.fieldError('contactPhone', phoneErrors);
+            <div class="flex w-full flex-col gap-1.5">
+              <label class="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-muted" for="organization-contact-phone">
+                Contact phone <span class="font-normal normal-case tracking-normal">(optional)</span>
+              </label>
+              <input
+                id="organization-contact-phone"
+                type="tel"
+                formControlName="contactPhone"
+                autocomplete="tel"
+                placeholder="(02) 8123 4567"
+                [readonly]="!canEdit()"
+                [attr.aria-readonly]="!canEdit()"
+                [attr.aria-invalid]="!!contactPhoneError"
+                [attr.aria-describedby]="(contactPhoneError ? 'organization-contact-phone-error ' : '') + 'organization-contact-phone-help'"
+                class="h-10 w-full rounded-base border border-border bg-background px-2.5 text-[13px] text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out focus:border-primary focus:ring-[3px] focus:ring-ring aria-[invalid=true]:border-destructive motion-reduce:transition-none"
+              />
+              @if (contactPhoneError) {
+                <span class="text-[12.5px] text-destructive" id="organization-contact-phone-error">{{ contactPhoneError }}</span>
+              }
+              <span class="text-[12.5px] leading-relaxed text-muted" id="organization-contact-phone-help">
+                Tenants see this in Residence Care, with your address and contact email.
+              </span>
+            </div>
+
+            @let officeHoursError = errors.fieldError('officeHours');
+            <div class="flex w-full flex-col gap-1.5">
+              <label class="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-muted" for="organization-office-hours">
+                Office hours <span class="font-normal normal-case tracking-normal">(optional)</span>
+              </label>
+              <input
+                id="organization-office-hours"
+                type="text"
+                formControlName="officeHours"
+                autocomplete="off"
+                placeholder="Mon to Sat, 9 AM to 6 PM"
+                [readonly]="!canEdit()"
+                [attr.aria-readonly]="!canEdit()"
+                [attr.aria-invalid]="!!officeHoursError"
+                [attr.aria-describedby]="(officeHoursError ? 'organization-office-hours-error ' : '') + 'organization-office-hours-help'"
+                class="h-10 w-full rounded-base border border-border bg-background px-2.5 text-[13px] text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out focus:border-primary focus:ring-[3px] focus:ring-ring aria-[invalid=true]:border-destructive motion-reduce:transition-none"
+              />
+              @if (officeHoursError) {
+                <span class="text-[12.5px] text-destructive" id="organization-office-hours-error">{{ officeHoursError }}</span>
+              }
+              <span class="text-[12.5px] leading-relaxed text-muted" id="organization-office-hours-help">
+                Shown under your phone number.
+              </span>
+            </div>
+          }
+
           <div class="flex flex-wrap items-center gap-3">
             @if (canEdit()) {
               <button

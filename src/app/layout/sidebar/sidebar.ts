@@ -2,12 +2,12 @@ import { Component, ChangeDetectionStrategy, computed, effect, inject, untracked
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { AuthService } from '../../core/auth/auth.service';
 import { PendingPaymentSubmissionsService } from '../../core/payment-submissions/pending-payment-submissions.service';
 import { OpenRequestsService } from '../../core/work-orders/open-requests.service';
 import { visibleSettingsGroups } from '../../modules/settings/settings-nav';
 import { BrandLogo } from '../../shared/ui/brand-logo/brand-logo';
+import { PIcon } from '../../shared/ui/icon/icon';
 import { navLinkIsActive } from './nav-active.util';
 import { NAV_SECTIONS, type NavItem, SETTINGS_NAV, navItemOpensFor } from './nav-sections';
 

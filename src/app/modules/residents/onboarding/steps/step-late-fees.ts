@@ -10,11 +10,11 @@ import {
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import type { LateFeesStepData, OnboardingDetail, SavedLateFeesStep } from '../../../../core/models/onboarding.types';
 import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import {
   lateFeeFormValue,
   lateFeeGroup,

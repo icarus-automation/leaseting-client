@@ -32,17 +32,16 @@
   --chart-1:          var(--primary);
   --chart-2:          oklch(0.60 0.11 185);
 
-  /* Person avatars without a photo; app-avatar picks one from the name. White
-     initials are at least 5.6:1 on each. The hues stay clear of --success and
-     --destructive, so an avatar never reads as a status. */
-  --avatar-1: oklch(0.50 0.130 262);
-  --avatar-2: oklch(0.50 0.130 300);
-  --avatar-3: oklch(0.50 0.130 345);
-  --avatar-4: oklch(0.50 0.130 40);
-  --avatar-5: oklch(0.50 0.100 80);
-  --avatar-6: oklch(0.50 0.110 125);
-  --avatar-7: oklch(0.50 0.090 170);
-  --avatar-8: oklch(0.50 0.085 215);
+  /* Person avatars without a photo; app-avatar picks one from the name and draws
+     its emblem in it, over a light tint of the same hue. Cobalt, teal and sky
+     share the hues of --primary, --chart-2 and --vacant. Sage and sand are
+     greyer than --success and --warning, so an avatar never reads as a status. */
+  --avatar-cobalt:     oklch(0.65 0.140 264);
+  --avatar-teal:       oklch(0.69 0.095 185);
+  --avatar-sky:        oklch(0.70 0.110 235);
+  --avatar-periwinkle: oklch(0.67 0.120 290);
+  --avatar-sage:       oklch(0.70 0.085 138);
+  --avatar-sand:       oklch(0.75 0.095 70);
 
   /* TanStack Charts' built-in tooltip, in the app's surface, type, and radius. */
   --ts-chart-tooltip-background:    var(--background);
@@ -120,14 +119,12 @@
   --color-muted-vacant:       var(--muted-vacant);
   --color-chart-1:            var(--chart-1);
   --color-chart-2:            var(--chart-2);
-  --color-avatar-1:           var(--avatar-1);
-  --color-avatar-2:           var(--avatar-2);
-  --color-avatar-3:           var(--avatar-3);
-  --color-avatar-4:           var(--avatar-4);
-  --color-avatar-5:           var(--avatar-5);
-  --color-avatar-6:           var(--avatar-6);
-  --color-avatar-7:           var(--avatar-7);
-  --color-avatar-8:           var(--avatar-8);
+  --color-avatar-cobalt:      var(--avatar-cobalt);
+  --color-avatar-teal:        var(--avatar-teal);
+  --color-avatar-sky:         var(--avatar-sky);
+  --color-avatar-periwinkle:  var(--avatar-periwinkle);
+  --color-avatar-sage:        var(--avatar-sage);
+  --color-avatar-sand:        var(--avatar-sand);
   --color-surface-hover:      var(--surface-hover);
   --color-border-strong:      var(--border-strong);
   --color-ring:               var(--ring);

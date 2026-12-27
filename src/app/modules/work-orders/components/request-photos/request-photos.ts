@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, linkedSignal } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
+
+import { PIcon } from '../../../../shared/ui/icon/icon';
 
 type PhotoState = 'loading' | 'loaded' | 'failed';
 

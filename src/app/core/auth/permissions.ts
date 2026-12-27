@@ -30,6 +30,8 @@ export type Permission =
   | 'payment_destinations:manage'
   | 'maintenance_requests:view'
   | 'maintenance_requests:manage'
+  | 'announcements:view'
+  | 'announcements:manage'
   | 'parking:view'
   | 'parking:void'
   | 'parking_passes:sell'

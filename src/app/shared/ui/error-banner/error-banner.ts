@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Message } from 'primeng/message';
+
+import { PIcon } from '../icon/icon';
 
 @Component({
   selector: 'app-error-banner',

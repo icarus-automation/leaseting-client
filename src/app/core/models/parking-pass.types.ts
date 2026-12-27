@@ -97,6 +97,25 @@ export interface ParkingPass {
   openBills: ParkingPassBill[];
 }
 
+/** The month paid last, as a pass's row shows it. */
+export type ParkingPassLatestPayment = Pick<ParkingPassPayment, 'amount' | 'paidAt'>;
+
+/** A row of the paged list. The payments behind it load with the pass itself, when they are needed. */
+export interface ParkingPassListItem extends Omit<ParkingPass, 'payments'> {
+  latestPayment: ParkingPassLatestPayment | null;
+  /** The anchor day of the last paid month. Null on a pass without a payment. */
+  anchorDay: number | null;
+  /** True while a payment has money left that was not refunded. */
+  hasUnrefundedPayment: boolean;
+}
+
+export interface ParkingPassListQuery {
+  page: number;
+  limit: number;
+  propertyId?: string;
+  plate?: string;
+}
+
 /** A property the caller can sell passes at, as `GET /parking-passes/sell-properties` lists it. */
 export interface SellPassProperty {
   id: string;

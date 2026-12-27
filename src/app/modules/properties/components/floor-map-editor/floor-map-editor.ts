@@ -15,9 +15,9 @@ import {
 } from '@angular/core';
 import Konva from 'konva';
 
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import type { FloorDetail, FloorUnitItem } from '../../../../core/models/property.types';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { PLAN_MIN_HEIGHT_PX, PLAN_VIEWPORT_RESERVE_PX } from '../../floor-plan.constants';
 import { createPlanBoardLoad, PLAN_IMAGE_CROSS_ORIGIN } from '../../plan-board-load';
 import { Button } from '../../../../shared/ui/button/button';

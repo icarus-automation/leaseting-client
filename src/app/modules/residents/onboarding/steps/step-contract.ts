@@ -12,13 +12,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { ContractStepData, OnboardingDetail } from '../../../../core/models/onboarding.types';
 import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { ResidentsService } from '../../services/residents.service';
 
 const ACCEPTED_TYPES = 'application/pdf,image/png,image/jpeg,image/webp';

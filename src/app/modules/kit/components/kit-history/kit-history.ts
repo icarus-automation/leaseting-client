@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Tooltip } from 'primeng/tooltip';
 
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import type { KitConversationSummary } from '../../kit-chat.types';
 import { historyGroups } from '../../kit-history.util';
 

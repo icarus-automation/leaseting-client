@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
 
 import { AuthService } from '../../core/auth/auth.service';
@@ -10,6 +9,7 @@ import type { PageMeta } from '../../core/models/api.types';
 import type { PropertyListItem, PropertyResponse } from '../../core/models/property.types';
 import { Button } from '../../shared/ui/button/button';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
+import { PIcon } from '../../shared/ui/icon/icon';
 import { SegmentedControl } from '../../shared/ui/segmented-control/segmented-control';
 import { ARCHIVE_VIEWS, type ArchiveView } from '../../shared/utils/archive-view.util';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';

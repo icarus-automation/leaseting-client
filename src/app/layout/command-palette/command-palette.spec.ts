@@ -118,7 +118,7 @@ describe('CommandPalette', () => {
     residents.list.mockReturnValue(of({ data: [{ id: 'r1', firstName: 'Bill', lastName: 'Santos', contactNo: '0917' }] }));
     await search('bill');
     await vi.waitFor(() => expect(row('Bill Santos')).toBeDefined());
-    expect(row('Bill Santos')?.querySelector('app-avatar')?.textContent?.trim()).toBe('B');
+    expect(row('Bill Santos')?.querySelector('app-avatar svg')).toBeTruthy();
     expect(row('New bill')?.querySelector('app-avatar')).toBeNull();
 
     await press('Escape');

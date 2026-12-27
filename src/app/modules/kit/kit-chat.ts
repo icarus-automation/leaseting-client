@@ -12,7 +12,6 @@ import {
 import { DOCUMENT, DatePipe, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
 import { Drawer } from 'primeng/drawer';
 import { Subscription, fromEvent, take, takeWhile, timer } from 'rxjs';
@@ -22,6 +21,8 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import type { KitMood } from '../../core/kit/kit.model';
 import { apiErrorMessage } from '../../core/models/api.types';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
+import { PIcon } from '../../shared/ui/icon/icon';
+import type { IconName } from '../../shared/ui/icon/icon-set';
 import { KitHead } from '../../shared/ui/kit/kit-head';
 import { KitMascot } from '../../shared/ui/kit/kit-mascot/kit-mascot';
 import { KitBillProposalCard } from './components/kit-bill-proposal-card/kit-bill-proposal-card';
@@ -44,7 +45,7 @@ import type { KitStreamEvent } from './kit-stream.types';
 import { KitChatService } from './services/kit-chat.service';
 
 export interface KitPrompt {
-  icon: string;
+  icon: IconName;
   /** A short name for it, unique among the prompts. */
   title: string;
   /** What it asks; a command, shown as a chip, goes in front. */

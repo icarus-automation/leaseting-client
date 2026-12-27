@@ -13,7 +13,6 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { type Observable, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type { OnboardingDetail, ResidentStepData } from '../../../../core/models/onboarding.types';
@@ -22,6 +21,7 @@ import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Avatar } from '../../../../shared/ui/avatar/avatar';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { PhoneInput } from '../../../../shared/ui/phone-input/phone-input';
 import { PHONE_ERROR, PHONE_ERROR_MESSAGE } from '../../../../shared/utils/phone.util';
 import { tidyNameField } from '../../../../shared/utils/person-name.util';

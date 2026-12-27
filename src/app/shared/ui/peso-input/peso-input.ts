@@ -7,11 +7,11 @@ import {
   type ValidationErrors,
   type Validator,
 } from '@angular/forms';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { InputGroup } from 'primeng/inputgroup';
 import { InputGroupAddon } from 'primeng/inputgroupaddon';
 import { InputText } from 'primeng/inputtext';
 
+import { PIcon } from '../icon/icon';
 import {
   MAX_PESO_AMOUNT,
   PESO_MAX_ERROR,

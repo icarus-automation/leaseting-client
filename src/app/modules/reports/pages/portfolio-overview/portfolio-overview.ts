@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import type { AgingBucket, CollectionsMonth, PropertyOccupancy } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { ReportHeader } from '../../components/report-header/report-header';
 import { ReportsService } from '../../services/reports.service';

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { format } from 'date-fns';
 import { Select } from 'primeng/select';
 
@@ -12,6 +11,7 @@ import { PARKING_PASS_BILL_REVIEW_LABELS } from '../../../../core/models/parking
 import type { UnpaidPassBillRow, UnpaidPassBillsReport } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { BadgeTone, StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { parseApiDate } from '../../../../shared/utils/date.util';

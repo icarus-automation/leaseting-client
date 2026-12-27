@@ -11,6 +11,7 @@ import {
   requestStatusBadge,
   requestResidentName,
   requestUnitLabel,
+  threadRows,
   viewStatus,
   withLifecycleDefaults,
 } from './maintenance-request.util';
@@ -129,6 +130,45 @@ describe('activityRows', () => {
       ['Resolved by staff', 'Note to tenant', null, []],
       ['Cancelled by staff', 'Reason', 'Duplicate', []],
     ]);
+  });
+});
+
+describe('threadRows', () => {
+  it('puts replies and internal notes between the steps, by when they happened', () => {
+    const entry = { by: null, byResident: false, note: null, photoUrls: [] };
+    const comment = { byResident: false, isInternal: false, by: { id: 's-1', name: 'Ops' } };
+    const request = withLifecycleDefaults({
+      ...OLD_REQUEST,
+      timeline: [
+        { ...entry, type: 'CREATED', at: '2026-09-15T01:00:00.000Z', byResident: true },
+        { ...entry, type: 'STARTED', at: '2026-09-15T03:00:00.000Z' },
+        { ...entry, type: 'RESOLVED', at: '2026-09-15T05:00:00.000Z' },
+      ],
+      comments: [
+        { ...comment, id: 'c-1', body: 'Is anyone coming?', createdAt: '2026-09-15T02:00:00.000Z', byResident: true, by: null },
+        { ...comment, id: 'c-2', body: 'Needs a new valve.', createdAt: '2026-09-15T04:00:00.000Z', isInternal: true },
+        { ...comment, id: 'c-3', body: 'All done.', createdAt: '2026-09-15T06:00:00.000Z', by: null },
+      ],
+    });
+
+    const read = threadRows(request).map((row) =>
+      row.kind === 'step' ? row.step.label : [row.comment.author, row.comment.body, row.comment.isInternal],
+    );
+    expect(read).toEqual([
+      ['Ace Gabriel Pasiliao', 'Is anyone coming?', false],
+      'Started by staff',
+      ['Ops', 'Needs a new valve.', true],
+      'Resolved by staff',
+      ['Staff', 'All done.', false],
+    ]);
+  });
+
+  it('is only the steps on an API without comments', () => {
+    const request = withLifecycleDefaults(OLD_REQUEST);
+
+    expect(request.comments).toBeNull();
+    expect(request.latestReply).toBeNull();
+    expect(threadRows(request).every((row) => row.kind === 'step')).toBe(true);
   });
 });
 

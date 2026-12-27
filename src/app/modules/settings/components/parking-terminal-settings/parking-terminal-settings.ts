@@ -12,7 +12,6 @@ import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angu
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
 import { forkJoin } from 'rxjs';
 
@@ -22,6 +21,7 @@ import type { ParkingTerminalResponse } from '../../../../core/models/parking-te
 import type { PropertyListItem } from '../../../../core/models/property.types';
 import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { PropertiesService } from '../../../properties/services/properties.service';
@@ -64,6 +64,9 @@ export class ParkingTerminalSettings {
     const list = this.items() ?? [];
     return propertyId === 'all' ? list : list.filter((item) => item.propertyId === propertyId);
   });
+  readonly showDeleteNote = computed(
+    () => this.canManage() && this.visibleItems().some((item) => item.hasHistory),
+  );
 
   readonly createForm = this.buildForm();
   readonly creating = signal(false);

@@ -1,13 +1,14 @@
 import { REPORT_PERMISSIONS, type Permission } from '../../core/auth/permissions';
 import { DOCS_URL } from '../../core/config/docs';
 import { visibleSettingsGroups } from '../../modules/settings/settings-nav';
+import type { IconName } from '../../shared/ui/icon/icon-set';
 
 /** The staff app's sidebar: its sections, their pages, and the permissions each page needs. */
 export type NavCount = 'openWorkOrders' | 'pendingPaymentSubmissions';
 
 export interface InternalNavItem {
   label: string;
-  icon: string;
+  icon: IconName;
   route: string;
   /** Every code the page's route asks for. Without them the link is hidden. */
   permissions?: Permission[];
@@ -20,7 +21,7 @@ export interface InternalNavItem {
 
 interface ExternalNavItem {
   label: string;
-  icon: string;
+  icon: IconName;
   href: string;
   external: true;
   route?: never;
@@ -83,6 +84,7 @@ export const NAV_SECTIONS: NavSection[] = [
         permissions: ['maintenance_requests:view'],
         count: 'openWorkOrders',
       },
+      { label: 'Building notices', route: '/notices', icon: 'megaphone', permissions: ['announcements:view'] },
       { label: 'Parking Overview', route: '/parking', icon: 'car', permissions: ['parking:view'] },
       { label: 'Parking passes', route: '/parking-passes', icon: 'ticket', permissions: ['parking:view'] },
     ],

@@ -3,7 +3,6 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
 import type { Subscription } from 'rxjs';
 
@@ -15,6 +14,7 @@ import { OpenRequestsService } from '../../core/work-orders/open-requests.servic
 import { Button } from '../../shared/ui/button/button';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorBanner } from '../../shared/ui/error-banner/error-banner';
+import { PIcon } from '../../shared/ui/icon/icon';
 import { Pagination } from '../../shared/ui/pagination/pagination';
 import { SegmentedControl } from '../../shared/ui/segmented-control/segmented-control';
 import type { SegmentedOption } from '../../shared/ui/segmented-control/segmented-control';
@@ -43,7 +43,7 @@ const NO_MATCH = {
   icon: 'search',
   heading: 'No requests match',
   description: 'Try another word, status, or wider dates, or clear the filters.',
-};
+} as const;
 
 @Component({
   selector: 'app-work-orders',
@@ -110,6 +110,7 @@ export class WorkOrders {
       residentName: requestResidentName(request),
       photoCount: request.photoUrls.length,
       photoLabel: photoCountLabel(request.photoUrls.length),
+      tenantReplied: request.latestReply?.byResident ?? false,
     })),
   );
 

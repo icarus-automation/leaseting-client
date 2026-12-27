@@ -62,7 +62,12 @@
       (cta)="sellVisible.set(true)"
     />
   } @else {
-    <div class="relative overflow-x-auto rounded-base border border-border">
+    <div
+      #list
+      class="relative scroll-mt-20 overflow-x-auto rounded-base border border-border transition-opacity duration-150 ease-out motion-reduce:transition-none"
+      [class.opacity-60]="refreshing()"
+      [attr.aria-busy]="refreshing()"
+    >
       <table class="w-full min-w-[44rem] border-collapse text-left">
         <thead>
           <tr class="border-b border-border bg-surface">
@@ -105,7 +110,7 @@
               <td class="px-4 py-3 text-[13px] text-body">{{ pass.propertyName }}</td>
               <td class="px-4 py-3">
                 <p class="text-[13px] text-body">{{ day(pass.paidUntil) }}</p>
-                @if (latestPayment(pass); as payment) {
+                @if (pass.latestPayment; as payment) {
                   <p class="text-[12px] text-muted tabular-nums">
                     {{ payment.amount | phpCurrency }} · paid {{ paidDay(payment) }}
                   </p>
@@ -192,6 +197,12 @@
         </tbody>
       </table>
     </div>
+    <app-pagination
+      class="empty:hidden print:hidden"
+      noun="passes"
+      [meta]="pageMeta()"
+      (pageChange)="openPage($event, list)"
+    />
   }
 </div>
 

@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Chart } from '@tanstack/charts/angular';
 
 import type { ParkingRevenueGranularity } from '../../../../core/models/parking-overview.types';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { ParkingOverviewService } from '../../../parking/services/parking-overview.service';
 import { loadCardData } from '../../utils/card-data.util';
 import { PARKING_CHART_HEIGHT, parkingChartQuery, parkingRangeLabel } from '../../utils/parking-chart.util';

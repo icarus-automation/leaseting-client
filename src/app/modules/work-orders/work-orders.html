@@ -121,6 +121,12 @@
                 @if (row.reopened) {
                   <span class="mt-1 block text-[12px] text-muted">Reopened</span>
                 }
+                @if (row.tenantReplied) {
+                  <span class="mt-1 flex items-center gap-1 whitespace-nowrap text-[12px] text-muted">
+                    <svg pIcon="comments" [size]="12" aria-hidden="true"></svg>
+                    Tenant replied
+                  </span>
+                }
               </td>
             </tr>
           }

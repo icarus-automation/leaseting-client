@@ -1,31 +1,36 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector,
-  afterNextRender, computed, effect, inject, signal, untracked, viewChild,
+  ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector,
+  afterNextRender, afterRenderEffect, computed, effect, inject, signal, untracked, viewChild,
 } from '@angular/core';
+import { formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, distinctUntilChanged, filter, fromEvent, map, merge, of, switchMap, timer } from 'rxjs';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { SelectModule } from 'primeng/select';
 import { FullCalendarComponent, FullCalendarModule } from '@fullcalendar/angular';
-import type { CalendarOptions, DatesSetArg, EventApi, EventInput } from '@fullcalendar/core';
+import type { CalendarOptions, DatesSetArg, EventApi, EventInput, MoreLinkArg } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
 
 import { apiErrorMessage } from '../../core/models/api.types';
 import { CalendarEntry, CalendarEventType, CalendarProperty } from '../../core/models/calendar.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
+import { PIcon } from '../../shared/ui/icon/icon';
+import type { IconName } from '../../shared/ui/icon/icon-set';
 import { StatusBadge, type BadgeTone } from '../../shared/ui/status-badge/status-badge';
-import { manilaToday } from '../../shared/utils/date.util';
+import { manilaToday, parseApiDate } from '../../shared/utils/date.util';
 import { CalendarService } from './calendar.service';
 import { EntryPopover } from './components/entry-popover/entry-popover';
 import {
-  ALL_EVENT_TYPES, CalendarState, CalendarView, EVENT_TYPES, calendarQueryParams,
-  TONE_FILLS, entryTone, findCalendarEntries, nextManilaMidnight, readCalendarState,
+  ALL_EVENT_TYPES, CalendarState, CalendarView, EVENT_TYPES, GRID_DAY_LIMIT, TONE_FILLS, calendarQueryParams,
+  drawnEntries, entryLabel, entryPriority, entryTone, findCalendarEntries, nextManilaMidnight, readCalendarState,
 } from './calendar-state';
 
 const VIEWS: Record<CalendarView, string> = { month: 'dayGridMonth', week: 'dayGridWeek', agenda: 'listMonth' };
+
+/** After every entry of its day: `entryPriority` stops at 2. */
+const SHOW_ALL_PRIORITY = 3;
 
 /** Wide and tall enough for the month grid to fit the content area without page scroll. */
 const FIT_QUERY = '(min-width: 1024px) and (min-height: 600px)';
@@ -43,6 +48,7 @@ export class OpsCalendar {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly app = inject(ApplicationRef);
   private readonly calendar = viewChild(FullCalendarComponent);
   private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
   private returnFocus: HTMLElement | null = null;
@@ -72,7 +78,7 @@ export class OpsCalendar {
   readonly anchor = signal<HTMLElement | null>(null);
   readonly openedByKeyboard = signal(false);
   readonly eventTypes = EVENT_TYPES;
-  readonly viewOptions: { value: CalendarView; label: string; icon: string }[] = [
+  readonly viewOptions: { value: CalendarView; label: string; icon: IconName }[] = [
     { value: 'month', label: 'Month', icon: 'calendar' },
     { value: 'week', label: 'Week', icon: 'table' },
     { value: 'agenda', label: 'Agenda', icon: 'list' },
@@ -106,10 +112,20 @@ export class OpsCalendar {
   readonly overdueCount = computed(() => this.filtered().filter((entry) => entry.status === 'OVERDUE').length);
   readonly hasFilters = computed(() => !!this.state().propertyId || !!this.state().q
     || this.state().types.length !== ALL_EVENT_TYPES.length || this.state().scope !== 'all');
-  readonly calendarEvents = computed<EventInput[]>(() => this.filtered().map((entry) => ({
-    id: entry.id, title: `${entry.title} · ${entry.unit.unitNo}`, start: entry.date, allDay: true,
-    extendedProps: { entry, priority: entry.status === 'OVERDUE' ? 0 : entry.status === 'TODAY' ? 1 : 2 },
-  })));
+  /** Days opened to show every entry, by "+N more" or "Show all". */
+  private readonly openDays = signal<ReadonlySet<string>>(new Set());
+  private readonly drawn = computed(() => drawnEntries(this.filtered(), this.state().view, this.openDays()));
+  readonly calendarEvents = computed<EventInput[]>(() => [
+    ...this.drawn().entries.map((entry) => ({
+      id: entry.id, title: entryLabel(entry), start: entry.date, allDay: true,
+      extendedProps: { entry, priority: entryPriority(entry) },
+    })),
+    // The agenda has no "+N more" of its own: this row closes a day that shows only its first entries.
+    ...this.drawn().cut.map((date) => ({
+      id: `show-all:${date}`, title: 'Show all', start: date, allDay: true,
+      extendedProps: { showAll: this.drawn().totals.get(date), priority: SHOW_ALL_PRIORITY },
+    })),
+  ]);
 
   readonly options: CalendarOptions = {
     plugins: [dayGridPlugin, listPlugin],
@@ -118,19 +134,32 @@ export class OpsCalendar {
     editable: false, selectable: false, eventStartEditable: false, eventDurationEditable: false,
     eventInteractive: true, displayEventTime: false, eventDisplay: 'block',
     // Two entries a day in month and week, then "+N more".
-    fixedWeekCount: false, showNonCurrentDates: false, dayMaxEvents: 2,
+    fixedWeekCount: false, showNonCurrentDates: false, dayMaxEvents: GRID_DAY_LIMIT,
     eventOrder: 'priority,title,id', eventOrderStrict: true,
     dayHeaderFormat: { weekday: 'short' },
-    moreLinkText: (count) => `+${count} more`,
+    // FullCalendar counts only the entries it was given, and says neither the day nor its total here.
+    // Once the link is in its cell, still before the paint, the cell's date gives the real count.
+    moreLinkContent: ({ num }) => {
+      const label = document.createElement('span');
+      label.textContent = `+${num} more`;
+      queueMicrotask(() => this.writeHiddenCount(label));
+      return { domNodes: [label] };
+    },
+    moreLinkHint: 'Show every entry for this day',
+    moreLinkClick: (info) => this.openGridDay(info),
     noEventsText: 'No entries in this range.',
     now: () => fullCalendarNow(this.today()),
     datesSet: (info) => this.onDatesSet(info),
     // A key press reaches eventClick as a keyboard event or a click with no pointer (detail 0).
-    eventClick: (info) => this.openEntry(this.eventEntry(info.event), info.el,
-      !(info.jsEvent instanceof MouseEvent) || info.jsEvent.detail === 0),
+    eventClick: (info) => {
+      if (this.showAllCount(info.event)) return this.openAgendaDay(info.event.startStr);
+      this.openEntry(this.eventEntry(info.event), info.el,
+        !(info.jsEvent instanceof MouseEvent) || info.jsEvent.detail === 0);
+    },
     // FullCalendar's "+N more" is an <a> with no href and aria-expanded; as a button the state is valid ARIA.
     moreLinkDidMount: (info) => info.el.setAttribute('role', 'button'),
     eventDidMount: (info) => {
+      if (this.showAllCount(info.event)) return;
       const entry = this.eventEntry(info.event);
       const label = `${entry.title}, ${entry.date}, Unit ${entry.unit.unitNo}, ${entry.property.name}, ${entry.resident?.name ?? 'Tenant not selected'}, ${entry.statusLabel}`;
       info.el.setAttribute('aria-label', label);
@@ -151,6 +180,13 @@ export class OpsCalendar {
         // After the render, so the page has its fitted height before the calendar measures it.
         afterNextRender(() => this.calendar()?.getApi()?.setOption('height', height), { injector: this.injector });
       });
+    });
+
+    // A filter can change a day's total and leave the entries it draws as they were.
+    afterRenderEffect(() => {
+      this.drawn();
+      this.viewport()?.nativeElement.querySelectorAll<HTMLElement>('.fc-daygrid-more-link span')
+        .forEach((label) => this.writeHiddenCount(label));
     });
 
     // A fitted grid follows its box: a message or a resize changes the room it has.
@@ -252,9 +288,12 @@ export class OpsCalendar {
     if (this.error()) this.revision.update((value) => value + 1);
   }
 
+  /** How many entries the day of an agenda "Show all" row has. Undefined for an entry. */
+  showAllCount(event: EventApi): number | undefined { return event.extendedProps['showAll'] as number | undefined; }
+  showAllDay(event: EventApi): string { return formatDate(parseApiDate(event.startStr), 'MMMM d', 'en-US'); }
   eventEntry(event: EventApi): CalendarEntry { return event.extendedProps['entry'] as CalendarEntry; }
   dotClass(tone: BadgeTone): string { return `inline-block size-2 shrink-0 rounded-full ${TONE_FILLS[tone]}`; }
-  entryIcon(type: CalendarEventType): string { return EVENT_TYPES.find((item) => item.value === type)!.icon; }
+  entryIcon(type: CalendarEventType): IconName { return EVENT_TYPES.find((item) => item.value === type)!.icon; }
 
   /** Opens the entry's card beside `trigger`; the card focuses itself. */
   openEntry(entry: CalendarEntry, trigger: HTMLElement, byKeyboard = false): void {
@@ -271,6 +310,29 @@ export class OpsCalendar {
     if (restoreFocus && this.returnFocus?.isConnected) this.returnFocus.focus({ preventScroll: true });
   }
 
+  private writeHiddenCount(label: HTMLElement): void {
+    const total = this.drawn().totals.get(label.closest<HTMLElement>('[data-date]')?.dataset['date'] ?? '');
+    if (total !== undefined) label.textContent = `+${total - GRID_DAY_LIMIT} more`;
+  }
+
+  /** Gives FullCalendar the rest of the day before it opens the day's popover, which it places once. */
+  private openGridDay(info: MoreLinkArg): string {
+    this.openDays.set(new Set([this.localDate(info.date)]));
+    this.app.tick();
+    return 'popover';
+  }
+
+  /** The row that was clicked goes away, so focus moves to its day's heading, above every entry. */
+  private openAgendaDay(date: string): void {
+    this.openDays.update((days) => new Set([...days, date]));
+    afterNextRender(() => {
+      const heading = this.viewport()?.nativeElement.querySelector<HTMLElement>(`.fc-list-day[data-date="${date}"]`);
+      if (!heading) return;
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }, { injector: this.injector });
+  }
+
   private updateDayIfChanged(): void {
     const day = manilaToday();
     if (day === this.today()) return;
@@ -285,6 +347,7 @@ export class OpsCalendar {
     const start = this.localDate(info.view.currentStart);
     const end = this.localDate(info.view.currentEnd);
     this.title.set(info.view.title);
+    if (this.openDays().size > 0) this.openDays.set(new Set());
     if (this.range()?.start !== start || this.range()?.end !== end) this.range.set({ start, end });
     const view = (Object.keys(VIEWS) as CalendarView[]).find((key) => VIEWS[key] === info.view.type)!;
     if (this.state().view !== view || this.state().date < start || this.state().date >= end) {

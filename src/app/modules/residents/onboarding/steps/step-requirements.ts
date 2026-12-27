@@ -13,7 +13,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -22,6 +21,7 @@ import type { ResidentDocumentItem } from '../../../../core/models/resident.type
 import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
 import { ConfirmService } from '../../../../shared/ui/confirm/confirm.service';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { ResidentsService } from '../../services/residents.service';
 import { documentFileError } from '../../utils/document-file-error';
 import { presentDocumentBlob } from '../../utils/present-document-blob';

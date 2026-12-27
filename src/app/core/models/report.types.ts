@@ -37,6 +37,8 @@ export interface RevenueRow {
 export interface RevenueResidentGroup {
   residentId: string;
   residentName: string;
+  /** How many rows the tenant has. A summary leaves `rows` empty until the tenant is opened. */
+  rowCount: number;
   rows: RevenueRow[];
   subtotal: string;
   subtotalPaid: string | null;
@@ -158,6 +160,8 @@ export interface DelinquencyResident {
   oldestDaysOverdue: number;
   chaseBillId: string | null;
 
+  /** Every reminder in the window, failed ones too. A summary leaves `reminders` empty until the tenant is opened. */
+  reminderCount: number;
   reminders: ReminderEntry[];
   remindersSent: number;
   lastReminderAt: string | null;

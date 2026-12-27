@@ -13,7 +13,6 @@ import {
 import { formatDate } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { DatePicker } from 'primeng/datepicker';
 import { Select } from 'primeng/select';
 
@@ -23,6 +22,7 @@ import type { UnitPickerItem, UnitQuote } from '../../../../core/models/property
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { leaseTermLabel } from '../../../../shared/utils/date.util';
 import { vacantPlaceholder } from '../../../../shared/utils/per-sqm-quote';
 import { UnitsService } from '../../../properties/services/units.service';

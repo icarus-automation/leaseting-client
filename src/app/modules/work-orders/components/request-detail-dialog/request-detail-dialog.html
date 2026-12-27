@@ -62,10 +62,21 @@
         </div>
       }
 
-      @if (hasActivity()) {
-        <section class="flex flex-col gap-1.5">
+      @if (hasActivity() || canComment()) {
+        <section class="flex flex-col gap-2.5">
           <h3 class="text-[11.5px] font-medium uppercase tracking-wide text-muted">Activity</h3>
-          <app-request-timeline [request]="request" />
+          @if (hasActivity()) {
+            <app-request-timeline [request]="request" />
+          }
+          @if (canComment()) {
+            <app-request-composer
+              [requestId]="request.id"
+              [tenantName]="residentName()"
+              [disabled]="busy()"
+              (posted)="onCommentPosted($event)"
+              (failed)="refresh(request.id)"
+            />
+          }
         </section>
       }
 
@@ -81,6 +92,7 @@
             <label class="text-[13px] font-medium text-heading" for="request-panel-note">{{ copy.label }}</label>
             @let noteError = panelError();
             <textarea
+              #panelField
               id="request-panel-note"
               rows="3"
               formControlName="note"
@@ -114,7 +126,7 @@
           @case ('resolve') {
             <form
               id="resolve-request-form"
-              class="flex flex-col gap-3"
+              class="flex flex-col gap-3 border-t border-border pt-4"
               [formGroup]="resolveForm"
               (ngSubmit)="resolve()"
               novalidate

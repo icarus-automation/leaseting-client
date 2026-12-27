@@ -1,3 +1,4 @@
+import type { IconName } from '../../shared/ui/icon/icon-set';
 
 export type KitEventType = 'RENT_OVERDUE' | 'LEASE_EXPIRING' | 'UNIT_VACANT';
 
@@ -52,7 +53,7 @@ export const KIT_SEVERITY_LABELS: Record<KitSeverity, string> = {
   INFO: 'Heads up',
 };
 
-export const KIT_SEVERITY_ICONS: Record<KitSeverity, string> = {
+export const KIT_SEVERITY_ICONS: Record<KitSeverity, IconName> = {
   URGENT: 'exclamation-circle',
   WARNING: 'clock',
   INFO: 'info-circle',

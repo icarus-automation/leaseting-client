@@ -13,7 +13,6 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { MessageService } from 'primeng/api';
 import { forkJoin } from 'rxjs';
 
@@ -23,6 +22,7 @@ import type { LeaseDeposit } from '../../../../core/models/deposit.types';
 import type { LeaseDetail } from '../../../../core/models/lease.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { DepositApplyDialog } from '../../../leases/components/deposit-apply-dialog/deposit-apply-dialog';
 import { DepositRefundDialog } from '../../../leases/components/deposit-refund-dialog/deposit-refund-dialog';
 import { depositHistoryRows } from '../../../leases/components/lease-deposits/lease-deposits';

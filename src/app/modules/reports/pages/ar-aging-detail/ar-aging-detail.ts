@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
@@ -14,6 +13,9 @@ import type {
 } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
+import { clientPager } from '../../../../shared/ui/pagination/client-pager';
+import { Pagination } from '../../../../shared/ui/pagination/pagination';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { parseApiDate } from '../../../../shared/utils/date.util';
 import { AsOfSelection, asOfLabel, asOfParam, todaySelection } from '../../as-of.util';
@@ -25,10 +27,11 @@ import { ALL_PROPERTIES, ReportFiltersService } from '../../services/report-filt
 import { ReportsService } from '../../services/reports.service';
 
 const ALL_BUCKETS = '';
+const TENANTS_PER_PAGE = 25;
 
 @Component({
   selector: 'app-ar-aging-detail',
-  imports: [Button, FormsModule, RouterLink, PIcon, Select, PhpCurrencyPipe, Skeleton, ReportHeader, AsOfFilter],
+  imports: [Button, FormsModule, RouterLink, PIcon, Select, PhpCurrencyPipe, Skeleton, Pagination, ReportHeader, AsOfFilter],
   templateUrl: './ar-aging-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -54,6 +57,7 @@ export class ArAgingDetailPage {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly collapsed = signal<ReadonlySet<string>>(new Set());
+  readonly pager = clientPager(() => this.report()?.groups ?? [], TENANTS_PER_PAGE);
 
   readonly asOfText = computed(() => {
     const report = this.report();
@@ -128,6 +132,7 @@ export class ArAgingDetailPage {
   }
 
   private reload(): void {
+    this.pager.reset();
     this.syncQueryParams();
     this.load();
   }

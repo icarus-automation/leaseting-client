@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { SettingsPageShell } from '../../components/settings-page-shell/settings-page-shell';
 import { PaymentDestinationSettings } from '../../components/payment-destination-settings/payment-destination-settings';
 

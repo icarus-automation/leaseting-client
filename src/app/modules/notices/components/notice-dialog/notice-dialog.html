@@ -1,0 +1,154 @@
+<app-form-dialog
+  #dialog
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  [heading]="heading()"
+  [subheading]="subheading()"
+  [dirty]="dirty()"
+  width="36rem"
+>
+  <form
+    id="notice-form"
+    class="flex flex-col gap-4"
+    [formGroup]="form"
+    (ngSubmit)="submit(isDraft() ? 'publish' : 'save')"
+    novalidate
+  >
+    <div class="flex flex-col gap-1.5">
+      <label class="text-[13px] font-medium text-heading" for="notice-title">Title</label>
+      @let titleError = errors.fieldError('title', { required: 'Give the notice a title.', pattern: 'Give the notice a title.' });
+      <input
+        id="notice-title"
+        type="text"
+        formControlName="title"
+        autocomplete="off"
+        placeholder="e.g. Water interruption on Saturday"
+        aria-required="true"
+        [attr.maxlength]="titleMax"
+        [attr.aria-invalid]="!!titleError"
+        [attr.aria-describedby]="titleError ? 'notice-title-error' : null"
+        class="h-10 rounded-base border border-border bg-background px-3 text-sm text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
+      />
+      @if (titleError) {
+        <p id="notice-title-error" class="text-[12.5px] text-destructive">{{ titleError }}</p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-[13px] font-medium text-heading" for="notice-body">Message</label>
+      @let bodyError = errors.fieldError('body', { required: 'Write the message.', pattern: 'Write the message.' });
+      <textarea
+        id="notice-body"
+        rows="6"
+        formControlName="body"
+        aria-required="true"
+        [attr.maxlength]="bodyMax"
+        [attr.aria-invalid]="!!bodyError"
+        aria-describedby="notice-body-hint notice-body-error"
+        class="rounded-base border border-border bg-background px-3 py-2 text-sm leading-relaxed text-body outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted focus:border-primary focus:ring-[3px] focus:ring-ring motion-reduce:transition-none"
+      ></textarea>
+      <p id="notice-body-hint" class="text-[12px] tabular-nums text-muted">
+        {{ remainingCharacters() | number }} characters left.
+      </p>
+      @if (bodyError) {
+        <p id="notice-body-error" class="text-[12.5px] text-destructive">{{ bodyError }}</p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-1.5">
+        <span class="text-[13px] font-medium text-heading" aria-hidden="true">Who gets it</span>
+        <app-segmented-control
+          [options]="audienceOptions()"
+          [value]="audience()"
+          ariaLabel="Who gets it"
+          (valueChange)="chooseAudience($event)"
+        />
+      </div>
+
+      @if (audience() !== 'ORGANIZATION') {
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[13px] font-medium text-heading" for="notice-property">Property</label>
+          <p-select
+            inputId="notice-property"
+            formControlName="propertyId"
+            [options]="propertyOptions()"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Pick a property"
+            appendTo="body"
+            styleClass="w-full"
+          />
+          @if (propertyError(); as message) {
+            <p class="text-[12.5px] text-destructive" role="alert">{{ message }}</p>
+          }
+        </div>
+      }
+      @if (audience() === 'UNITS' && propertyId()) {
+        <app-unit-picker
+          formControlName="unitIds"
+          [propertyId]="propertyId()"
+          [current]="currentUnits()"
+          [error]="unitsError()"
+        />
+      }
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-[13px] font-medium text-heading" for="notice-expires-on">
+        Show until <span class="font-normal text-muted">(optional)</span>
+      </label>
+      <p-datepicker
+        inputId="notice-expires-on"
+        formControlName="expiresOn"
+        dateFormat="M d, yy"
+        placeholder="No end date"
+        appendTo="body"
+        styleClass="w-full"
+        [showIcon]="true"
+        [showClear]="true"
+        [minDate]="today"
+        [keepInvalid]="true"
+      />
+      <p class="text-[12px] text-muted">
+        The last day tenants see it. Leave it empty to keep the notice up until you remove it.
+      </p>
+      @if (errors.fieldError('expiresOn', { past: 'Pick today or a later day.', invalidDay: 'Enter a date like Dec 31, 2026.' }); as message) {
+        <p class="text-[12.5px] text-destructive" role="alert">{{ message }}</p>
+      }
+    </div>
+
+    @if (error(); as message) {
+      <app-error-banner [message]="message" />
+    }
+  </form>
+
+  <ng-container dialog-footer>
+    <button type="button" appButton variant="secondary" class="mr-auto" (click)="dialog.requestClose()">Cancel</button>
+    @if (isDraft()) {
+      <button
+        type="button"
+        appButton
+        variant="secondary"
+        [loading]="submitting() === 'draft'"
+        [disabled]="!canSave()"
+        (click)="submit('draft')"
+      >
+        {{ submitting() === 'draft' ? 'Saving…' : 'Save draft' }}
+      </button>
+      <button
+        type="submit"
+        form="notice-form"
+        appButton
+        [loading]="submitting() === 'publish'"
+        [disabled]="submitting() !== null"
+      >
+        {{ submitting() === 'publish' ? 'Publishing…' : 'Publish' }}
+      </button>
+    } @else {
+      <button type="submit" form="notice-form" appButton [loading]="submitting() === 'save'" [disabled]="!canSave()">
+        {{ submitting() === 'save' ? 'Saving…' : 'Save changes' }}
+      </button>
+    }
+  </ng-container>
+</app-form-dialog>

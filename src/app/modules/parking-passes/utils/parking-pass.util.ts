@@ -9,6 +9,7 @@ import {
   type ParkingPass,
   type ParkingPassBill,
   type ParkingPassBillReviewReason,
+  type ParkingPassListItem,
   type ParkingPassPayment,
 } from '../../../core/models/parking-pass.types';
 
@@ -46,6 +47,22 @@ export function withBillingDefaults(pass: ParkingPass): ParkingPass {
       anchorDay: payment.anchorDay ?? dayOfMonth(payment.periodEnd),
       paidAt: payment.paidAt ?? payment.createdAt,
     })),
+  };
+}
+
+/** The list row of a pass whose payments are all here, as an API without paging sends it. */
+export function toPassListItem({ payments, ...pass }: ParkingPass): ParkingPassListItem {
+  const latest = payments.at(-1);
+  // Payments are in order of the month they start, so of two that end together the later one counts.
+  const lastToEnd = payments.reduce<ParkingPassPayment | null>(
+    (last, payment) => (last && last.periodEnd > payment.periodEnd ? last : payment),
+    null,
+  );
+  return {
+    ...pass,
+    latestPayment: latest ? { amount: latest.amount, paidAt: latest.paidAt } : null,
+    anchorDay: lastToEnd?.anchorDay ?? null,
+    hasUnrefundedPayment: paymentsWithRemainder({ payments }).length > 0,
   };
 }
 
@@ -135,18 +152,14 @@ export function firstCoverage(startDate: string): PassCoverage {
  * days included, continues from its paid-through date. A lapsed one starts over on that day.
  */
 export function renewalCoverage(
-  pass: Pick<ParkingPass, 'paidUntil' | 'graceDays' | 'payments'>,
+  pass: Pick<ParkingPassListItem, 'paidUntil' | 'graceDays' | 'anchorDay'>,
   paymentDate: string,
 ): PassCoverage {
   const paidUntil = pass.paidUntil.slice(0, 10);
   if (paymentDate > addDays(paidUntil, pass.graceDays)) return firstCoverage(paymentDate);
-  const latest = pass.payments.reduce<ParkingPassPayment | null>(
-    (last, payment) => (last && last.periodEnd > payment.periodEnd ? last : payment),
-    null,
-  );
   return {
     periodStart: dayAfter(paidUntil),
-    periodEnd: monthAfter(paidUntil, latest?.anchorDay ?? dayOfMonth(paidUntil)),
+    periodEnd: monthAfter(paidUntil, pass.anchorDay ?? dayOfMonth(paidUntil)),
   };
 }
 

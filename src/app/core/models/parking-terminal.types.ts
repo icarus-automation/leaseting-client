@@ -5,6 +5,8 @@ export interface ParkingTerminalResponse {
   propertyId: string;
   propertyName: string;
   propertyIsArchived: boolean;
+  /** A shift or session was recorded on it, so the API refuses to delete it. Absent from an older API. */
+  hasHistory?: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { KitService } from '../../../core/kit/kit.service';
 import { greetingName } from '../../utils/greeting-name.util';
+import { PIcon } from '../icon/icon';
 import { KitMascot } from './kit-mascot/kit-mascot';
 import { KitSetAside } from './kit-set-aside/kit-set-aside';
 import {
@@ -16,6 +16,9 @@ import {
   kitEventLink,
 } from '../../../core/kit/kit.model';
 import { Button } from '../button/button';
+
+/** One row beside Kit. The rest open with "+N more", so the page below doesn't jump when they load. */
+const WAITING_PREVIEW = 3;
 
 @Component({
   selector: 'app-kit-card',
@@ -60,9 +63,17 @@ export class KitCard {
     return event ? kitEventLink(event) : null;
   });
 
-  readonly restItems = computed(() =>
-    this.kit.restEvents().map((event) => ({ event, link: kitEventLink(event) })),
-  );
+  readonly showEveryWaiting = signal(false);
+  readonly restItems = computed(() => {
+    const events = this.kit.restEvents();
+    return (this.showEveryWaiting() ? events : events.slice(0, WAITING_PREVIEW)).map((event) => ({
+      event,
+      link: kitEventLink(event),
+    }));
+  });
+  readonly waitingCount = computed(() => this.kit.restEvents().length);
+  /** How many "+N more" would add. */
+  readonly moreWaiting = computed(() => Math.max(this.waitingCount() - WAITING_PREVIEW, 0));
 
   readonly severityClass = computed(() => {
     switch (this.topEvent()?.severity) {

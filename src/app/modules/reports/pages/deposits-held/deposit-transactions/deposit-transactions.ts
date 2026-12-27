@@ -3,7 +3,6 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { DatePicker } from 'primeng/datepicker';
 import { Select } from 'primeng/select';
 
@@ -14,6 +13,7 @@ import {
   type DepositTransactionsReport,
 } from '../../../../../core/models/deposit.types';
 import { PhpCurrencyPipe } from '../../../../../shared/pipes/php-currency-pipe';
+import { PIcon } from '../../../../../shared/ui/icon/icon';
 import { Skeleton } from '../../../../../shared/ui/skeleton/skeleton';
 import { StatusBadge } from '../../../../../shared/ui/status-badge/status-badge';
 import { manilaTodayDate } from '../../../../../shared/utils/date.util';

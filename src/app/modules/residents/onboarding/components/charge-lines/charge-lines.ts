@@ -14,13 +14,13 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { startWith, switchMap } from 'rxjs';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
 
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../../core/models/api.types';
 import type { ChargeFrequency, ChargeItemResponse } from '../../../../../core/models/charge-item.types';
 import { MANUAL_BILL_TYPE_OPTIONS, type BillType } from '../../../../../core/models/enums';
+import { PIcon } from '../../../../../shared/ui/icon/icon';
 import { ChargeItemsService } from '../../../../settings/services/charge-items.service';
 import {
   createChargeLineGroup,

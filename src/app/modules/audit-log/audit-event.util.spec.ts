@@ -205,10 +205,27 @@ describe('describeAuditEvent', () => {
       'Reopened the work order Leaking faucet. Still dripping.',
     );
     expect(AUDIT_AREA_ACTIONS.maintenance).toHaveLength(4);
+    expect(AUDIT_AREA_ACTIONS.announcements).toHaveLength(4);
     expect(auditFieldChanges({ status: 'In progress' }, { status: 'Resolved', resolveNote: 'New washer.', photos: 2 })).toEqual([
       { key: 'status', label: 'Status', kind: 'changed', before: 'In progress', after: 'Resolved' },
       { key: 'resolveNote', label: 'Note to tenant', kind: 'added', value: 'New washer.' },
       { key: 'photos', label: 'Photos', kind: 'added', value: '2' },
+    ]);
+  });
+
+  it('reads each step of a building notice, with who it went to', () => {
+    const target = { type: 'ANNOUNCEMENT' as const, id: 'notice-1', label: 'Water interruption' };
+    const step = (action: string, after: Record<string, unknown> | null) =>
+      describeAuditEvent(event({ action, area: 'announcements', target, after }));
+
+    expect(step('ANNOUNCEMENT_CREATED', { shownTo: 'Brickstone' })).toBe('Drafted the notice Water interruption');
+    expect(step('ANNOUNCEMENT_EDITED', { title: 'Water interruption' })).toBe('Edited the notice Water interruption');
+    expect(step('ANNOUNCEMENT_PUBLISHED', { shownTo: 'Every property' })).toBe(
+      'Published the notice Water interruption to Every property',
+    );
+    expect(step('ANNOUNCEMENT_REMOVED', null)).toBe('Removed the notice Water interruption');
+    expect(auditFieldChanges({ body: 'Noon.' }, { body: '1 PM.' })).toEqual([
+      { key: 'body', label: 'Message', kind: 'changed', before: 'Noon.', after: '1 PM.' },
     ]);
   });
 

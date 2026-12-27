@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 
+import { PIcon } from '../../../shared/ui/icon/icon';
 import { AuthLayout } from '../auth-layout/auth-layout';
 import { RequestReset } from '../request-reset/request-reset';
 

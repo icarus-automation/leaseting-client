@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { ReportEntry, isAvailable } from '../../report-catalog';
 
 @Component({

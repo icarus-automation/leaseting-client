@@ -114,7 +114,12 @@
         <full-calendar [options]="options" [events]="calendarEvents()">
           <ng-template #eventContent let-info>
             @let entry = eventEntry(info.event);
-            @if (info.view.type === 'dayGridMonth') {
+            @if (showAllCount(info.event); as total) {
+              <!-- The click bubbles to the calendar's eventClick. -->
+              <button type="button" class="rounded-base px-1.5 py-1 text-[13px] font-medium text-primary hover:underline">
+                Show all {{ total }} entries<span class="sr-only"> for {{ showAllDay(info.event) }}</span>
+              </button>
+            } @else if (info.view.type === 'dayGridMonth') {
               <!-- Month: one line per entry. The dot shows the status; the words stay in the DOM for screen readers. -->
               <div class="flex min-w-0 items-center gap-1.5 px-1 text-[12px] leading-4">
                 <span [class]="dotClass(tone(entry))" aria-hidden="true"></span>

@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
-import type { ParkingPass } from '../../../../core/models/parking-pass.types';
+import type { ParkingPassListItem } from '../../../../core/models/parking-pass.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { Button } from '../../../../shared/ui/button/button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
@@ -22,7 +22,7 @@ export class EndPassDialog {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly visible = model.required<boolean>();
-  readonly pass = input<ParkingPass | null>(null);
+  readonly pass = input<ParkingPassListItem | null>(null);
   readonly saved = output<void>();
 
   readonly saving = signal(false);

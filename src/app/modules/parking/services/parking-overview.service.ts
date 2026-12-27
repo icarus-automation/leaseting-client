@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { API_BASE_URL } from '../../../core/config/api';
+import { inBackground } from '../../../core/http/background.interceptor';
 import type {
   ParkingOverviewSession,
   ParkingOverviewSessionQuery,
@@ -32,6 +33,7 @@ export class ParkingOverviewService {
   revenueTrends(query: ParkingRevenueTrendsQuery = {}): Observable<ParkingRevenueTrends> {
     return this.http.get<ParkingRevenueTrends>(`${this.base}/revenue-trends`, {
       params: toHttpParams({ ...query }),
+      context: inBackground(),
     });
   }
 
@@ -39,6 +41,7 @@ export class ParkingOverviewService {
   peakHours(query: ParkingRevenueTrendsQuery = {}): Observable<ParkingPeakHours> {
     return this.http.get<ParkingPeakHours>(`${this.base}/peak-hours`, {
       params: toHttpParams({ ...query }),
+      context: inBackground(),
     });
   }
 

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { findSettingsCard, settingsSetupSteps } from '../../settings-nav';
 
 @Component({

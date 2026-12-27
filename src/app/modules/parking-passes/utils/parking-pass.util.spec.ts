@@ -158,12 +158,10 @@ describe('parking pass rollout', () => {
 });
 
 describe('the month a payment date buys', () => {
-  const latest = (periodEnd: string, anchorDay: number) =>
-    [{ periodEnd: '2026-01-31', anchorDay: 31 }, { periodEnd, anchorDay }] as ParkingPassPayment[];
-  const pass = (overrides: Partial<ParkingPass> = {}) => ({
+  const pass = (overrides: Partial<Parameters<typeof renewalCoverage>[0]> = {}) => ({
     paidUntil: '2026-11-10',
     graceDays: 5,
-    payments: latest('2026-11-10', 10),
+    anchorDay: 10,
     ...overrides,
   });
 
@@ -186,7 +184,7 @@ describe('the month a payment date buys', () => {
   });
 
   it('returns to the anchor day after a shorter month', () => {
-    const short = pass({ paidUntil: '2027-02-28', payments: latest('2027-02-28', 31) });
+    const short = pass({ paidUntil: '2027-02-28', anchorDay: 31 });
     expect(renewalCoverage(short, '2027-02-20')).toEqual({ periodStart: '2027-03-01', periodEnd: '2027-03-31' });
   });
 

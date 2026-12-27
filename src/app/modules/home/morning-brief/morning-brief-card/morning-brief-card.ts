@@ -2,11 +2,11 @@ import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { MorningBriefService } from '../../../../core/morning-brief/morning-brief.service';
 import type { MorningBriefList } from '../../../../core/morning-brief/morning-brief.types';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { BriefGlance } from '../brief-glance/brief-glance';
 import { BriefPropertySelect } from '../brief-property-select/brief-property-select';
 import { attentionSummary, briefByline, briefDay, glanceStats, isUnopenedToday, pickBrief } from '../morning-brief.util';

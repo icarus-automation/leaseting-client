@@ -3,11 +3,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { MenuItem } from 'primeng/api';
 import { MessageService } from 'primeng/api';
-import { type Observable, of } from 'rxjs';
+import { type Observable, of, throwError } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import type { Permission } from '../../core/auth/permissions';
-import type { ParkingPass, ParkingPassBill, ParkingPassPayment, SellPassProperty } from '../../core/models/parking-pass.types';
+import type { Paginated } from '../../core/models/api.types';
+import type { ParkingPassBill, ParkingPassListItem, SellPassProperty } from '../../core/models/parking-pass.types';
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { PropertiesService } from '../properties/services/properties.service';
 import { ChangePlateDialog } from './components/change-plate-dialog/change-plate-dialog';
@@ -24,11 +25,18 @@ import { ParkingPassesService } from './services/parking-passes.service';
 })
 class PassDialogStub {
   readonly visible = model(false);
-  readonly pass = input<ParkingPass | null>(null);
+  readonly pass = input<ParkingPassListItem | null>(null);
   readonly saved = output<void>();
 }
 
-function pass(overrides: Partial<ParkingPass> = {}): ParkingPass {
+const PAGE_SIZE = 50;
+
+/** One page of `total` passes, holding `rows`. */
+function pageOf(rows: ParkingPassListItem[], page = 1, total = rows.length): Paginated<ParkingPassListItem> {
+  return { data: rows, meta: { page, limit: PAGE_SIZE, total, lastPage: Math.max(1, Math.ceil(total / PAGE_SIZE)) } };
+}
+
+function pass(overrides: Partial<ParkingPassListItem> = {}): ParkingPassListItem {
   return {
     id: 'pass-1',
     plateDisplay: 'ABC 123',
@@ -48,8 +56,10 @@ function pass(overrides: Partial<ParkingPass> = {}): ParkingPass {
     endedAt: null,
     endReason: null,
     cardUid: '490FA779',
-    payments: [],
     openBills: [],
+    latestPayment: null,
+    anchorDay: null,
+    hasUnrefundedPayment: false,
     ...overrides,
   };
 }
@@ -75,8 +85,8 @@ describe('ParkingPasses cards', () => {
   let held: Permission[];
   let fixture: ComponentFixture<ParkingPasses>;
 
-  async function render(rows: ParkingPass[]): Promise<void> {
-    passes.list.mockReturnValue(of(rows));
+  async function render(rows: ParkingPassListItem[], total = rows.length): Promise<void> {
+    passes.list.mockReturnValue(of(pageOf(rows, 1, total)));
     fixture = TestBed.createComponent(ParkingPasses);
     await fixture.whenStable();
     fixture.detectChanges();
@@ -191,18 +201,82 @@ describe('ParkingPasses cards', () => {
     expect(passes.list).toHaveBeenCalled();
   });
 
+  it('offers Refund only while a payment has money left', async () => {
+    await render([pass({ endedAt: '2026-12-01T00:00:00.000Z', hasUnrefundedPayment: true })]);
+    expect(menuLabels()).toEqual(['Refund']);
+    fixture.destroy();
+
+    await render([pass({ endedAt: '2026-12-01T00:00:00.000Z' })]);
+    expect(menuLabels()).toBeUndefined();
+  });
+
+  describe('pages', () => {
+    const range = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('app-pagination p')?.textContent?.trim();
+    const askedPages = () => passes.list.mock.calls.map(([query]) => (query as { page: number }).page);
+    const open = (page: number) => {
+      fixture.componentInstance.openPage(page, document.createElement('div'));
+      fixture.detectChanges();
+    };
+
+    it('asks for one page at a time and shows the full count', async () => {
+      await render([pass()], 120);
+      expect(range()).toBe('1-50 of 120 passes');
+
+      passes.list.mockReturnValue(of(pageOf([pass({ plateDisplay: 'LAST 1' })], 3, 120)));
+      open(3);
+      expect(passes.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 3, limit: PAGE_SIZE }));
+      expect(range()).toBe('101-120 of 120 passes');
+      expect((fixture.nativeElement as HTMLElement).querySelector('tbody')?.textContent).toContain('LAST 1');
+    });
+
+    it('hides the pager while every pass fits on one page', async () => {
+      await render([pass()]);
+      expect(range()).toBeUndefined();
+    });
+
+    it('stays on the page after an action, and goes back to page 1 for a new filter', async () => {
+      await render([pass()], 120);
+      passes.list.mockReturnValue(of(pageOf([pass()], 2, 120)));
+      open(2);
+      fixture.componentInstance.onRenewed();
+      fixture.componentInstance.propertyControl.setValue('p-1');
+
+      expect(askedPages()).toEqual([1, 2, 2, 1]);
+      expect(passes.list).toHaveBeenLastCalledWith(expect.objectContaining({ propertyId: 'p-1' }));
+    });
+
+    it('steps back when the open page no longer exists', async () => {
+      await render([pass()], 51);
+      passes.list.mockReturnValueOnce(of(pageOf([], 2, 50))).mockReturnValueOnce(of(pageOf([pass()], 1, 50)));
+      open(2);
+
+      expect(askedPages()).toEqual([1, 2, 1]);
+      expect(fixture.componentInstance.items()).toHaveLength(1);
+    });
+
+    it('keeps the rows on screen when another page fails, and retries that page', async () => {
+      await render([pass()], 120);
+      passes.list.mockReturnValueOnce(throwError(() => new Error('offline')));
+      open(2);
+
+      expect(fixture.componentInstance.error()).toBe('Could not load parking passes.');
+      expect(range()).toBe('1-50 of 120 passes');
+      fixture.componentInstance.load();
+      expect(askedPages()).toEqual([1, 2, 2]);
+    });
+  });
+
   describe('property filter', () => {
     function filterLabels(): string[] {
       return fixture.componentInstance.propertyOptions().map((option) => option.label);
     }
 
     it('shows the day the latest month was paid, not the day it was entered', async () => {
-      const payment = { amount: '1500.00', paidAt: '2026-12-21T00:00:00.000Z', createdAt: '2026-12-24T03:00:00.000Z' };
-      await render([pass({ payments: [payment as ParkingPassPayment] })]);
+      await render([pass({ latestPayment: { amount: '1500.00', paidAt: '2026-12-21T00:00:00.000Z' } })]);
 
       const page = (fixture.nativeElement as HTMLElement).textContent ?? '';
-      expect(page).toContain('paid Dec 21, 2026');
-      expect(page).not.toContain('Dec 24, 2026');
+      expect(page.replace(/\s+/g, ' ')).toContain('₱1,500.00 · paid Dec 21, 2026');
     });
 
     it('lists every property for someone who can view them', async () => {

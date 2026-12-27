@@ -16,6 +16,8 @@ describe('OrganizationSettings', () => {
     addressLine: '12 Osmeña Blvd',
     city: 'Cebu City',
     contactEmail: 'office@acme.test',
+    contactPhone: '(02) 8123 4567',
+    officeHours: '',
   };
   const canEdit = signal(true);
   let fixture: ComponentFixture<OrganizationSettings>;
@@ -115,6 +117,49 @@ describe('OrganizationSettings', () => {
     });
   });
 
+  describe('contact phone and office hours', () => {
+    const field = (id: string) => fixture.nativeElement.querySelector(`#${id}`) as HTMLInputElement | null;
+
+    it('saves both, and clears one left blank', () => {
+      flushGet();
+      expect(field('organization-contact-phone')?.value).toBe('(02) 8123 4567');
+      component.form.patchValue({ contactPhone: '', officeHours: 'Mon to Sat, 9 AM to 6 PM' });
+
+      component.submit();
+
+      const req = http.expectOne({ method: 'PATCH', url });
+      expect(req.request.body).toMatchObject({ contactPhone: null, officeHours: 'Mon to Sat, 9 AM to 6 PM' });
+      req.flush({ ...profile, contactPhone: null, officeHours: 'Mon to Sat, 9 AM to 6 PM' });
+    });
+
+    it('names a bad phone number under the field, without saving', () => {
+      flushGet();
+      component.form.controls.contactPhone.setValue('call us');
+
+      component.submit();
+      fixture.detectChanges();
+
+      http.expectNone(url);
+      expect(fixture.nativeElement.querySelector('#organization-contact-phone-error').textContent).toContain(
+        'Enter a phone number',
+      );
+    });
+
+    it('hides them and leaves them out of the save on an older API', () => {
+      const { id, name, addressLine, city, contactEmail } = profile;
+      const older = { id, name, addressLine, city, contactEmail };
+      http.expectOne(url).flush(older);
+      fixture.detectChanges();
+      expect(field('organization-contact-phone')).toBeNull();
+
+      component.submit();
+
+      const req = http.expectOne({ method: 'PATCH', url });
+      expect(Object.keys(req.request.body as object)).toEqual(['name', 'addressLine', 'city', 'contactEmail']);
+      req.flush(older);
+    });
+  });
+
   it('does not PATCH when a viewer submits', () => {
     canEdit.set(false);
     flushGet();
@@ -131,6 +176,8 @@ describe('OrganizationSettings', () => {
       addressLine: '12 Osmeña Blvd',
       city: 'Cebu City',
       contactEmail: 'office@acme.test',
+      contactPhone: '',
+      officeHours: '',
     });
 
     component.submit();

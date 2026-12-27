@@ -9,7 +9,6 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import type { Subscription } from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
@@ -24,6 +23,7 @@ import {
   chipKeys,
 } from '../../../core/models/grid-query.types';
 import { Button } from '../button/button';
+import { PIcon } from '../icon/icon';
 
 /** The longest request the API reads. */
 const TEXT_MAX = 200;

@@ -11,11 +11,11 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { createFormErrors } from '../../../shared/forms/form-errors';
 import { PasswordService } from '../../../core/auth/password.service';
 import { Button } from '../../../shared/ui/button/button';
+import { PIcon } from '../../../shared/ui/icon/icon';
 
 /**
  * Asks for a password reset email. The confirmation reads the same for every

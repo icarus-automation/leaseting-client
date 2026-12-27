@@ -9,7 +9,6 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import type {
   PaymentBand,
@@ -17,6 +16,7 @@ import type {
   ResidentRiskProfile,
 } from '../../../../core/models/risk.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { BadgeTone, StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { ResidentsService } from '../../services/residents.service';
 

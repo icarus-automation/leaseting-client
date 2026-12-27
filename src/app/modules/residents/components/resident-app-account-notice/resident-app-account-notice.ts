@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
+
+import { PIcon } from '../../../../shared/ui/icon/icon';
 
 /**
  * On the tenant profile once the tenant deleted their Residence Care account:

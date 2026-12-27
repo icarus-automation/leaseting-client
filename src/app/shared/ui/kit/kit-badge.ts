@@ -9,7 +9,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { KitService } from '../../../core/kit/kit.service';
 import {
@@ -21,6 +20,7 @@ import {
   kitEventLink,
 } from '../../../core/kit/kit.model';
 import { Button } from '../button/button';
+import { PIcon } from '../icon/icon';
 import { KitHead } from './kit-head';
 import { KitMascot } from './kit-mascot/kit-mascot';
 import { KitSetAside } from './kit-set-aside/kit-set-aside';

@@ -115,6 +115,30 @@ describe('toOrganizationProfilePatchBody', () => {
   });
 });
 
+describe('contact details shown to tenants', () => {
+  const wire = { id: 'org-1', name: 'Acme Rentals', addressLine: null, city: null, contactEmail: null };
+  const draft = { name: 'Acme Rentals', addressLine: '', city: '', contactEmail: '' };
+
+  it('reads them when the API has them, blank or not', () => {
+    expect(parseOrganizationProfile({ ...wire, contactPhone: null, officeHours: 'Mon to Sat' })).toMatchObject({
+      contactPhone: '',
+      officeHours: 'Mon to Sat',
+    });
+  });
+
+  it('leaves them out for an older API, and never sends them to it', () => {
+    expect(parseOrganizationProfile(wire)).not.toHaveProperty('contactPhone');
+    expect(toOrganizationProfilePatchBody(draft)).not.toHaveProperty('contactPhone');
+    expect(toOrganizationProfilePatchBody(draft)).not.toHaveProperty('officeHours');
+  });
+
+  it('trims them, and sends a blank one as null', () => {
+    expect(
+      toOrganizationProfilePatchBody({ ...draft, contactPhone: ' (02) 8123 4567 ', officeHours: '  ' }),
+    ).toMatchObject({ contactPhone: '(02) 8123 4567', officeHours: null });
+  });
+});
+
 describe('parse ∘ serialize', () => {
   it('round-trips a clean draft', () => {
     const draft = {

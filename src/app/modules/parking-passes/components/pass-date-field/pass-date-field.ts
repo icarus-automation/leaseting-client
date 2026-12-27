@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { type FormControl, ReactiveFormsModule } from '@angular/forms';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { DatePicker } from 'primeng/datepicker';
+
+import { PIcon } from '../../../../shared/ui/icon/icon';
 
 /**
  * The day a pass was bought or renewed, no later than today. Under it sit the days the

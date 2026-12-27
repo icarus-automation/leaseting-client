@@ -13,7 +13,6 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { type Observable, catchError, map, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
@@ -28,6 +27,7 @@ import type {
 import { createFormErrors } from '../../../shared/forms/form-errors';
 import { Button } from '../../../shared/ui/button/button';
 import { GoogleButton } from '../../../shared/ui/google-button/google-button';
+import { PIcon } from '../../../shared/ui/icon/icon';
 import { tidyNameField } from '../../../shared/utils/person-name.util';
 import { AuthLayout } from '../auth-layout/auth-layout';
 import { InvitationAcceptService } from '../services/invitation-accept.service';

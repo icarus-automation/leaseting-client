@@ -10,7 +10,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { format, isValid } from 'date-fns';
 import { DatePicker } from 'primeng/datepicker';
 import { InputText } from 'primeng/inputtext';
@@ -20,6 +19,7 @@ import type { FilterValue, GridFilters, GridId } from '../../../core/models/grid
 import { parseApiDate } from '../../utils/date.util';
 import type { FilterPatch, TableFilterState } from '../../utils/table-filter-state';
 import { Button } from '../button/button';
+import { PIcon } from '../icon/icon';
 import { NlFilterBar } from '../nl-filter-bar/nl-filter-bar';
 import { PesoInput } from '../peso-input/peso-input';
 import type { FilterField, FilterOption } from './table-filters.types';

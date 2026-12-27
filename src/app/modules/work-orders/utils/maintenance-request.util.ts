@@ -7,10 +7,13 @@ import type {
   MaintenanceTimelineType,
   StaffMaintenanceRequest,
 } from '../../../core/models/maintenance-request.types';
+import type { IconName } from '../../../shared/ui/icon/icon-set';
 import type { BadgeTone } from '../../../shared/ui/status-badge/status-badge';
 
 /** The API's limit for a resolve note, a cancel reason and a reopen note. */
 export const REQUEST_NOTE_MAX = 500;
+/** The API's limit for a reply or an internal note. */
+export const REQUEST_COMMENT_MAX = 2000;
 export const REQUEST_PHOTO_MAX = 3;
 
 export type RequestView = MaintenanceRequestStatus | 'ALL';
@@ -101,6 +104,28 @@ export function activityRows(request: StaffMaintenanceRequest): ActivityRow[] {
     }));
 }
 
+export interface CommentRow {
+  author: string;
+  body: string;
+  isInternal: boolean;
+}
+
+/** One entry on a request's thread: something that happened to it, or a message about it. */
+export type ThreadRow = { at: string } & ({ kind: 'step'; step: ActivityRow } | { kind: 'comment'; comment: CommentRow });
+
+/** What happened to a request and what was said about it, oldest first. */
+export function threadRows(request: StaffMaintenanceRequest): ThreadRow[] {
+  const steps = activityRows(request).map((step): ThreadRow => ({ kind: 'step', at: step.at, step }));
+  const comments = (request.comments ?? []).map(
+    ({ createdAt, byResident, by, body, isInternal }): ThreadRow => ({
+      kind: 'comment',
+      at: createdAt,
+      comment: { author: byResident ? requestResidentName(request) : (by?.name ?? 'Staff'), body, isInternal },
+    }),
+  );
+  return [...steps, ...comments].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
 function activityActor(entry: MaintenanceTimelineEntry, request: StaffMaintenanceRequest): string {
   if (entry.byResident) return requestResidentName(request);
   return entry.by?.name ?? 'staff';
@@ -121,6 +146,8 @@ export function withLifecycleDefaults(request: ApiMaintenanceRequest): StaffMain
     cancelledBy: request.cancelledBy ?? null,
     reopenedBy: request.reopenedBy ?? null,
     timeline: request.timeline ?? timelineFromDates(request),
+    comments: request.comments ?? null,
+    latestReply: request.latestReply ?? null,
   };
 }
 
@@ -158,7 +185,7 @@ export function photoCountLabel(count: number): string {
 export function requestEmptyState(
   view: RequestView,
   propertyFiltered: boolean,
-): { icon: string; heading: string; description: string } {
+): { icon: IconName; heading: string; description: string } {
   const elsewhere = 'Nothing here for this property. Choose All properties to see the rest.';
   switch (view) {
     case 'OPEN':

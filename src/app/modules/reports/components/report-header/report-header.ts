@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
+
+import { PIcon } from '../../../../shared/ui/icon/icon';
 
 @Component({
   selector: 'app-report-header',

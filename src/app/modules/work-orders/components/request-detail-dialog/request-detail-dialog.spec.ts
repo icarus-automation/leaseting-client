@@ -69,7 +69,7 @@ function conflict(message: string): HttpErrorResponse {
 }
 
 describe('RequestDetailDialog', () => {
-  const api = { get: vi.fn(), start: vi.fn(), resolve: vi.fn(), cancel: vi.fn(), reopen: vi.fn() };
+  const api = { get: vi.fn(), start: vi.fn(), resolve: vi.fn(), cancel: vi.fn(), reopen: vi.fn(), comment: vi.fn() };
   let canHandle = true;
   const auth = { can: (code: string) => code === 'maintenance_requests:manage' && canHandle };
   let fixture: ComponentFixture<RequestDetailDialog>;
@@ -280,6 +280,130 @@ describe('RequestDetailDialog', () => {
     expect(button('Cancel request')).toBeUndefined();
     expect(button('Start')).toBeUndefined();
     expect(button('Resolve')).toBeUndefined();
+  });
+
+  describe('replies and internal notes', () => {
+    const sam = { id: 'user-1', name: 'Sam Staff' };
+    const reply = {
+      id: 'c-1',
+      body: 'Can someone come at 2 PM?',
+      createdAt: '2026-09-15T08:00:00.000Z',
+      byResident: true,
+      isInternal: false,
+      by: null,
+    };
+    const note = { ...reply, id: 'c-2', body: 'Waiting for parts.', byResident: false, isInternal: true, by: sam };
+
+    async function write(value: string): Promise<void> {
+      const field = fixture.nativeElement.querySelector('#request-comment') as HTMLTextAreaElement;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    }
+
+    async function chooseInternalNote(): Promise<void> {
+      const toggles: HTMLElement[] = [...fixture.nativeElement.querySelectorAll('app-request-composer [role="button"], app-request-composer button')];
+      toggles.find((element) => element.textContent?.trim() === 'Internal note')!.click();
+      await fixture.whenStable();
+    }
+
+    it('tells an internal note apart from a reply in the thread', async () => {
+      await open(maintenanceRequest(), maintenanceRequest({ comments: [reply, note] }));
+
+      const entries = [...fixture.nativeElement.querySelectorAll('app-request-timeline li')] as HTMLElement[];
+      expect(entries).toHaveLength(2);
+      expect(entries[0].textContent).toContain('Ace Gabriel Pasiliao');
+      expect(entries[0].textContent).not.toContain('Internal note');
+      expect(entries[1].textContent).toContain('Sam Staff');
+      expect(entries[1].textContent).toContain('Internal note');
+    });
+
+    it('sends a reply to the tenant by default, says so, and stays open on the new thread', async () => {
+      await open(maintenanceRequest({ comments: [] }));
+      expect(fixture.nativeElement.textContent).toContain('Ace Gabriel Pasiliao sees this in Residence Care.');
+      api.comment.mockReturnValue(of(maintenanceRequest({ comments: [{ ...reply, byResident: false, body: 'Yes, 2 PM.', by: sam }] })));
+
+      await write('Yes, 2 PM.');
+      expect(component.dirty()).toBe(true);
+      button('Send reply')!.click();
+      await fixture.whenStable();
+
+      expect(api.comment).toHaveBeenCalledWith('req-1', 'Yes, 2 PM.', false);
+      expect(fixture.nativeElement.querySelector('app-request-timeline').textContent).toContain('Yes, 2 PM.');
+      expect(component.visible()).toBe(true);
+      expect(component.dirty()).toBe(false);
+      expect(changed).toBe(1);
+    });
+
+    it('saves an internal note only when that is chosen, and says only staff see it', async () => {
+      await open(maintenanceRequest({ comments: [] }));
+      api.comment.mockReturnValue(of(maintenanceRequest({ comments: [note] })));
+
+      await chooseInternalNote();
+      expect(fixture.nativeElement.textContent).toContain('Only staff see this.');
+      expect(button('Send reply')).toBeUndefined();
+      await write('Waiting for parts.');
+      button('Save note')!.click();
+
+      expect(api.comment).toHaveBeenCalledWith('req-1', 'Waiting for parts.', true);
+    });
+
+    it('sends nothing blank, and keeps the text when sending fails', async () => {
+      await open(maintenanceRequest({ comments: [] }));
+      await write('   ');
+      button('Send reply')!.click();
+      await fixture.whenStable();
+      expect(fixture.nativeElement.textContent).toContain('Write a message first.');
+      expect(api.comment).not.toHaveBeenCalled();
+
+      await write('On our way.');
+      api.comment.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+      api.get.mockClear();
+      button('Send reply')!.click();
+      await fixture.whenStable();
+
+      const field = fixture.nativeElement.querySelector('#request-comment') as HTMLTextAreaElement;
+      expect(field.value).toBe('On our way.');
+      expect(fixture.nativeElement.textContent).toContain("Can't reach the server");
+      // It may have gone through, so the thread is read again.
+      expect(api.get).toHaveBeenCalledWith('req-1');
+    });
+
+    it('stays open after Start while a message is not sent yet', async () => {
+      await open(maintenanceRequest({ comments: [] }));
+      await write('On our way.');
+      api.start.mockReturnValue(of(maintenanceRequest({ status: 'IN_PROGRESS', comments: [] })));
+
+      button('Start')!.click();
+      await fixture.whenStable();
+
+      expect(component.visible()).toBe(true);
+      expect((fixture.nativeElement.querySelector('#request-comment') as HTMLTextAreaElement).value).toBe('On our way.');
+    });
+
+    it('lets a viewer read the thread but not write on it', async () => {
+      canHandle = false;
+      await open(maintenanceRequest({ comments: [reply] }));
+
+      expect(fixture.nativeElement.textContent).toContain('Can someone come at 2 PM?');
+      expect(fixture.nativeElement.querySelector('#request-comment')).toBeNull();
+    });
+
+    it('leaves writing out on an API that has no comments yet', async () => {
+      await open(maintenanceRequest());
+
+      expect(fixture.nativeElement.querySelector('#request-comment')).toBeNull();
+    });
+
+    it('puts the focus on the reason, not the reply, when cancelling', async () => {
+      document.body.appendChild(fixture.nativeElement);
+      await open(maintenanceRequest({ comments: [] }));
+
+      button('Cancel request')!.click();
+      await fixture.whenStable();
+
+      expect(document.activeElement?.id).toBe('request-panel-note');
+    });
   });
 
   function typePanelNote(value: string): void {

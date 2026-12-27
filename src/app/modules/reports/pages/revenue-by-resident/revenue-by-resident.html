@@ -7,7 +7,7 @@
     <button
       type="button"
       appButton variant="secondary"
-      [disabled]="loading() || isEmpty()"
+      [disabled]="loading() || completing() || isEmpty()"
       (click)="exportCsv()"
     >
       <svg pIcon="download" [size]="14" aria-hidden="true"></svg>
@@ -16,7 +16,7 @@
     <button
       type="button"
       appButton variant="secondary"
-      [disabled]="loading() || isEmpty()"
+      [disabled]="loading() || completing() || isEmpty()"
       (click)="print()"
     >
       <svg pIcon="print" [size]="14" aria-hidden="true"></svg>
@@ -186,6 +186,16 @@
         }
       </div>
 
+      @if (completeError(); as message) {
+        <app-error-banner class="print:hidden" [message]="message" />
+      }
+      @if (closedCount() > 0) {
+        <p class="hidden text-[12.5px] text-body print:block">
+          The rows of {{ closedCount() }} tenant{{ closedCount() === 1 ? ' are' : 's are' }} not shown. Use the Print
+          button on this page to include every row.
+        </p>
+      }
+
       <div class="flex items-center justify-between gap-3 print:hidden">
         <h2 class="font-heading text-[15px] font-semibold text-heading">
           {{ accrual() ? 'Charges' : 'Payments' }} by tenant
@@ -193,14 +203,22 @@
         <button
           type="button"
           appButton variant="secondary" size="xs"
+          [disabled]="completing()"
           (click)="allCollapsed() ? expandAll() : collapseAll()"
         >
-          <svg [pIcon]="allCollapsed() ? 'chevron-down' : 'chevron-up'" [size]="12" aria-hidden="true"></svg>
-          <span>{{ allCollapsed() ? 'Expand all' : 'Collapse all' }}</span>
+          <svg
+            [pIcon]="completing() ? 'spinner' : allCollapsed() ? 'chevron-down' : 'chevron-up'"
+            [size]="12"
+            aria-hidden="true"
+          ></svg>
+          <span aria-live="polite">{{ completing() ? 'Loading every row' : allCollapsed() ? 'Expand all' : 'Collapse all' }}</span>
         </button>
       </div>
 
-      <div class="relative overflow-x-auto rounded-base border border-border print:overflow-visible print:rounded-none">
+      <div
+        #list
+        class="relative scroll-mt-20 overflow-x-auto rounded-base border border-border print:overflow-visible print:rounded-none"
+      >
         <table class="w-full min-w-[44rem] border-collapse text-left print:min-w-0">
           <caption class="sr-only">
             {{ accrual() ? 'Charges raised' : 'Payments received' }} between {{ data.from }} and {{ data.to }},
@@ -225,26 +243,26 @@
             </tr>
           </thead>
 
-          @for (group of data.groups; track group.residentId) {
+          @for (group of pager.rows(); track group.residentId) {
             <tbody class="border-b border-border last:border-b-0">
               <tr class="bg-surface">
                 <th [attr.colspan]="labelColumnSpan()" scope="colgroup" class="px-2 py-2 text-left">
                   <button
                     type="button"
                     class="inline-flex items-center gap-1.5 rounded-base px-2 py-1 text-[13.5px] font-semibold text-heading transition-colors duration-150 ease-out hover:bg-background motion-reduce:transition-none"
-                    [attr.aria-expanded]="!isCollapsed(group.residentId)"
-                    (click)="toggleGroup(group.residentId)"
+                    [attr.aria-expanded]="isExpanded(group.residentId)"
+                    (click)="toggleGroup(group)"
                   >
                     <svg
                       pIcon="chevron-down"
                       class="shrink-0 text-muted transition-transform duration-150 ease-out motion-reduce:transition-none"
-                      [class.-rotate-90]="isCollapsed(group.residentId)"
+                      [class.-rotate-90]="!isExpanded(group.residentId)"
                       [size]="12"
                       aria-hidden="true"
                     ></svg>
                     <span>{{ group.residentName }}</span>
                     <span class="font-normal text-muted tabular-nums">
-                      · {{ group.rows.length }} {{ group.rows.length === 1 ? 'row' : 'rows' }}
+                      · {{ group.rowCount }} {{ group.rowCount === 1 ? 'row' : 'rows' }}
                     </span>
                   </button>
                 </th>
@@ -264,7 +282,25 @@
                 }
               </tr>
 
-              @if (!isCollapsed(group.residentId)) {
+              @if (isExpanded(group.residentId)) {
+                @if (rows.stateOf(group.residentId); as state) {
+                  <tr class="border-t border-border">
+                    <td [attr.colspan]="columnCount()" class="px-4 py-2.5 text-[13px] text-muted">
+                      @if (state.status === 'loading') {
+                        <span role="status">Loading rows...</span>
+                      } @else {
+                        <span class="text-destructive" role="alert">{{ state.message }}</span>
+                        <button
+                          type="button"
+                          class="ml-2 font-medium text-primary hover:underline"
+                          (click)="rows.load(group.residentId)"
+                        >
+                          Retry
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
                 @for (row of group.rows; track row.id) {
                   <tr class="border-t border-border transition-colors duration-150 ease-out hover:bg-surface motion-reduce:transition-none">
                     <td class="whitespace-nowrap px-4 py-2.5 text-[13px] text-body tabular-nums">{{ row.date }}</td>
@@ -298,6 +334,9 @@
             <tr class="border-t-2 border-border-strong bg-surface">
               <th [attr.colspan]="labelColumnSpan()" scope="row" class="px-4 py-3 text-left text-[13.5px] font-semibold text-heading">
                 {{ accrual() ? 'Total billed' : 'Total collected' }}
+                @if (pager.meta()) {
+                  <span class="font-normal text-muted print:hidden">· all pages</span>
+                }
               </th>
               <td class="px-4 py-3 text-right text-[13.5px] font-semibold text-heading tabular-nums">
                 {{ data.total | phpCurrency }}
@@ -317,6 +356,13 @@
           </tfoot>
         </table>
       </div>
+
+      <app-pagination
+        class="empty:hidden print:hidden"
+        noun="tenants"
+        [meta]="pager.meta()"
+        (pageChange)="pager.open($event, list)"
+      />
     }
   }
 </div>

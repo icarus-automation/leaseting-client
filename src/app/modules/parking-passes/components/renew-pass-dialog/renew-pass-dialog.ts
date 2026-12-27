@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../../core/models/api.types';
-import type { ParkingPass } from '../../../../core/models/parking-pass.types';
+import type { ParkingPassListItem } from '../../../../core/models/parking-pass.types';
 import type { PaymentDestinationChoice } from '../../../../core/models/payment-destination.types';
 import { createFormErrors } from '../../../../shared/forms/form-errors';
 import { notAfterManilaToday } from '../../../../shared/forms/manila-date.validator';
@@ -47,7 +47,7 @@ export class RenewPassDialog {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly visible = model.required<boolean>();
-  readonly pass = input<ParkingPass | null>(null);
+  readonly pass = input<ParkingPassListItem | null>(null);
   readonly saved = output<void>();
 
   readonly destinations = signal<PaymentDestinationChoice[]>([]);

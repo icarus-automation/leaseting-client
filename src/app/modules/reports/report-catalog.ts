@@ -1,5 +1,6 @@
 
 import type { ReportPermission } from '../../core/auth/permissions';
+import type { IconName } from '../../shared/ui/icon/icon-set';
 
 export type ReportGroupKey =
   | 'business-overview'
@@ -22,7 +23,7 @@ export interface ReportEntry {
   title: string;
   summary: string;
   group: ReportGroupKey;
-  icon: string;
+  icon: IconName;
   route: string | null;
   /** An available report opens with any one of these. A report still to come has none. */
   permissions?: ReportPermission[];

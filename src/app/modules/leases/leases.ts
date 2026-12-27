@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import type { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 import type { Subscription } from 'rxjs';
@@ -14,6 +13,7 @@ import type { LeaseListFilters, LeaseListItem } from '../../core/models/lease.ty
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
 import { Button } from '../../shared/ui/button/button';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
+import { PIcon } from '../../shared/ui/icon/icon';
 import { Pagination } from '../../shared/ui/pagination/pagination';
 import { SegmentedControl, type SegmentedOption } from '../../shared/ui/segmented-control/segmented-control';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';

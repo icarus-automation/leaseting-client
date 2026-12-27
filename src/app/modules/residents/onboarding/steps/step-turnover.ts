@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import type {
   DepositStepData,
@@ -13,6 +12,7 @@ import type {
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { ActionBar } from '../../../../shared/ui/action-bar/action-bar';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { ordinal } from '../../../../shared/utils/date.util';
 
 type TurnoverKey = keyof TurnoverStepData;

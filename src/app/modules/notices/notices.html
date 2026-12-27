@@ -1,0 +1,131 @@
+<div class="flex flex-col gap-5">
+  <header class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="font-heading text-2xl font-semibold text-heading">Building notices</h1>
+      <p class="mt-0.5 max-w-[68ch] text-sm text-muted">
+        Tell tenants about repairs, schedules, and house rules. They read notices in Residence Care.
+      </p>
+    </div>
+    @if (canCreate()) {
+      <button type="button" appButton class="shrink-0" (click)="openCreate()">
+        <svg pIcon="plus" [size]="14" aria-hidden="true"></svg>
+        <span>New notice</span>
+      </button>
+    }
+  </header>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <app-segmented-control
+      [options]="statusOptions"
+      [value]="status()"
+      ariaLabel="Notice status"
+      (valueChange)="onStatusChange($event)"
+    />
+    @if (properties().length > 1) {
+      <label class="sr-only" for="notices-property">Property</label>
+      <p-select
+        inputId="notices-property"
+        [ngModel]="propertyId()"
+        (ngModelChange)="onPropertyChange($event)"
+        [options]="propertyOptions()"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-56"
+      />
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="overflow-hidden rounded-base border border-border">
+      @for (s of skeletons; track $index) {
+        <app-skeleton variant="row" />
+      }
+    </div>
+  } @else if (error(); as message) {
+    <app-error-banner [message]="message" [retryable]="true" (retry)="load(meta()?.page ?? 1)" />
+  } @else if (rows().length === 0) {
+    <app-empty-state
+      [icon]="emptyState().icon"
+      [heading]="emptyState().heading"
+      [description]="emptyState().description"
+    />
+  } @else {
+    <ul class="m-0 list-none overflow-hidden rounded-base border border-border bg-background p-0" aria-label="Notices">
+      @for (row of rows(); track row.notice.id) {
+        <li class="flex flex-col gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:flex-row sm:items-start sm:gap-6">
+          <article class="flex min-w-0 flex-1 flex-col gap-1">
+            <h2 class="break-words text-[14px] font-medium text-heading">{{ row.notice.title }}</h2>
+            <p
+              class="max-w-[80ch] whitespace-pre-line break-words text-[13px] leading-relaxed text-body"
+              [class.line-clamp-3]="row.isLong && !row.isExpanded"
+            >{{ row.notice.body }}</p>
+            @if (row.isLong) {
+              <button
+                type="button"
+                class="self-start rounded-[2px] text-[12.5px] font-medium text-primary hover:underline"
+                [attr.aria-expanded]="row.isExpanded"
+                [attr.aria-label]="(row.isExpanded ? 'Show less of ' : 'Show all of ') + row.notice.title"
+                (click)="toggleBody(row.notice)"
+              >
+                {{ row.isExpanded ? 'Show less' : 'Show all' }}
+              </button>
+            }
+            <p class="mt-1 text-[12px] leading-relaxed tabular-nums text-muted">
+              <span class="font-medium text-body">{{ row.audience }}</span> · {{ row.dates }}
+            </p>
+          </article>
+          @if (row.canChange) {
+            <div class="flex shrink-0 items-center gap-2">
+              @if (row.notice.status === 'DRAFT') {
+                <button
+                  type="button"
+                  appButton
+                  variant="secondary"
+                  size="sm"
+                  [disabled]="busyId() !== null"
+                  [attr.aria-label]="'Publish ' + row.notice.title"
+                  (click)="confirmPublish(row.notice)"
+                >
+                  Publish
+                </button>
+              }
+              <button
+                type="button"
+                appButton
+                variant="secondary"
+                size="sm"
+                [disabled]="busyId() !== null"
+                [attr.aria-label]="'Edit ' + row.notice.title"
+                (click)="openEdit(row.notice)"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                appButton
+                variant="danger-quiet"
+                size="sm"
+                [loading]="busyId() === row.notice.id"
+                [disabled]="busyId() !== null"
+                [attr.aria-label]="'Remove ' + row.notice.title"
+                (click)="confirmRemove(row.notice)"
+              >
+                Remove
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+    <app-pagination [meta]="meta()" noun="notices" (pageChange)="load($event)" />
+  }
+</div>
+
+<app-notice-dialog
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [notice]="editing()"
+  [properties]="properties()"
+  (saved)="onSaved($event)"
+  (failed)="reload()"
+/>

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
+import { PIcon } from '../../icon/icon';
 
 import { KitService } from '../../../../core/kit/kit.service';
 import {

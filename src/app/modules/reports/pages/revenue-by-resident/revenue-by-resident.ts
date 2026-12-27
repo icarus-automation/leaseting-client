@@ -1,19 +1,33 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { DatePicker } from 'primeng/datepicker';
 import { Select } from 'primeng/select';
+import type { Subscription } from 'rxjs';
 
 import { apiErrorMessage } from '../../../../core/models/api.types';
 import type {
   RevenueBasis,
+  RevenueByResidentQuery,
   RevenueByResidentReport,
   RevenueRow,
   RevenueResidentGroup,
 } from '../../../../core/models/report.types';
 import { PhpCurrencyPipe } from '../../../../shared/pipes/php-currency-pipe';
 import { Button } from '../../../../shared/ui/button/button';
+import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
+import { PIcon } from '../../../../shared/ui/icon/icon';
+import { clientPager } from '../../../../shared/ui/pagination/client-pager';
+import { Pagination } from '../../../../shared/ui/pagination/pagination';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { manilaTodayDate } from '../../../../shared/utils/date.util';
 import { ReportHeader } from '../../components/report-header/report-header';
@@ -26,6 +40,7 @@ import {
   resolvePreset,
   toIsoDate,
 } from '../../date-range.util';
+import { detailLoader } from '../../detail-loader';
 import { ALL_PROPERTIES, ReportFiltersService } from '../../services/report-filters.service';
 import { ReportsService } from '../../services/reports.service';
 
@@ -34,9 +49,11 @@ const BASIS_OPTIONS: { value: RevenueBasis; label: string; hint: string }[] = [
   { value: 'COLLECTED', label: 'Collected', hint: 'Payments received in the period' },
 ];
 
+const TENANTS_PER_PAGE = 25;
+
 @Component({
   selector: 'app-revenue-by-resident',
-  imports: [Button, FormsModule, PIcon, DatePicker, Select, PhpCurrencyPipe, Skeleton, ReportHeader],
+  imports: [Button, FormsModule, PIcon, DatePicker, Select, PhpCurrencyPipe, Skeleton, Pagination, ErrorBanner, ReportHeader],
   templateUrl: './revenue-by-resident.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -44,6 +61,8 @@ export class RevenueByResident {
   private readonly reports = inject(ReportsService);
   private readonly filters = inject(ReportFiltersService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private request?: Subscription;
 
   readonly presets = DATE_RANGE_PRESETS;
   readonly basisOptions = BASIS_OPTIONS;
@@ -57,7 +76,16 @@ export class RevenueByResident {
   readonly report = signal<RevenueByResidentReport | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly collapsed = signal<ReadonlySet<string>>(new Set());
+  readonly expanded = signal<ReadonlySet<string>>(new Set());
+  /** True while every tenant's rows load, for an export, a printout, or Expand all. */
+  readonly completing = signal(false);
+  readonly completeError = signal<string | null>(null);
+  readonly rows = detailLoader(
+    (residentId) => this.reports.revenueOfTenant(this.currentQuery(), residentId),
+    (residentId, group) => this.showRows(residentId, group),
+    'Could not load the rows of this tenant.',
+  );
+  readonly pager = clientPager(() => this.report()?.groups ?? [], TENANTS_PER_PAGE);
 
   readonly propertyOptions = this.filters.propertyOptions;
 
@@ -78,6 +106,7 @@ export class RevenueByResident {
   readonly isEmpty = computed(() => (this.report()?.groups.length ?? 0) === 0);
 
   readonly labelColumnSpan = computed(() => (this.accrual() ? 4 : 5));
+  readonly columnCount = computed(() => this.labelColumnSpan() + (this.accrual() ? 3 : 1));
 
   constructor() {
     this.filters.ensureProperties();
@@ -85,21 +114,17 @@ export class RevenueByResident {
   }
 
   load(): void {
+    this.pager.reset();
+    this.dropRequests();
     this.loading.set(true);
     this.error.set(null);
-    const { from, to } = this.range();
-    this.reports
-      .revenueByResident({
-        from: toIsoDate(from),
-        to: toIsoDate(to),
-        basis: this.basis(),
-        propertyId: this.propertyId() || undefined,
-      })
+    this.request = this.reports
+      .revenueSummary(this.currentQuery())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (report) => {
           this.report.set(report);
-          this.collapsed.set(new Set());
+          this.expanded.set(new Set());
           this.loading.set(false);
         },
         error: (error: unknown) => {
@@ -107,6 +132,23 @@ export class RevenueByResident {
           this.error.set(apiErrorMessage(error, 'Could not run the report.'));
         },
       });
+  }
+
+  private currentQuery(): RevenueByResidentQuery {
+    const { from, to } = this.range();
+    return {
+      from: toIsoDate(from),
+      to: toIsoDate(to),
+      basis: this.basis(),
+      propertyId: this.propertyId() || undefined,
+    };
+  }
+
+  private dropRequests(): void {
+    this.request?.unsubscribe();
+    this.rows.reset();
+    this.completing.set(false);
+    this.completeError.set(null);
   }
 
   onPresetChange(preset: DateRangePreset): void {
@@ -139,39 +181,98 @@ export class RevenueByResident {
     this.load();
   }
 
-  toggleGroup(residentId: string): void {
-    this.collapsed.update((current) => {
+  toggleGroup(group: RevenueResidentGroup): void {
+    const { residentId } = group;
+    const opening = !this.isExpanded(residentId);
+    this.expanded.update((current) => {
       const next = new Set(current);
-      if (!next.delete(residentId)) next.add(residentId);
+      if (opening) next.add(residentId);
+      else next.delete(residentId);
       return next;
     });
+    if (opening && !hasRows(group)) this.rows.load(residentId);
   }
 
-  isCollapsed(residentId: string): boolean {
-    return this.collapsed().has(residentId);
+  isExpanded(residentId: string): boolean {
+    return this.expanded().has(residentId);
   }
 
   expandAll(): void {
-    this.collapsed.set(new Set());
+    this.withEveryRow((report) => this.showEveryRow(report));
   }
 
   collapseAll(): void {
-    this.collapsed.set(new Set(this.report()?.groups.map((group) => group.residentId) ?? []));
+    this.expanded.set(new Set());
   }
 
-  readonly allCollapsed = computed(() => {
-    const groups = this.report()?.groups ?? [];
-    return groups.length > 0 && groups.every((group) => this.collapsed().has(group.residentId));
-  });
+  readonly allCollapsed = computed(() => this.expanded().size === 0);
 
+  /** Tenants whose rows are not on screen, which the browser's own print command would leave out. */
+  readonly closedCount = computed(
+    () => (this.report()?.groups ?? []).filter((group) => !hasRows(group) || !this.expanded().has(group.residentId)).length,
+  );
+
+  /** Puts a tenant's rows under them. Totals that moved since the summary ran are all read again. */
+  private showRows(residentId: string, loaded: RevenueResidentGroup | null): void {
+    const shown = this.report()?.groups.find((group) => group.residentId === residentId);
+    if (!shown) return;
+    if (!loaded || !sameTotals(loaded, shown)) {
+      this.withEveryRow(() => undefined);
+      return;
+    }
+    this.report.update(
+      (report) =>
+        report && {
+          ...report,
+          groups: report.groups.map((group) => (group.residentId === residentId ? loaded : group)),
+        },
+    );
+  }
+
+  /** Runs `use` on the whole report, loading it first when some tenant's rows are not here yet. */
+  private withEveryRow(use: (report: RevenueByResidentReport) => void): void {
+    const report = this.report();
+    if (!report || this.completing()) return;
+    if (report.groups.every(hasRows)) {
+      use(report);
+      return;
+    }
+    this.completing.set(true);
+    this.completeError.set(null);
+    this.request = this.reports
+      .revenueByResident(this.currentQuery())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (full) => {
+          this.rows.reset();
+          this.report.set(full);
+          this.completing.set(false);
+          use(full);
+        },
+        error: (error: unknown) => {
+          this.completing.set(false);
+          this.completeError.set(apiErrorMessage(error, 'Could not load every row of the report.'));
+        },
+      });
+  }
+
+  private showEveryRow(report: RevenueByResidentReport): void {
+    this.expanded.set(new Set(report.groups.map((group) => group.residentId)));
+  }
+
+  /** Prints every tenant with their rows, opened or not. */
   print(): void {
-    window.print();
+    this.withEveryRow((report) => {
+      this.showEveryRow(report);
+      afterNextRender(() => window.print(), { injector: this.injector });
+    });
   }
 
   exportCsv(): void {
-    const report = this.report();
-    if (!report) return;
+    this.withEveryRow((report) => this.downloadReport(report));
+  }
 
+  private downloadReport(report: RevenueByResidentReport): void {
     const header = this.accrual()
       ? ['Tenant', 'Date', 'Type', 'Unit', 'Memo', 'Amount', 'Paid', 'Balance']
       : ['Tenant', 'Date', 'Method', 'Unit', 'Reference no.', 'Memo', 'Amount'];
@@ -209,6 +310,20 @@ export class RevenueByResident {
   private selectedPropertyLabel(): string {
     return this.filters.labelFor(this.propertyId());
   }
+}
+
+/** Every tenant on the report has at least one row, so a group short of them was not opened yet. */
+function hasRows(group: RevenueResidentGroup): boolean {
+  return group.rows.length === group.rowCount;
+}
+
+function sameTotals(a: RevenueResidentGroup, b: RevenueResidentGroup): boolean {
+  return (
+    a.rowCount === b.rowCount &&
+    a.subtotal === b.subtotal &&
+    a.subtotalPaid === b.subtotalPaid &&
+    a.subtotalBalance === b.subtotalBalance
+  );
 }
 
 function todayOnly(): DateRange {

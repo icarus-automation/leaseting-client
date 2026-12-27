@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/ui/button/button';
+import { PIcon } from '../../shared/ui/icon/icon';
 import { searchOrderedList } from '../../shared/utils/text-search.util';
 import { ReportCard } from './components/report-card/report-card';
 import {

@@ -10,6 +10,7 @@ export type AuditArea =
   | 'properties'
   | 'units'
   | 'maintenance'
+  | 'announcements'
   | 'settings';
 
 export type AuditAction =
@@ -40,6 +41,8 @@ export type AuditAction =
   | 'RESIDENT_DOCUMENT_VIEWED'
   | 'RESIDENT_DOCUMENT_DOWNLOADED'
   | 'RESIDENT_DOCUMENT_DELETED'
+  | 'RESIDENT_DOCUMENT_SHARED'
+  | 'RESIDENT_DOCUMENT_UNSHARED'
   | 'LEASE_CREATED'
   | 'LEASE_EDITED'
   | 'LEASE_TERMINATED'
@@ -90,7 +93,11 @@ export type AuditAction =
   | 'MAINTENANCE_REQUEST_STARTED'
   | 'MAINTENANCE_REQUEST_RESOLVED'
   | 'MAINTENANCE_REQUEST_CANCELLED'
-  | 'MAINTENANCE_REQUEST_REOPENED';
+  | 'MAINTENANCE_REQUEST_REOPENED'
+  | 'ANNOUNCEMENT_CREATED'
+  | 'ANNOUNCEMENT_EDITED'
+  | 'ANNOUNCEMENT_PUBLISHED'
+  | 'ANNOUNCEMENT_REMOVED';
 
 export type AuditTargetType =
   | 'MEMBER'
@@ -117,7 +124,8 @@ export type AuditTargetType =
   | 'PROPERTY_TYPE'
   | 'PRIVACY_NOTICE'
   | 'PRIVACY_CONSENT'
-  | 'MAINTENANCE_REQUEST';
+  | 'MAINTENANCE_REQUEST'
+  | 'ANNOUNCEMENT';
 
 export interface AuditEvent {
   id: string;

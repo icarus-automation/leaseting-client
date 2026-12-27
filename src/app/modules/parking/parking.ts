@@ -9,7 +9,6 @@ import {
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
-import { PIcon } from '@primeicons/angular/p-icon';
 import { Select } from 'primeng/select';
 import { catchError, forkJoin, interval, map, of } from 'rxjs';
 
@@ -25,6 +24,7 @@ import type { PropertyListItem } from '../../core/models/property.types';
 import { PhpCurrencyPipe } from '../../shared/pipes/php-currency-pipe';
 import { Button } from '../../shared/ui/button/button';
 import { ErrorBanner } from '../../shared/ui/error-banner/error-banner';
+import { PIcon } from '../../shared/ui/icon/icon';
 import { ReasonDialog } from '../../shared/ui/reason-dialog/reason-dialog';
 import { SegmentedControl } from '../../shared/ui/segmented-control/segmented-control';
 import type { SegmentedOption } from '../../shared/ui/segmented-control/segmented-control';

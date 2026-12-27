@@ -11,12 +11,14 @@ import {
   envelopeInterceptor,
   sessionExpiredInterceptor,
 } from './core/http/api.interceptors';
+import { backgroundInterceptor } from './core/http/background.interceptor';
 import { cacheWireResponseInterceptor } from './core/http/cache.interceptor';
 
 const httpInterceptorsOuterToInner = [
   credentialsInterceptor,
   envelopeInterceptor,
   sessionExpiredInterceptor,
+  backgroundInterceptor,
   cacheWireResponseInterceptor,
 ] as const;
 

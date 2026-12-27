@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 import type { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import type { Permission } from '../../../../core/auth/permissions';
 import { Button } from '../../../../shared/ui/button/button';
+import { PIcon } from '../../../../shared/ui/icon/icon';
+import type { IconName } from '../../../../shared/ui/icon/icon-set';
 
 /** What the Bills page opens for a Generate item that isn't a page of its own. */
 export type GenerateAction = 'rent' | 'dues' | 'soa';
 
-type GenerateItem = { readonly label: string; readonly icon: string; readonly permission: Permission } & (
+type GenerateItem = { readonly label: string; readonly icon: IconName; readonly permission: Permission } & (
   | { readonly kind: 'route'; readonly route: string }
   | { readonly kind: 'action'; readonly action: GenerateAction }
 );
@@ -51,8 +52,8 @@ export class GenerateMenu {
     this.menu()?.toggle(event);
   }
 
-  iconOf(item: MenuItem): string {
-    const icon = item.state?.['icon'];
-    return typeof icon === 'string' ? icon : '';
+  /** `items` puts it in `state`, which PrimeNG leaves untyped. */
+  iconOf(item: MenuItem): IconName {
+    return item.state?.['icon'] as IconName;
   }
 }

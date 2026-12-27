@@ -1,23 +1,22 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, signal } from '@angular/core';
 
-import { avatarColor, initialsOf } from './avatar.util';
+import { EMBLEM_BOX, NEUTRAL_TONE, emblemOf } from './avatar.util';
 
 /** In px. 88 is only for PhotoPicker, whose circle it fills. */
 export type AvatarSize = 24 | 32 | 40 | 64 | 88;
 
-/** Initials are about 40% of the diameter. */
 const SIZE_CLASSES: Record<AvatarSize, string> = {
-  24: 'size-6 text-[10px]',
-  32: 'size-8 text-[13px]',
-  40: 'size-10 text-[16px]',
-  64: 'size-16 text-[26px]',
-  88: 'size-full text-[35px]',
+  24: 'size-6',
+  32: 'size-8',
+  40: 'size-10',
+  64: 'size-16',
+  88: 'size-full',
 };
 
 /**
- * A person's circle: their photo, or their initials on a color picked from
- * their name. It is hidden from screen readers because the name is always
- * beside it.
+ * A person's circle: their photo, or a symmetrical emblem on a light tint, both
+ * picked from their name. It is hidden from screen readers because the name is
+ * always beside it.
  */
 @Component({
   selector: 'app-avatar',
@@ -34,7 +33,18 @@ const SIZE_CLASSES: Record<AvatarSize, string> = {
         (error)="failedUrl.set(url)"
       />
     } @else {
-      {{ initials() }}
+      <svg class="size-full bg-current/12" fill="currentColor" [attr.viewBox]="viewBox">
+        @for (shape of emblem().shapes; track $index) {
+          <rect
+            [attr.x]="shape.x"
+            [attr.y]="shape.y"
+            [attr.width]="shape.width"
+            [attr.height]="shape.height"
+            [attr.rx]="shape.radius"
+            [attr.opacity]="shape.soft ? 0.5 : null"
+          />
+        }
+      </svg>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,22 +60,22 @@ export class Avatar {
   /** Grey, for someone who no longer has access. */
   readonly muted = input(false, { transform: booleanAttribute });
 
+  protected readonly viewBox = `0 0 ${EMBLEM_BOX} ${EMBLEM_BOX}`;
   protected readonly failedUrl = signal<string | null>(null);
 
   protected readonly photo = computed(() => {
     const url = this.photoUrl();
     return url && url !== this.failedUrl() ? url : null;
   });
-  protected readonly initials = computed(() => initialsOf(this.name(), this.size() === 24 ? 1 : 2) || '·');
+  protected readonly emblem = computed(() => emblemOf(this.name()));
 
   protected readonly classes = computed(
-    () =>
-      `flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-semibold leading-none ${SIZE_CLASSES[this.size()]} ${this.tone()}`,
+    () => `flex shrink-0 overflow-hidden rounded-full border ${SIZE_CLASSES[this.size()]} ${this.tone()}`,
   );
 
   private readonly tone = computed(() => {
-    if (this.photo()) return 'border border-border bg-surface';
-    if (this.muted() || !this.name().trim()) return 'border border-border bg-surface text-muted';
-    return `${avatarColor(this.name())} text-primary-foreground`;
+    if (this.photo()) return 'border-border bg-surface';
+    // The tint sits on white, so it looks the same on a grey row.
+    return `border-current/30 bg-background ${this.muted() ? NEUTRAL_TONE : this.emblem().tone}`;
   });
 }

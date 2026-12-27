@@ -73,6 +73,11 @@ export class ResidentsService {
     return this.http.delete<ResidentDocumentItem>(`${API_BASE_URL}/resident-documents/${documentId}`);
   }
 
+  /** Shares a document with its own tenant in Residence Care, or takes it back. */
+  setDocumentShared(documentId: string, shared: boolean): Observable<ResidentDocumentItem> {
+    return this.http.patch<ResidentDocumentItem>(`${API_BASE_URL}/resident-documents/${documentId}/sharing`, { shared });
+  }
+
   /** The file itself, with the session cookie. `download` asks the API for an attachment. */
   documentFile(id: string, download = false): Observable<Blob> {
     return this.http.get(`${API_BASE_URL}/resident-documents/${id}/file`, {

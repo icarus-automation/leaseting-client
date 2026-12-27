@@ -10,11 +10,11 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import type { FloorDetail, FloorUnitItem } from '../../../../core/models/property.types';
 import { Button } from '../../../../shared/ui/button/button';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
+import { PIcon } from '../../../../shared/ui/icon/icon';
 import { PLAN_MIN_HEIGHT_PX, PLAN_VIEWPORT_RESERVE_PX } from '../../floor-plan.constants';
 import { PlanLoadFrame } from '../plan-load-frame/plan-load-frame';
 import { unitTone, unitToneLabel } from '../../../../shared/utils/unit-tone.util';

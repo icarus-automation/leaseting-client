@@ -14,13 +14,13 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { WrongAppError } from '../../../core/auth/audience.util';
 import { googleSignInMessage } from '../../../core/auth/google-sign-in.util';
 import { Button } from '../../../shared/ui/button/button';
 import { GoogleButton } from '../../../shared/ui/google-button/google-button';
+import { PIcon } from '../../../shared/ui/icon/icon';
 import { AuthLayout } from '../auth-layout/auth-layout';
 
 @Component({

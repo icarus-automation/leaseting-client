@@ -1,9 +1,9 @@
 import { Component, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { PIcon } from '@primeicons/angular/p-icon';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { PIcon } from '../../shared/ui/icon/icon';
 import { NavDrawerService } from '../nav-drawer.service';
 import { CommandPaletteService } from '../command-palette/command-palette.service';
 import { Avatar } from '../../shared/ui/avatar/avatar';

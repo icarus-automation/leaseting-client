@@ -14,13 +14,14 @@ import { Router } from '@angular/router';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { A11yModule } from '@angular/cdk/a11y';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
-import { PIcon } from '@primeicons/angular/p-icon';
 import Fuse from 'fuse.js';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { LetterShortcutsService } from '../../core/shortcuts/letter-shortcuts.service';
 import { ResidentsService } from '../../modules/residents/services/residents.service';
 import { Avatar } from '../../shared/ui/avatar/avatar';
+import { PIcon } from '../../shared/ui/icon/icon';
+import type { IconName } from '../../shared/ui/icon/icon-set';
 import { hasEveryWord } from '../../shared/utils/text-search.util';
 import { injectCommandHotkeys } from './command-hotkeys';
 import { CommandPaletteService } from './command-palette.service';
@@ -31,7 +32,7 @@ interface PaletteItem {
   label: string;
   hint?: string;
   /** Null for a tenant, who shows as their avatar instead. */
-  icon: string | null;
+  icon: IconName | null;
   photoUrl?: string | null;
   group: string;
   keys?: CommandKeys;

@@ -47,6 +47,24 @@ export interface MaintenanceRequest {
   unit: { id: string; unitNo: string; property: { id: string; name: string } };
 }
 
+/** One message on a request's thread. */
+export interface MaintenanceComment {
+  id: string;
+  body: string;
+  createdAt: string;
+  byResident: boolean;
+  /** Only staff see it. The tenant never does. */
+  isInternal: boolean;
+  /** Null when that login no longer exists. */
+  by: MaintenanceRequestActor | null;
+}
+
+/** The last message both sides read. Never an internal note. */
+export interface LatestReply {
+  at: string;
+  byResident: boolean;
+}
+
 export interface StaffMaintenanceRequest extends MaintenanceRequest {
   startedBy: MaintenanceRequestActor | null;
   resolvedBy: MaintenanceRequestActor | null;
@@ -54,6 +72,9 @@ export interface StaffMaintenanceRequest extends MaintenanceRequest {
   reopenedBy: MaintenanceRequestActor | null;
   /** Everything that happened, oldest first. */
   timeline: MaintenanceTimelineEntry[];
+  /** Oldest first. Null on a list row, which leaves the thread out, and from an API without comments. */
+  comments: MaintenanceComment[] | null;
+  latestReply: LatestReply | null;
 }
 
 /** A request as the API sends it. One from before the lifecycle fields has none of them. */
@@ -71,7 +92,9 @@ type LifecycleField =
   | 'reopenedByResident'
   | 'cancelledBy'
   | 'reopenedBy'
-  | 'timeline';
+  | 'timeline'
+  | 'comments'
+  | 'latestReply';
 
 export interface MaintenanceRequestFilters {
   page?: number;

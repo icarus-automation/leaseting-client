@@ -1,10 +1,11 @@
 import { ParamMap } from '@angular/router';
 import type { CalendarEntry, CalendarEventType } from '../../core/models/calendar.types';
+import type { IconName } from '../../shared/ui/icon/icon-set';
 import type { BadgeTone } from '../../shared/ui/status-badge/status-badge';
 import { manilaToday } from '../../shared/utils/date.util';
 import { searchOrderedList } from '../../shared/utils/text-search.util';
 
-export const EVENT_TYPES: { value: CalendarEventType; label: string; icon: string }[] = [
+export const EVENT_TYPES: { value: CalendarEventType; label: string; icon: IconName }[] = [
   { value: 'BILL_DUE', label: 'Bills due', icon: 'wallet' },
   { value: 'LEASE_END', label: 'Lease ends', icon: 'file-edit' },
   { value: 'LEASE_START', label: 'Lease starts', icon: 'key' },
@@ -97,4 +98,66 @@ export function entrySource(entry: CalendarEntry): { route: string[]; queryParam
     return { route: ['/residents', 'onboarding', entry.sourceId], queryParams: {}, label: 'Open onboarding' };
   }
   return { route: ['/leases', entry.sourceId], queryParams: {}, label: 'Open lease' };
+}
+
+/** Entries a day shows in month and week, above "+N more". */
+export const GRID_DAY_LIMIT = 2;
+/** Entries a day shows in the agenda, above "Show all". */
+export const AGENDA_DAY_LIMIT = 5;
+
+/** Overdue first, then due today, then the rest. */
+export function entryPriority(entry: CalendarEntry): number {
+  return entry.status === 'OVERDUE' ? 0 : entry.status === 'TODAY' ? 1 : 2;
+}
+
+export function entryLabel(entry: CalendarEntry): string {
+  return `${entry.title} · ${entry.unit.unitNo}`;
+}
+
+/** The order the calendar draws a day in: FullCalendar's `eventOrder` of priority, title, id. */
+function compareEntries(a: CalendarEntry, b: CalendarEntry): number {
+  return entryPriority(a) - entryPriority(b)
+    || entryLabel(a).localeCompare(entryLabel(b))
+    || a.id.localeCompare(b.id);
+}
+
+export interface CalendarDays {
+  /** What to draw. */
+  readonly entries: CalendarEntry[];
+  /** Every entry on each day, by its date. */
+  readonly totals: ReadonlyMap<string, number>;
+  /** Agenda days that show only some of their entries. */
+  readonly cut: readonly string[];
+}
+
+/**
+ * What the calendar draws: the first few entries of each day, or all of them on the days in `open`.
+ * Drawing costs grow with the square of the entries on screen, so a month with a thousand
+ * bills froze the page to fill cells that show two each.
+ */
+export function drawnEntries(
+  entries: readonly CalendarEntry[],
+  view: CalendarView,
+  open: ReadonlySet<string>,
+): CalendarDays {
+  const days = new Map<string, CalendarEntry[]>();
+  for (const entry of entries) {
+    const day = days.get(entry.date);
+    if (day) day.push(entry);
+    else days.set(entry.date, [entry]);
+  }
+  const limit = view === 'agenda' ? AGENDA_DAY_LIMIT : GRID_DAY_LIMIT;
+  const drawn: CalendarEntry[] = [];
+  const cut: string[] = [];
+  for (const [date, day] of days) {
+    // One over the limit is always drawn: the grid needs it to show its "+N more", and in the
+    // agenda a "Show all" row would take the room of the one entry it hides.
+    if (open.has(date) || day.length <= limit + 1) {
+      drawn.push(...day);
+      continue;
+    }
+    drawn.push(...day.sort(compareEntries).slice(0, view === 'agenda' ? limit : limit + 1));
+    if (view === 'agenda') cut.push(date);
+  }
+  return { entries: drawn, totals: new Map([...days].map(([date, day]) => [date, day.length])), cut };
 }

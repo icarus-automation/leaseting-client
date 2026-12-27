@@ -68,7 +68,7 @@ export class ResidentFormDialog {
   readonly isEdit = computed(() => this.resident() !== null);
   readonly heading = computed(() => `${this.isEdit() ? 'Edit' : 'New'} ${this.kind()}`);
   private readonly formValue = toSignal(this.form.valueChanges, { initialValue: this.form.value });
-  /** As typed, so the photo's initials follow the name fields. */
+  /** As typed, so the photo's emblem follows the name fields. */
   readonly fullName = computed(() => {
     const { firstName = '', lastName = '' } = this.formValue();
     return `${firstName} ${lastName}`.trim();
